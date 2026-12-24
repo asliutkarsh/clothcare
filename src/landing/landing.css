@@ -6,7 +6,7 @@
 .land:not([data-ready]) .lhero :is(h1,[data-after],.hangers) { visibility:hidden; }
 .ln-mask { position:relative; top:-.12em; padding:.12em .1em .24em; margin:0 -.1em -.36em; } .char { will-change:transform; }
 .rail { position:absolute; left:0; right:0; height:6px; background:var(--color-ink); }
-.shot { display:block; width:100%; height:100%; object-fit:cover; } .shot.four { display:grid; grid-template:1fr 1fr / 1fr 1fr; gap:2px; background:var(--color-line); } .shot.four img { display:block; width:100%; height:100%; min-height:0; object-fit:cover; }
+.shot { display:block; width:100%; height:100%; object-fit:cover; } .shot[data-shot='late'] { object-position:0 50%; } .shot.four { display:grid; grid-template:1fr 1fr / 1fr 1fr; gap:2px; background:var(--color-line); } .shot.four img { display:block; width:100%; height:100%; min-height:0; object-fit:cover; }
 .lrow2 { display:flex; align-items:flex-end; justify-content:space-between; gap:48px; padding-inline:var(--pad); } .lrow2 h2 { max-width:9.6em; } .lrow2 p { flex:none; width:min(400px,30vw); padding-bottom:6px; color:var(--color-ink-soft); }
 .lacts { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:28px; }
 

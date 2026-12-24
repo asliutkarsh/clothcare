@@ -22,7 +22,7 @@ const extras: [string, string, ShotName][] = [
   ['Trips', 'Plan a look for each day away and the packing list writes itself.', 'bag'], ['Let it go', 'See what you haven’t worn in a year. Sell it or give it away, and keep the record of what it cost you.', 'tee'], ['Recap', 'Your month or your year in clothes, told as a short story you can share.', 'coffee'],
   ['Clean backgrounds', 'Photographed against a plain wall? Lift the piece off it, so your whole wardrobe matches.', 'cream'], ['Works offline', 'In a changing room, on a plane, in the laundry basement. Only the forecast needs a signal.', 'folded'],
 ];
-export const reels: ShotName[][] = [['slip', 'jacket', 'trench', 'coat', 'linen'], ['cardigan', 'oxford', 'cream', 'tee', 'knit'], ['jeans', 'denim', 'folded', 'trousers'], ['loafers', 'boots', 'sneakers', 'loafers', 'boots']];
+export const reels: ShotName[][] = [['dress', 'jacket', 'trench', 'linen'], ['cardigan', 'oxford', 'cream', 'tee'], ['jeans', 'denim', 'folded'], ['loafers', 'boots', 'sneakers']];
 const COPIES = 4;
 
 const Go = ({ tone = 'solid', size = 'lg', arrow, children, ...rest }: { tone?: string; size?: string; arrow?: boolean; href: string; download?: boolean; onClick?: (e: MouseEvent) => void; children: ReactNode }) => <a className="btn" data-tone={tone} data-size={size} {...rest}><span>{children}</span>{arrow && <span className="btn-arrow"><Icon name="arrow" /></span>}</a>;

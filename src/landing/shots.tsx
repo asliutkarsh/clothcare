@@ -1,6 +1,6 @@
 import { drawing } from '../lib/photos';
 
-/** Photos live next to this file as `photos/<name>.webp`. Anything without one is drawn instead. */
+/** Photos live next to this file as `photos/<name>.webp`, from Pexels. Anything without one is drawn instead. The dress is the one in the "late" look. */
 const files = import.meta.glob<string>('./photos/*.webp', { eager: true, query: '?url', import: 'default' });
 
 type Garment = [name: string, category: string, colour: string];
@@ -19,8 +19,8 @@ const drawn = (g: keyof typeof garments) => drawing(...(garments[g] as Garment),
 
 /** A garment, or a whole look in one picture. */
 export function Shot({ name, alt = '', eager }: { name: ShotName; alt?: string; eager?: boolean }) {
-  const file = files[`./photos/${name}.webp`];
+  const file = files[`./photos/${name === 'dress' ? 'late' : name}.webp`];
   const props = { loading: eager ? 'eager' : 'lazy', decoding: 'async', draggable: false } as const;
-  if (file || name in garments) return <img className="shot" src={file ?? drawn(name as keyof typeof garments)} alt={alt} {...props} />;
+  if (file || name in garments) return <img className="shot" data-shot={name} src={file ?? drawn(name as keyof typeof garments)} alt={alt} {...props} />;
   return <span className="shot four" role={alt ? 'img' : undefined} aria-label={alt || undefined}>{looks[name as keyof typeof looks].map((g) => <img key={g} src={drawn(g)} alt="" {...props} />)}</span>;
 }
