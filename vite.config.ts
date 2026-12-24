@@ -1,7 +1,24 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
+
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+
+/** Writes /sw.js with the list of built files, so the website opens without a connection. */
+const offline = (): Plugin => ({
+  name: 'offline',
+  apply: 'build',
+  generateBundle(_, bundle) {
+    const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'index.html');
+    const id = createHash('sha256').update(files.join() + readFileSync('index.html') + readFileSync('src/sw.js')).digest('hex').slice(0, 10);
+    const list = ['/', '/icon.svg', '/manifest.webmanifest', ...files.map((f) => `/${f}`)];
+    this.emitFile({ type: 'asset', fileName: 'sw.js', source: readFileSync('src/sw.js', 'utf8').replace('__ID__', id).replace('__FILES__', JSON.stringify(list)) });
+  },
+});
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), offline()],
+  define: { __VERSION__: JSON.stringify(version) },
   build: { target: 'es2022' },
 });

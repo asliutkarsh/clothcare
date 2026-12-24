@@ -1,0 +1,203 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:18px 36px 22px 40px;display:flex;flex-direction:column}
+.click{display:inline-flex;cursor:pointer}
+.detail{display:grid;grid-template-columns:516px minmax(0,1fr);gap:34px;flex:1;min-height:0;min-width:0}
+.media{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.heroimg{position:relative;flex:1;min-height:0;border-radius:var(--radius-xl);overflow:hidden;background:var(--color-surface-2)}
+.heroimg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 48%}
+.heroimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,24,19,.12) 0%,transparent 20%,transparent 82%,rgba(23,24,19,.28) 100%);pointer-events:none}
+.img-top{position:absolute;top:14px;left:14px;right:14px;z-index:2;display:flex;justify-content:space-between;align-items:center}
+.img-bottom{position:absolute;left:16px;right:16px;bottom:14px;z-index:2;display:flex;justify-content:space-between;align-items:center;color:var(--color-chalk)}
+.img-cap{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;line-height:1;padding:6px 9px;border-radius:var(--radius-pill);background:var(--color-ink);color:var(--color-ground)}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;height:72px;flex:none}
+.thumb{position:relative;border-radius:var(--radius-md);overflow:hidden;background:var(--color-surface-2);border:1.5px solid transparent;cursor:pointer}
+.thumb.on{border-color:var(--color-accent)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.thumb span{position:absolute;left:7px;bottom:6px;z-index:2;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;padding:3px 6px;border-radius:var(--radius-pill);background:var(--color-ink);color:var(--color-ground);line-height:1}
+.info{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.backlink{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;font-family:var(--font-mono);font-size:9.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);cursor:pointer;line-height:1}
+.backlink:hover{color:var(--color-accent)}
+.backlink .ic{font-size:13px}
+.itemno{font-family:var(--font-mono);font-size:9.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);line-height:1}
+.info h1{font-family:var(--font-display);font-size:46px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:.98;margin-top:11px;color:var(--color-ink)}
+.tagline{font-family:var(--font-serif);font-style:italic;font-size:19px;letter-spacing:-.01em;line-height:1.3;color:var(--color-ink-soft);margin-top:7px}
+.metrics{display:flex;margin-top:14px;padding:11px 0;border-top:1px solid var(--color-line);border-bottom:1px solid var(--color-line)}
+.metric{flex:1;padding-right:14px}
+.metric+.metric{border-left:1px solid var(--color-line);padding-left:18px}
+.metric b{display:block;font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;color:var(--color-ink)}
+.metric span{display:block;font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);margin-top:5px;line-height:1.3}
+.desc{font-size:13px;line-height:1.55;color:var(--color-ink-soft);margin-top:12px;max-width:570px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.care{display:flex;align-items:center;gap:12px;margin-top:13px;padding:11px 13px;border-radius:var(--radius-lg);background:var(--color-surface);border:1px solid var(--color-line)}
+.care-ic{width:38px;height:38px;border-radius:50%;background:var(--color-clean-soft);color:var(--color-clean);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.care-body{flex:1;min-width:0}
+.care-body strong{display:block;font-family:var(--font-display);font-size:14.5px;font-weight:600;letter-spacing:var(--tracking-snug);line-height:1.25;color:var(--color-ink)}
+.care-body span{display:block;font-size:11.5px;color:var(--color-ink-soft);line-height:1.35;margin-top:2px}
+.care-link{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-accent);cursor:pointer;white-space:nowrap;line-height:1}
+.care-link .ic{font-size:12px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 20px;margin-top:12px}
+.fact span{display:block;font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);line-height:1.2}
+.fact b{display:block;font-size:12.5px;font-weight:500;color:var(--color-ink);line-height:1.35;margin-top:3px;letter-spacing:var(--tracking-snug)}
+.actions{display:flex;align-items:center;gap:8px;margin-top:14px}
+.styling{margin-top:13px;padding-top:11px;border-top:1px solid var(--color-line)}
+.styling-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mini-label{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.mini-label b{color:var(--color-ink);font-weight:500}
+.looks{display:flex;gap:7px;margin-top:8px}
+.look{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border:1px solid var(--color-line);border-radius:var(--radius-pill);background:var(--color-surface);font-size:11.5px;font-weight:500;color:var(--color-ink);cursor:pointer;white-space:nowrap;letter-spacing:var(--tracking-snug)}
+.look:hover{border-color:var(--color-accent)}
+.look img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+.history{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:auto;padding-top:12px}
+.mini{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:11px 13px;min-height:100px;display:flex;flex-direction:column}
+.chart{display:flex;align-items:flex-end;gap:5px;height:40px;margin-top:8px}
+.chart i{flex:1;background:var(--color-surface-3);border-radius:3px 3px 1px 1px;min-height:3px}
+.chart i.hot{background:var(--color-accent)}
+.chart i.now{background:var(--color-butter)}
+.chart-x{display:flex;gap:5px;margin-top:4px}
+.chart-x span{flex:1;text-align:center;font-family:var(--font-mono);font-size:7.5px;color:var(--color-ink-faint);line-height:1}
+.cpw-val{font-family:var(--font-display);font-size:27px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;margin-top:7px;color:var(--color-ink)}
+.cpw-val small{font-family:var(--font-body);font-size:11px;font-weight:500;color:var(--color-ink-soft);letter-spacing:0}
+.cpw-note{font-size:11px;line-height:1.35;color:var(--color-ink-soft);margin-top:4px}
+.cpw-bar{height:4px;border-radius:2px;background:var(--color-surface-2);margin-top:auto;overflow:hidden}
+.cpw-bar i{display:block;width:78%;height:100%;background:var(--color-accent);border-radius:2px}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="wardrobe">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Wardrobe / The Everyday Trench</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="detail">
+        <div class="media">
+          <div class="heroimg">
+            <img src="https://doop.design/photos/pexels/5424917.jpeg?h=650&w=940" alt="The Everyday Trench laid flat on a dark stone surface">
+            <div class="img-top">
+              <span class="badge" data-tone="paper"><span>Core capsule · 014</span></span>
+              <button class="icon-btn" type="button" data-name="heart" data-tone="outline" data-size="md" aria-label="More"></button>
+            </div>
+            <div class="img-bottom">
+              <span class="img-cap">Sand · Size M</span>
+              <span class="img-cap">4 photos</span>
+            </div>
+          </div>
+          <div class="thumbs">
+            <button class="thumb on" type="button" aria-label="Studio photo"><img src="https://doop.design/photos/pexels/5424917.jpeg?h=650&w=940" alt=""><span>Studio</span></button>
+            <button class="thumb" type="button" aria-label="Worn on the street"><img src="https://doop.design/photos/pexels/4456720.jpeg?h=650&w=940" alt=""><span>Worn</span></button>
+            <button class="thumb" type="button" aria-label="Detail with tulips"><img src="https://doop.design/photos/pexels/4057673.jpeg?h=650&w=940" alt=""><span>Detail</span></button>
+          </div>
+        </div>
+        <div class="info">
+          <div class="topline">
+            <button class="backlink" type="button"><i class="ic" data-name="arrow-left"></i>Back to wardrobe</button>
+            <span class="itemno">Outerwear / Trench coat</span>
+          </div>
+          <h1>The Everyday Trench.</h1>
+          <p class="tagline">The one that makes 9°C feel like an invitation.</p>
+          <div class="metrics">
+            <div class="metric"><b>18</b><span>Times worn</span></div>
+            <div class="metric"><b>$4.20</b><span>Cost per wear</span></div>
+            <div class="metric"><b>18 Dec</b><span>Last worn · 5d ago</span></div>
+            <div class="metric"><b>6</b><span>Outfits styled</span></div>
+          </div>
+          <p class="desc">A relaxed, double-breasted trench in crisp cotton gabardine — roomy enough to layer a knit underneath, structured enough to throw over almost anything. The sand tone goes with every bottom you own.</p>
+          <div class="tags">
+            <span class="tag" data-tone="accent"><span>#workwear</span></span>
+            <span class="tag" data-tone="neutral"><span>#transitional</span></span>
+            <span class="tag" data-tone="neutral"><span>#capsule</span></span>
+            <span class="tag" data-tone="butter"><span>#sand</span></span>
+            <span class="tag" data-tone="neutral"><span>#rain-ready</span></span>
+          </div>
+          <div class="care">
+            <span class="care-ic"><i class="ic" data-name="washing-machine"></i></span>
+            <div class="care-body"><strong>Clean and ready to wear</strong><span>Refreshed 19 Dec · Care: dry clean or cool hand wash, line dry</span></div>
+            <button class="care-link" type="button">Send to laundry <i class="ic" data-name="arrow-right"></i></button>
+          </div>
+          <div class="facts">
+            <div class="fact"><span>Category</span><b>Outerwear › Trench coats</b></div>
+            <div class="fact"><span>Size &amp; fit</span><b>M · Relaxed, true to size</b></div>
+            <div class="fact"><span>Colour</span><b>Sand</b></div>
+            <div class="fact"><span>Fabric</span><b>100% cotton gabardine</b></div>
+            <div class="fact"><span>Purchased</span><b>Jan 2025 · Arket · $340</b></div>
+            <div class="fact"><span>Season</span><b>All year · 3 seasons</b></div>
+          </div>
+          <div class="actions">
+            <span class="click"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Wear today</span></button></span>
+            <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Edit piece</span></button></span>
+            <span class="click"><button class="icon-btn" type="button" data-name="plus" data-tone="ink" data-size="md" aria-label="More"></button></span>
+            <span class="click"><button class="icon-btn" type="button" data-name="calendar-days" data-tone="outline" data-size="md" aria-label="More"></button></span>
+            <span style="margin-left:auto"><button class="btn" type="button" data-tone="ghost" data-size="sm"><span>Share</span></button></span>
+          </div>
+          <div class="styling">
+            <div class="styling-head"><span class="mini-label">Styled in <b>6 looks</b></span><button class="backlink" type="button">View all <i class="ic" data-name="arrow-right"></i></button></div>
+            <div class="looks">
+              <button class="look" type="button"><img src="https://doop.design/photos/pexels/4005038.jpeg?h=650&w=940" alt="">Museum Morning</button>
+              <button class="look" type="button"><img src="https://doop.design/photos/pexels/4005040.jpeg?h=650&w=940" alt="">Trench &amp; Court Sneakers</button>
+              <button class="look" type="button"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="">First Frost</button>
+            </div>
+          </div>
+          <div class="history">
+            <div class="mini">
+              <span class="mini-label">Wear history · <b>last 12 months</b></span>
+              <div class="chart"><i style="height:18%"></i><i style="height:24%"></i><i style="height:42%"></i><i style="height:32%"></i><i style="height:55%"></i><i style="height:38%"></i><i style="height:26%"></i><i style="height:30%"></i><i style="height:62%"></i><i style="height:78%"></i><i class="hot" style="height:92%"></i><i class="now" style="height:70%"></i></div>
+              <div class="chart-x"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+            </div>
+            <div class="mini">
+              <span class="mini-label">Cost per wear</span>
+              <div class="cpw-val">$4.20 <small>/ wear</small></div>
+              <p class="cpw-note">Down from $18.89 in January — 78% of its value earned back.</p>
+              <div class="cpw-bar"><i></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -24,7 +24,8 @@ export interface Piece extends Row {
   /** Goes to "press" instead of "clean" when a wash finishes. */
   needsPress: boolean;
   archived: boolean;
-  photoId?: string;
+  /** Up to four, the first is the cover. */
+  photoIds: string[];
 }
 
 export interface Photo extends Row {
@@ -64,12 +65,16 @@ export interface PackItem {
   packed: boolean;
 }
 
+export interface Place { name: string; lat: number; lon: number }
+
 export interface Trip extends Row {
   name: string;
   city: string;
   start: Day;
   end: Day;
-  days: { day: Day; title?: string; outfitId?: string }[];
+  /** Titles only. Looks come from the calendar entries on the same days. */
+  days: { day: Day; title?: string; note?: string }[];
+  place?: Place;
   packing: PackItem[];
 }
 
@@ -77,7 +82,7 @@ export interface Settings {
   id: 'me';
   name: string;
   email: string;
-  place?: { name: string; lat: number; lon: number };
+  place?: Place;
   currency: string;
   theme: 'light' | 'dark' | 'system';
   weekStartsMonday: boolean;
@@ -85,5 +90,10 @@ export interface Settings {
   weatherEdits: boolean;
   nudges: boolean;
   categories: string[];
+  /** Insight cards the person has switched off. */
+  hiddenInsights: string[];
+  /** True while the sample wardrobe is loaded. */
+  sample: boolean;
+  lastBackup?: number;
   updatedAt: number;
 }

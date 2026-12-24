@@ -7,7 +7,7 @@
   --color-surface-3:#DCD6C7;
   --color-ink:#171813;
   --color-ink-soft:#5F6157;
-  --color-ink-faint:#8A8B7F;
+  --color-ink-faint:#6C6D62; /* darker than the canvas (#8A8B7F) so small labels stay readable */
   --color-line:#D7D1C3;
   --color-line-strong:#B8B1A0;
   --color-accent:#2348D8;
@@ -24,6 +24,14 @@
   --color-butter-soft:#F6ECCB;
   --color-chalk:#F7F4EC;
   --color-overlay:rgba(18,19,15,0.52);
+  --color-preview-light-bg:#F1EDE4;
+  --color-preview-light-surface:#FAF8F2;
+  --color-preview-light-ink:#171813;
+  --color-preview-light-line:#D7D1C3;
+  --color-preview-dark-bg:#151612;
+  --color-preview-dark-surface:#1E201B;
+  --color-preview-dark-ink:#F2EFE6;
+  --color-preview-dark-line:#33352D;
   --radius-xs:4px;
   --radius-sm:8px;
   --radius-md:12px;
@@ -87,7 +95,7 @@
   --color-surface-3:#34362E;
   --color-ink:#F2EFE6;
   --color-ink-soft:#A8A99E;
-  --color-ink-faint:#77796D;
+  --color-ink-faint:#8D8F82;
   --color-line:#33352D;
   --color-line-strong:#4A4D42;
   --color-accent:#8FA2FF;

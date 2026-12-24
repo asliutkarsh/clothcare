@@ -1,0 +1,205 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:18px 36px 22px 40px;display:flex;flex-direction:column;gap:12px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex:none}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.htitle{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.03;color:var(--color-ink);margin-top:6px}
+.htitle em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.hsub{margin-top:6px;font-size:13px;line-height:1.45;color:var(--color-ink-soft);max-width:690px}
+.hactions{display:flex;align-items:center;gap:9px;flex:none}
+.click{display:inline-flex;cursor:pointer}
+.mono{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1.2}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sec-title{font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1.15;color:var(--color-ink)}
+.sec-title small{font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);margin-left:6px}
+.sec-link{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);cursor:pointer;background:none;border:0;padding:0;white-space:nowrap}
+.sec-link .ic{font-size:12px}
+.featured{display:grid;grid-template-columns:520px minmax(0,1fr);height:392px;flex:none;border-radius:var(--radius-xl);overflow:hidden;background:var(--color-surface);border:1px solid var(--color-line)}
+.f-media{position:relative;overflow:hidden;background:var(--color-surface-2);isolation:isolate}
+.f-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 48%}
+.f-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,24,19,.22) 0%,transparent 28%,transparent 64%,rgba(23,24,19,.6) 100%);z-index:1;pointer-events:none}
+.f-top{position:absolute;top:14px;left:14px;right:14px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.f-coords{font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-chalk);line-height:1;padding:6px 9px;border-radius:var(--radius-pill);background:rgba(23,24,19,.72)}
+.f-bottom{position:absolute;left:17px;right:17px;bottom:15px;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;color:var(--color-chalk)}
+.f-bottom span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;line-height:1.2;opacity:.85}
+.f-bottom strong{display:block;font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:22px;letter-spacing:-.01em;line-height:1.15;color:var(--color-chalk);margin-top:4px}
+.f-chip{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;padding:7px 10px;border-radius:var(--radius-pill);background:var(--color-ground);color:var(--color-ink);line-height:1;white-space:nowrap}
+.f-body{padding:22px 24px 20px;display:flex;flex-direction:column;min-width:0}
+.f-body h2{font-family:var(--font-display);font-size:36px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.02;margin-top:8px;color:var(--color-ink)}
+.f-body h2 em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.f-desc{font-size:13px;line-height:1.5;color:var(--color-ink-soft);margin-top:8px;max-width:520px}
+.f-stats{display:flex;align-items:center;gap:0;margin-top:12px;padding:10px 0;border-top:1px solid var(--color-line);border-bottom:1px solid var(--color-line)}
+.fstat{padding-right:16px}
+.fstat+.fstat{border-left:1px solid var(--color-line);padding-left:16px}
+.fstat b{display:block;font-family:var(--font-display);font-size:21px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;color:var(--color-ink)}
+.fstat span{display:block;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);margin-top:4px;line-height:1.2;white-space:nowrap}
+.fpack{margin-left:auto;display:flex;flex-direction:column;gap:5px;width:154px}
+.fpack-top{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.fpack-top b{color:var(--color-ink);font-weight:500}
+.fpack-bar{height:5px;border-radius:3px;background:var(--color-surface-2);overflow:hidden}
+.fpack-bar i{display:block;width:67%;height:100%;border-radius:3px;background:var(--color-accent)}
+.daystrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:11px}
+.dtile{display:flex;flex-direction:column;gap:4px;border:0;background:none;padding:0;text-align:left;cursor:pointer;min-width:0}
+.dtile-img{position:relative;height:58px;border-radius:9px;overflow:hidden;background:var(--color-surface-2);outline:1.5px solid transparent;outline-offset:-1.5px}
+.dtile.on .dtile-img{outline-color:var(--color-accent)}
+.dtile-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.dtile span{font-family:var(--font-mono);font-size:8px;letter-spacing:.04em;text-transform:uppercase;color:var(--color-ink-soft);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtile.on span{color:var(--color-accent);font-weight:600}
+.f-actions{display:flex;align-items:center;gap:9px;margin-top:auto;padding-top:12px}
+.bottomrow{display:grid;grid-template-columns:.92fr 1.12fr;gap:12px;flex:1;min-height:0}
+.nextcard{display:grid;grid-template-columns:194px minmax(0,1fr);background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);overflow:hidden;min-height:0}
+.next-img{position:relative;overflow:hidden;background:var(--color-surface-2)}
+.next-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.next-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(23,24,19,.55) 100%)}
+.next-img .badge-slot{position:absolute;top:11px;left:11px;z-index:2}
+.next-body{padding:15px 17px 14px;display:flex;flex-direction:column;min-width:0}
+.next-body h3{font-family:var(--font-display);font-size:25px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.04;margin-top:7px;color:var(--color-ink)}
+.next-body h3 em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.next-body p{font-size:12px;line-height:1.45;color:var(--color-ink-soft);margin-top:6px}
+.next-meta{display:flex;flex-direction:column;gap:5px;margin-top:11px}
+.next-meta .fpack-top{font-size:7.5px}
+.next-meta .fpack-bar i{width:0%}
+.next-actions{margin-top:auto;display:flex;align-items:center;gap:8px;padding-top:8px}
+.pastcard{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:14px 16px 10px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.past-list{display:flex;flex-direction:column;margin-top:6px;flex:1;min-height:0}
+.pastrow{display:flex;align-items:center;gap:11px;padding:8px 2px;border-bottom:1px solid var(--color-line);min-width:0}
+.pastrow:last-child{border-bottom:0}
+.pastrow img{width:52px;height:50px;border-radius:11px;object-fit:cover;background:var(--color-surface-2);flex:none}
+.pastrow-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pastrow-body strong{font-family:var(--font-display);font-size:15px;font-weight:600;letter-spacing:var(--tracking-snug);line-height:1.2;color:var(--color-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pastrow-body span{font-size:11.5px;color:var(--color-ink-soft);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pastrow-stats{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.pastrow-stats b{font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:.03em;color:var(--color-ink);white-space:nowrap}
+.pastrow-stats span{font-family:var(--font-mono);font-size:8px;letter-spacing:.04em;text-transform:uppercase;color:var(--color-ink-faint);white-space:nowrap}
+.pastrow>.ic{font-size:14px;color:var(--color-ink-faint);flex:none}
+.past-foot{margin-top:auto;padding-top:7px;border-top:1px solid var(--color-line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="trips">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Trips</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="phead">
+        <div>
+          <div class="kicker">Trips · 2 upcoming · 3 past journeys</div>
+          <h1 class="htitle">Pack light, <em>plan well.</em></h1>
+          <p class="hsub">Outfits and packing lists for wherever you’re headed — built from the clothes you already own.</p>
+        </div>
+        <div class="hactions">
+          <span class="click"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Plan a trip</span><span class="btn-arrow"></span></button></span>
+        </div>
+      </div>
+      <section class="featured">
+        <div class="f-media">
+          <img src="https://doop.design/photos/pexels/29743111.jpeg?h=650&w=940" alt="Yellow trams on a cobbled street in Lisbon">
+          <div class="f-top">
+            <span class="badge" data-tone="paper"><span>Up next · In 5 days</span></span>
+            <span class="f-coords">38.72° N · 9.14° W</span>
+          </div>
+          <div class="f-bottom">
+            <div><span>Lisbon, Portugal · 28 Dec — 01 Jan</span><strong>“Five days of tiled streets and late dinners.”</strong></div>
+            <span class="f-chip">5 days</span>
+          </div>
+        </div>
+        <div class="f-body">
+          <div class="sec-head"><span class="mono">Upcoming trip · Winter escape</span><span class="mono">9–15°C · Showers</span></div>
+          <h2>Lisbon, <em>slowly.</em></h2>
+          <p class="f-desc">Five days of tiled streets, late dinners and one very good trench — built for <span style="white-space:nowrap">9–15°C</span> days and a lot of walking.</p>
+          <div class="f-stats">
+            <div class="fstat"><b>5</b><span>Days</span></div>
+            <div class="fstat"><b>5</b><span>Outfits</span></div>
+            <div class="fstat"><b>18</b><span>Items</span></div>
+            <div class="fpack"><div class="fpack-top"><span>Packing</span><b>12 of 18</b></div><div class="fpack-bar"><i></i></div></div>
+          </div>
+          <div class="daystrip">
+            <button class="dtile on" type="button"><span class="dtile-img"><img src="https://doop.design/photos/pexels/28773209.jpeg?h=650&w=940" alt="Travel day look"></span><span>Mon 28 · Travel</span></button>
+            <button class="dtile" type="button"><span class="dtile-img"><img src="https://doop.design/photos/pexels/4005038.jpeg?h=650&w=940" alt="Alfama walk look"></span><span>Tue 29 · Alfama</span></button>
+            <button class="dtile" type="button"><span class="dtile-img"><img src="https://doop.design/photos/pexels/4005040.jpeg?h=650&w=940" alt="Museum day look"></span><span>Wed 30 · Museums</span></button>
+            <button class="dtile" type="button"><span class="dtile-img"><img src="https://doop.design/photos/pexels/18984479.jpeg?h=650&w=940" alt="New Year's Eve dinner look"></span><span>Thu 31 · NYE</span></button>
+            <button class="dtile" type="button"><span class="dtile-img"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="Homeward look"></span><span>Fri 01 · Home</span></button>
+          </div>
+          <div class="f-actions">
+            <span class="click"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Open trip planner</span><span class="btn-arrow"></span></button></span>
+            <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Edit trip</span></button></span>
+          </div>
+        </div>
+      </section>
+      <div class="bottomrow">
+        <section class="nextcard">
+          <div class="next-img">
+            <img src="https://doop.design/photos/pexels/28773209.jpeg?h=650&w=940" alt="Winter coat on a city street">
+            <span class="badge-slot"><span class="badge" data-tone="paper"><span>In 24 days</span></span></span>
+          </div>
+          <div class="next-body">
+            <div class="sec-head"><span class="mono">Next up · 16–18 Jan</span><span class="mono">3 days</span></div>
+            <h3>Copenhagen, <em>again.</em></h3>
+            <p>A cold, bright weekend of long walks and long lunches. Start with three layered looks and one warm coat.</p>
+            <div class="next-meta">
+              <div class="fpack-top"><span>Outfits planned</span><b>0 of 3</b></div>
+              <div class="fpack-bar"><i></i></div>
+            </div>
+            <div class="next-actions">
+              <span class="click"><button class="btn" type="button" data-tone="outline" data-size="sm"><span>Start planning</span><span class="btn-arrow"></span></button></span>
+            </div>
+          </div>
+        </section>
+        <section class="pastcard">
+          <div class="sec-head"><span class="sec-title">Past journeys<small>3 trips · 19 wears</small></span><button class="sec-link" type="button">Travel stats <i class="ic" data-name="arrow-right"></i></button></div>
+          <div class="past-list">
+            <div class="pastrow"><img src="https://doop.design/photos/pexels/4005038.jpeg?h=650&w=940" alt="Copenhagen trip"><div class="pastrow-body"><strong>Copenhagen</strong><span>Sep 2026 · 4 days · 5 outfits</span></div><div class="pastrow-stats"><b>16 wears</b><span>8.2 kg packed</span></div><i class="ic" data-name="chevron-right"></i></div>
+            <div class="pastrow"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="Kyoto trip"><div class="pastrow-body"><strong>Kyoto</strong><span>Apr 2026 · 7 days · 8 outfits</span></div><div class="pastrow-stats"><b>24 wears</b><span>9.6 kg packed</span></div><i class="ic" data-name="chevron-right"></i></div>
+            <div class="pastrow"><img src="https://doop.design/photos/pexels/18984479.jpeg?h=650&w=940" alt="Porto trip"><div class="pastrow-body"><strong>Porto</strong><span>Oct 2025 · 3 days · 4 outfits</span></div><div class="pastrow-stats"><b>9 wears</b><span>6.1 kg packed</span></div><i class="ic" data-name="chevron-right"></i></div>
+          </div>
+          <div class="past-foot"><span class="mono">Tip: reusing a past packing list takes 2 minutes.</span><button class="sec-link" type="button">Reuse a list <i class="ic" data-name="arrow-right"></i></button></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>

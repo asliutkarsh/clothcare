@@ -1,0 +1,227 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:20px 36px 24px 40px;display:flex;flex-direction:column;gap:14px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex:none}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.htitle{font-family:var(--font-display);font-size:39px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.03;color:var(--color-ink);margin-top:6px}
+.htitle em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.hsub{margin-top:6px;font-size:13px;line-height:1.45;color:var(--color-ink-soft);max-width:690px}
+.hactions{display:flex;align-items:center;gap:9px;flex:none}
+.click{display:inline-flex;cursor:pointer}
+.toolbar{display:flex;align-items:center;gap:10px;flex:none;height:38px}
+.search-pill{display:flex;align-items:center;gap:8px;width:222px;height:36px;padding:0 13px;border:1px solid var(--color-line);border-radius:var(--radius-pill);background:var(--color-surface);color:var(--color-ink-soft);flex:none}
+.search-pill .ic{font-size:15px;color:var(--color-ink)}
+.search-pill input{width:100%;border:0;outline:0;background:transparent;font-family:var(--font-body);font-size:12.5px;color:var(--color-ink)}
+.search-pill input::placeholder{color:var(--color-ink-soft)}
+.chips{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow:hidden}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:var(--radius-pill);border:1px solid var(--color-line);background:transparent;font-family:var(--font-body);font-size:12px;font-weight:500;color:var(--color-ink-soft);cursor:pointer;white-space:nowrap;flex:none}
+.chip b{font-family:var(--font-mono);font-size:9px;font-weight:500;opacity:.55;line-height:1}
+.chip:hover{border-color:var(--color-line-strong);color:var(--color-ink)}
+.chip.on{background:var(--color-ink);border-color:var(--color-ink);color:var(--color-ground)}
+.viewtoggle{display:flex;align-items:center;gap:2px;height:36px;padding:3px;border:1px solid var(--color-line);border-radius:var(--radius-pill);background:var(--color-surface);flex:none}
+.vt{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--color-ink-soft);font-size:14px;cursor:pointer}
+.vt.on{background:var(--color-ink);color:var(--color-ground)}
+.filter-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--color-line-strong);border-radius:var(--radius-pill);background:var(--color-surface);font-family:var(--font-body);font-size:12px;font-weight:500;color:var(--color-ink);cursor:pointer;flex:none;white-space:nowrap}
+.filter-btn .ic{font-size:13px}
+.filter-btn i{width:5px;height:5px;border-radius:50%;background:var(--color-accent);display:inline-block}
+.tablecard{flex:none;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:0 8px;overflow:hidden}
+.thead,.tfoot{display:grid;grid-template-columns:minmax(0,2.5fr) 1.05fr .8fr .95fr 1fr 24px;align-items:center;gap:14px;padding:0 14px 0 10px;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint)}
+.thead{height:38px;border-bottom:1px solid var(--color-line)}
+.tfoot{height:40px;border-top:1px solid var(--color-line);display:flex;align-items:center;justify-content:space-between;padding:0 8px;text-transform:none;letter-spacing:.02em;font-size:10px;color:var(--color-ink-soft)}
+.pager{display:flex;align-items:center;gap:8px}
+.pager b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--color-ink);color:var(--color-ground);font-weight:500}
+.pager span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:var(--color-ink-soft)}
+.tbody{display:flex;flex-direction:column}
+.tbody>.click{display:block}
+.tbody>.click:last-child .wrow{border-bottom:0}
+.list-note{display:flex;align-items:center;gap:8px;margin-top:auto;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);padding-left:4px}
+.list-note i{width:6px;height:6px;border-radius:50%;background:var(--color-accent);display:inline-block}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="wardrobe">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Wardrobe / List</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="phead">
+        <div>
+          <div class="kicker">Collection ledger · 42 pieces · updated today</div>
+          <h1 class="htitle">Every piece, <em>on the record.</em></h1>
+          <p class="hsub">A quiet ledger of what you own: what it costs per wear, when it was last worn, and where it stands in the wash.</p>
+        </div>
+        <div class="hactions">
+          <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Select</span></button></span>
+          <span class="click"><button class="btn" type="button" data-tone="ink" data-size="md"><span>Add a piece</span></button></span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label class="search-pill"><i class="ic" data-name="search"></i><input type="text" placeholder="Search 42 pieces…" aria-label="Search wardrobe"></label>
+        <div class="chips">
+          <button class="chip on" type="button">All <b>42</b></button>
+          <button class="chip" type="button">Outerwear <b>6</b></button>
+          <button class="chip" type="button">Tops <b>11</b></button>
+          <button class="chip" type="button">Dresses <b>5</b></button>
+          <button class="chip" type="button">Bottoms <b>9</b></button>
+          <button class="chip" type="button">Shoes <b>6</b></button>
+          <button class="chip" type="button">Accessories <b>5</b></button>
+        </div>
+        <div class="viewtoggle" role="group" aria-label="View mode">
+          <button class="vt" type="button" aria-label="Grid view"><i class="ic" data-name="layout-grid"></i></button>
+          <button class="vt on" type="button" aria-label="List view"><i class="ic" data-name="list"></i></button>
+        </div>
+        <button class="filter-btn" type="button"><i class="ic" data-name="sliders-horizontal"></i>Filters <i></i></button>
+      </div>
+      <div class="tablecard">
+        <div class="thead"><span>Piece</span><span>Care</span><span>Wears</span><span>Cost / wear</span><span>Last worn</span><span></span></div>
+        <div class="tbody"><span class="click"><div class="wrow" data-status="clean" data-fav="true">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/5424917.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>The Everyday Trench</strong><span>Outerwear · Size M · Sand</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Clean</span></span>
+  <span class="wrow-num">18 wears</span>
+  <span class="wrow-num">$4.20 / wear</span>
+  <span class="wrow-last">18 Dec 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+          <span class="click"><div class="wrow" data-status="clean" data-fav="true">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/18533669.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>The Straight-Leg Jean</strong><span>Bottoms · Size 28 · Indigo</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Clean</span></span>
+  <span class="wrow-num">24 wears</span>
+  <span class="wrow-num">$3.10 / wear</span>
+  <span class="wrow-last">21 Dec 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+          <span class="click"><div class="wrow" data-status="press" data-fav="false">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/13381986.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>Oxford Shirt</strong><span>Tops · Size M · Grey</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Needs pressing</span></span>
+  <span class="wrow-num">9 wears</span>
+  <span class="wrow-num">$6.50 / wear</span>
+  <span class="wrow-last">16 Dec 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+          <span class="click"><div class="wrow" data-status="clean" data-fav="true">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/27204251.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>Court Sneaker</strong><span>Shoes · EU 39 · White</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Clean</span></span>
+  <span class="wrow-num">31 wears</span>
+  <span class="wrow-num">$2.90 / wear</span>
+  <span class="wrow-last">21 Dec 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+          <span class="click"><div class="wrow" data-status="dirty" data-fav="false">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/18984479.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>The Silk Slip Dress</strong><span>Dresses · Size S · Black</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Dirty</span></span>
+  <span class="wrow-num">3 wears</span>
+  <span class="wrow-num">$28.00 / wear</span>
+  <span class="wrow-last">5 Dec 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+          <span class="click"><div class="wrow" data-status="clean" data-fav="false">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/27204299.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>The Penny Loafer</strong><span>Shoes · EU 39 · Cognac</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Clean</span></span>
+  <span class="wrow-num">7 wears</span>
+  <span class="wrow-num">$17.00 / wear</span>
+  <span class="wrow-last">12 Dec 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+          <span class="click"><div class="wrow" data-status="press" data-fav="false">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/10058586.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>The Cable-Knit Cardigan</strong><span>Tops · Size M · Oat</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Needs pressing</span></span>
+  <span class="wrow-num">5 wears</span>
+  <span class="wrow-num">$14.00 / wear</span>
+  <span class="wrow-last">8 Dec 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+          <span class="click"><div class="wrow" data-status="dirty" data-fav="false">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/18984601.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>The Printed Midi</strong><span>Dresses · Size S · Ink floral</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Dirty</span></span>
+  <span class="wrow-num">2 wears</span>
+  <span class="wrow-num">$42.00 / wear</span>
+  <span class="wrow-last">28 Nov 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+          <span class="click"><div class="wrow" data-status="clean" data-fav="true">
+  <div class="wrow-piece">
+    <img src="https://doop.design/photos/pexels/3808229.jpeg?h=650&amp;w=940" alt="">
+    <div class="wrow-name"><strong>The Cream Mini Bag</strong><span>Accessories · One size · Cream</span></div>
+  </div>
+  <span class="wrow-status"><i></i><span>Clean</span></span>
+  <span class="wrow-num">22 wears</span>
+  <span class="wrow-num">$8.60 / wear</span>
+  <span class="wrow-last">22 Dec 2026</span>
+  <span class="wrow-fav"><i class="ic" data-name="heart"></i></span>
+</div></span>
+        </div>
+        <div class="tfoot"><span>Showing 9 of 42 pieces · sorted by recently worn</span><div class="pager"><span>‹</span><b>1</b><span>2</span><span>3</span><span>4</span><span>5</span><span>›</span></div></div>
+      </div>
+      <div class="list-note"><i></i>View preference saved — list view stays on for your next visit.</div>
+    </div>
+  </div>
+</div>

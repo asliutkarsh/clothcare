@@ -1,0 +1,24 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);min-height:844px;display:flex;flex-direction:column}button{font:inherit;color:inherit}.full .btn{width:100%}
+</style>
+<div class="pstat"><span>9:41</span><span class="pstat-r"><span class="pstat-sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="pstat-bat"></span></span></div>
+<header class="mnav"><button class="mnav-back" type="button" aria-label="Back"><i class="ic" data-name="arrow-left"></i></button><span class="mnav-t">Add a piece</span><div class="mnav-a"></div></header>
+<main style="flex:1;display:flex;flex-direction:column;gap:20px;padding:8px 18px 24px">
+  <section style="padding:28px 20px 20px;border:1.5px dashed var(--color-line-strong);border-radius:var(--radius-xl);background:var(--color-surface);text-align:center">
+    <span style="display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:var(--radius-full);background:var(--color-accent-soft);color:var(--color-accent);font-size:24px"><i class="ic" data-name="camera"></i></span>
+    <h1 style="font-family:var(--font-display);font-size:var(--text-xl);font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.1;margin-top:14px">Start with a photo</h1>
+    <p style="font-size:var(--text-sm);line-height:1.45;color:var(--color-ink-soft);max-width:250px;margin:6px auto 0">Lay it flat or hang it up. We’ll remove the background for you.</p>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:18px"><span class="full" style="display:flex"><button class="btn" type="button" data-tone="solid" data-size="lg"><span>Take photo</span></button></span><span class="full" style="display:flex"><button class="btn" type="button" data-tone="outline" data-size="lg"><span>Gallery</span></button></span></div>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:16px">
+    <label class="field"><span class="field-label">Piece name</span><span class="field-box"><input class="field-input" type="text" value="" placeholder="Type here"></span><span class="field-hint">A name you’ll recognise at a glance.</span></label>
+    <div class="field"><span class="field-label">Category</span><button class="select-box" type="button"><span>Choose a category</span><i class="ic" data-name="chevron-down"></i></button><span class="field-hint">Name and category are all you need to save.</span></div>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <div class="shead"><h2>More details</h2><span>Optional</span></div>
+    <div style="border:1px solid var(--color-line);border-radius:var(--radius-lg);background:var(--color-surface);overflow:hidden"><div style="margin-bottom:-1px"><div class="mrow"><span class="mrow-ic"><i class="ic" data-name="scan"></i></span><span class="mrow-b"><strong>Scan the care label</strong><span>Fills in fabric and washing notes</span></span><span class="mrow-m"></span><span class="mrow-t"><i class="ic" data-name="chevron-right"></i></span></div></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="field"><span class="field-label">Colour</span><button class="select-box" type="button"><span>Choose</span><i class="ic" data-name="chevron-down"></i></button><span class="field-hint"></span></div><div class="field"><span class="field-label">Size</span><button class="select-box" type="button"><span>Choose</span><i class="ic" data-name="chevron-down"></i></button><span class="field-hint"></span></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="field"><span class="field-label">Price paid</span><span class="field-box"><input class="field-input" type="text" value="" placeholder="Type here"></span><span class="field-hint">Sets cost per wear.</span></label><label class="field"><span class="field-label">Bought on</span><span class="field-box"><input class="field-input" type="text" value="" placeholder="Type here"></span><span class="field-hint">A rough date is fine.</span></label></div>
+  </section>
+</main>
+<footer class="full" style="padding:12px 18px 22px;background:var(--color-surface);border-top:1px solid var(--color-line);display:flex"><span class="full" style="flex:1;display:flex;cursor:pointer"><button class="btn" type="button" data-tone="solid" data-size="lg"><span>Save piece</span></button></span></footer>

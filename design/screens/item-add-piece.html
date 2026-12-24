@@ -1,0 +1,163 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:18px 36px 22px 40px;display:flex;flex-direction:column;gap:14px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex:none}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.htitle{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.03;color:var(--color-ink);margin-top:6px}
+.htitle em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.hsub{margin-top:6px;font-size:13px;line-height:1.45;color:var(--color-ink-soft);max-width:680px}
+.hactions{display:flex;align-items:center;gap:9px;flex:none}
+.click{display:inline-flex;cursor:pointer}
+.editor{display:grid;grid-template-columns:356px minmax(0,1fr);gap:18px;flex:1;min-height:0;min-width:0}
+.photo-card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:15px;display:flex;flex-direction:column;gap:11px;min-height:0;min-width:0}
+.pc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.mono{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1.2}
+.mono b{color:var(--color-ink);font-weight:500}
+.dropzone{flex:1;min-height:0;border-radius:var(--radius-lg);border:1.5px dashed var(--color-line-strong);background:var(--color-ground);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 26px;gap:8px;position:relative;overflow:hidden}
+.dropzone::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 34%,var(--color-accent-soft) 0%,transparent 52%);opacity:.8;pointer-events:none}
+.dz-ic{position:relative;width:58px;height:58px;border-radius:50%;background:var(--color-accent);color:var(--color-on-accent);display:flex;align-items:center;justify-content:center;font-size:25px;box-shadow:0 14px 28px -14px rgba(35,72,216,.65)}
+.dropzone h3{position:relative;font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.1;margin-top:8px;color:var(--color-ink)}
+.dropzone p{position:relative;font-size:12.5px;line-height:1.5;color:var(--color-ink-soft);max-width:250px}
+.dropzone .dz-btn{position:relative;margin-top:8px;display:inline-flex;cursor:pointer}
+.dropzone small{position:relative;font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);margin-top:2px}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:62px;flex:none}
+.thumb{position:relative;border-radius:var(--radius-md);overflow:hidden;background:var(--color-surface-2);border:1.5px solid transparent}
+.thumb.on{border-color:var(--color-accent)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.thumb span{position:absolute;left:5px;bottom:5px;font-family:var(--font-mono);font-size:7px;letter-spacing:var(--tracking-wide);text-transform:uppercase;padding:2px 5px;border-radius:var(--radius-pill);background:var(--color-ink);color:var(--color-ground);line-height:1}
+.tips{display:flex;flex-direction:column;gap:7px;flex:none;padding:2px 2px 0}
+.tip{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.4;color:var(--color-ink-soft)}
+.tip .ic{font-size:13px;color:var(--color-clean);margin-top:2px}
+.tip b{color:var(--color-ink);font-weight:500}
+.phototip{display:flex;align-items:flex-start;gap:8px;padding:10px 11px;border-radius:var(--radius-md);background:var(--color-butter-soft);font-size:11.5px;line-height:1.4;color:var(--color-press);flex:none}
+.phototip .ic{font-size:14px;flex:none;margin-top:1px}
+.form-card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:19px 22px 16px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.form-sec{font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1;margin-bottom:10px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.divider{height:1px;background:var(--color-line);margin:15px 0 13px}
+.tagbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:48px;padding:9px 11px;border:1px solid var(--color-line-strong);border-radius:var(--radius-md);background:var(--color-surface)}
+.tagadd{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:var(--radius-pill);border:1px dashed var(--color-line-strong);background:transparent;font-family:var(--font-body);font-size:12px;font-weight:500;color:var(--color-ink-soft);cursor:pointer;line-height:1}
+.tagadd:hover{border-color:var(--color-accent);color:var(--color-accent)}
+.tagadd .ic{font-size:12px}
+.tag-suggest{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11.5px;color:var(--color-ink-faint)}
+.tag-suggest button{border:0;background:none;padding:0;font-family:var(--font-body);font-size:11.5px;color:var(--color-ink-soft);cursor:pointer}
+.tag-suggest button:hover{color:var(--color-accent)}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:13px}
+.trow{display:flex;align-items:center;gap:10px;min-width:0}
+.trow-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.trow-txt strong{font-size:12.5px;font-weight:500;line-height:1.25;letter-spacing:var(--tracking-snug);color:var(--color-ink)}
+.trow-txt span{font-size:11px;line-height:1.3;color:var(--color-ink-soft)}
+.form-foot{margin-top:auto;padding-top:13px;border-top:1px solid var(--color-line);display:flex;align-items:center;justify-content:space-between;gap:14px}
+.form-foot p{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--color-ink-soft);line-height:1.35}
+.form-foot p .ic{font-size:14px;color:var(--color-clean);flex:none}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="wardrobe">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Wardrobe / Add piece</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="phead">
+        <div>
+          <div class="kicker">Wardrobe / New piece</div>
+          <h1 class="htitle">Add a piece, <em>with care.</em></h1>
+          <p class="hsub">A few details now make outfits, laundry and insights smarter later. Only the name and category are required.</p>
+        </div>
+        <div class="hactions">
+          <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Cancel</span></button></span>
+          <span class="click"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Save piece</span><span class="btn-arrow"></span></button></span>
+        </div>
+      </div>
+      <div class="editor">
+        <aside class="photo-card">
+          <div class="pc-head"><span class="mono">Photos · <b>0 of 4 added</b></span><span class="badge" data-tone="butter"><span>Optional</span></span></div>
+          <div class="dropzone">
+            <span class="dz-ic"><i class="ic" data-name="image-plus"></i></span>
+            <h3>Drop photos here</h3>
+            <p>PNG, JPG or HEIC up to 20 MB. We remove the background so your piece sits on a clean studio ground.</p>
+            <span class="dz-btn"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Choose photos</span></button></span>
+            <small>or drag &amp; drop · paste from clipboard</small>
+          </div>
+          <div class="tips">
+            <div class="tip"><i class="ic" data-name="check"></i><span><b>Studio cutout</b> happens automatically — no editing needed.</span></div>
+            <div class="tip"><i class="ic" data-name="check"></i><span><b>Up to 4 photos</b> per piece; the first becomes the cover.</span></div>
+            <div class="tip"><i class="ic" data-name="check"></i><span><b>Scan a care label</b> on mobile to fill fabric &amp; wash notes.</span></div>
+          </div>
+          <div class="phototip"><i class="ic" data-name="sparkles"></i><span>Pieces with a clear photo get logged in outfits twice as often.</span></div>
+        </aside>
+        <section class="form-card">
+          <div class="form-sec">01 · The basics</div>
+          <div class="fgrid">
+            <label class="field"><span class="field-label">Piece name</span><span class="field-box"><input class="field-input" type="text" value="" placeholder="Type here"></span><span class="field-hint">A name you’ll recognise at a glance.</span></label>
+            <div class="field"><span class="field-label">Category</span><button class="select-box" type="button"><span>Choose a category</span><i class="ic" data-name="chevron-down"></i></button><span class="field-hint">Outerwear, Tops, Dresses, Bottoms, Shoes…</span></div>
+            <div class="field"><span class="field-label">Colour</span><button class="select-box" type="button"><span>Choose a colour</span><i class="ic" data-name="chevron-down"></i></button><span class="field-hint">Used for outfit matching.</span></div>
+            <div class="field"><span class="field-label">Size</span><button class="select-box" type="button"><span>Choose a size</span><i class="ic" data-name="chevron-down"></i></button><span class="field-hint">We’ll remember your usual fit.</span></div>
+            <label class="field"><span class="field-label">Price paid</span><span class="field-box"><input class="field-input" type="text" value="" placeholder="Type here"></span><span class="field-hint">Powers cost per wear. Currency: USD.</span></label>
+            <label class="field"><span class="field-label">Purchase date</span><span class="field-box"><input class="field-input" type="text" value="" placeholder="Type here"></span><span class="field-hint">Optional — helps track its lifespan.</span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="form-sec">02 · Care &amp; tags</div>
+          <div class="tagbox">
+            <span class="mono" style="color:var(--color-ink-faint);margin-right:2px">Add tags</span>
+            <button class="tagadd" type="button"><i class="ic" data-name="plus"></i>Add tag</button>
+          </div>
+          <div class="tag-suggest"><span>Suggested:</span><button type="button">#workwear</button><button type="button">#capsule</button><button type="button">#transitional</button><button type="button">#weekend</button></div>
+          <div class="toggles">
+            <div class="trow"><button class="toggle" type="button" role="switch" data-state="off" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button><div class="trow-txt"><strong>Favourite piece</strong><span>Pin it to the top of your wardrobe</span></div></div>
+            <div class="trow"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button><div class="trow-txt"><strong>Clean &amp; ready</strong><span>Counts as clean until you mark it worn</span></div></div>
+          </div>
+          <div class="form-foot">
+            <p><i class="ic" data-name="shield-check"></i>Private by default. Only you can see your wardrobe.</p>
+            <span class="click"><button class="btn" type="button" data-tone="ghost" data-size="sm"><span>Save &amp; add another</span></button></span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>

@@ -40,7 +40,7 @@ const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.tes
 const isIds = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
 const checks: Record<(typeof tables)[number] | 'photos', (r: Record<string, unknown>) => boolean> = {
-  pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags),
+  pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags) && isIds(r.photoIds),
   outfits: (r) => typeof r.name === 'string' && isIds(r.pieceIds) && isIds(r.tags),
   entries: (r) => isDay(r.day) && ['planned', 'worn'].includes(r.kind as string) && isIds(r.pieceIds),
   loads: (r) => isIds(r.pieceIds) && typeof r.finishedAt === 'number',
@@ -66,7 +66,7 @@ export async function restoreBackup(b: Backup) {
   const photos = (b.photos ?? []).map((p) => ({ ...p, data: fromBase64(p.data) }));
   await db.transaction('rw', db.tables, async () => {
     // A backup made without photos keeps the ones already here for the same pieces.
-    const kept = photos.length ? [] : await db.photos.where('id').anyOf(b.pieces.flatMap((p) => p.photoId ?? [])).toArray();
+    const kept = photos.length ? [] : await db.photos.where('id').anyOf(b.pieces.flatMap((p) => p.photoIds)).toArray();
     await Promise.all(db.tables.map((t) => t.clear()));
     for (const name of tables) await db.table(name).bulkAdd(b[name] ?? []);
     await db.photos.bulkAdd([...photos, ...kept]);

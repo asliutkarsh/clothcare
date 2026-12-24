@@ -1,0 +1,124 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:14px;line-height:1.45;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+.phone{height:100%;display:flex;flex-direction:column;background:var(--color-ground);overflow:hidden;position:relative}
+.status{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--color-ink)}
+.sic{display:flex;align-items:center;gap:6px}
+.sig{display:flex;align-items:flex-end;gap:2px;height:10px}
+.sig i{width:2.5px;border-radius:1px;background:currentColor;display:block}
+.bat{width:21px;height:10px;border:1.5px solid currentColor;border-radius:3px;position:relative;padding:1.5px}
+.bat::before{content:"";display:block;width:68%;height:100%;background:currentColor;border-radius:1px}
+.bat::after{content:"";position:absolute;right:-3.5px;top:2px;width:2px;height:4.5px;border-radius:0 1px 1px 0;background:currentColor}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 20px 8px;flex:none}
+.mk{font-family:var(--font-mono);font-size:8px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.mh1{font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.05;margin-top:5px;color:var(--color-ink)}
+.mh1 em{font-family:var(--font-serif);font-style:italic;font-weight:500;letter-spacing:-.02em;color:var(--color-accent)}
+.content{flex:1;min-height:0;padding:2px 18px 8px;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.week{background:var(--color-surface);border:1px solid var(--color-line);border-radius:20px;padding:10px 11px 8px;flex:none}
+.whead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px}
+.whead strong{font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1}
+.wmeta{font-family:var(--font-mono);font-size:7.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.wdays{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:7px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0 4px;border-radius:12px;min-width:0}
+.wd b{font-family:var(--font-mono);font-size:7.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--color-ink-faint);line-height:1}
+.wd .circ{width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--color-surface-2);display:flex;align-items:center;justify-content:center;border:1.5px solid transparent;flex:none}
+.wd .circ img{width:100%;height:100%;object-fit:cover;object-position:50% 24%}
+.wd em{font-family:var(--font-mono);font-size:8px;font-style:normal;color:var(--color-ink-soft);line-height:1}
+.wd.open .circ{border:1.5px dashed var(--color-line-strong);background:transparent}
+.wd.plan .circ{border-color:var(--color-accent);box-shadow:0 0 0 2px var(--color-accent-soft)}
+.wd.plan em{color:var(--color-accent);font-weight:600}
+.wd.today{background:var(--color-ink)}
+.wd.today b,.wd.today em{color:var(--color-ground)}
+.wd.today b{opacity:.6}
+.wd.today .circ{border-color:var(--color-butter)}
+.mday{background:var(--color-surface);border:1px solid var(--color-line);border-radius:22px;padding:9px;flex:none}
+.mimg{position:relative;height:154px;border-radius:16px;overflow:hidden;background:var(--color-surface-2)}
+.mimg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.mimg .b{position:absolute;top:9px;left:9px}
+.mimg .ib{position:absolute;top:8px;right:8px;display:inline-flex;cursor:pointer}
+.mbody{padding:9px 5px 1px}
+.mk2{font-family:var(--font-mono);font-size:8px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-accent);line-height:1}
+.mbody h2{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.05;margin-top:4px;color:var(--color-ink)}
+.mmeta{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--color-ink-soft);line-height:1.35;margin-top:4px}
+.mmeta i{width:3px;height:3px;border-radius:50%;background:var(--color-ink-faint)}
+.mact{display:flex;align-items:center;gap:7px;margin-top:8px}
+.uphead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px}
+.uphead strong{font-family:var(--font-display);font-size:15px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1}
+.uphead span{font-family:var(--font-mono);font-size:7.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.uplist{display:flex;flex-direction:column;gap:7px}
+.uprow{display:flex;align-items:center;gap:10px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:16px;padding:7px 10px 7px 7px;cursor:pointer;width:100%;text-align:left}
+.uprow img{width:48px;height:54px;border-radius:11px;object-fit:cover;object-position:50% 22%;flex:none;background:var(--color-surface-2)}
+.uprow-body{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.uprow-body strong{font-family:var(--font-display);font-size:14.5px;font-weight:600;letter-spacing:var(--tracking-snug);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--color-ink)}
+.uprow-body span{font-size:11px;color:var(--color-ink-soft);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.daytag{display:inline-flex;align-items:center;padding:5px 8px;border-radius:var(--radius-pill);background:var(--color-accent-soft);color:var(--color-accent);font-family:var(--font-mono);font-size:8px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;white-space:nowrap;line-height:1;flex:none}
+.uprow>.ic{font-size:14px;color:var(--color-ink-faint);flex:none}
+.mhabit{margin-top:auto;display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:16px;background:var(--color-butter-soft);color:var(--color-press);flex:none}
+.mhabit .ic{font-size:16px;flex:none}
+.mhabit p{font-size:11px;line-height:1.4;color:var(--color-press)}
+.mhabit b{font-weight:600}
+.tabbar{height:76px;flex:none}
+</style>
+<div class="phone">
+  <div class="status"><span>9:41</span><span class="sic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+  <div class="mtop">
+    <div><div class="mk">Activity · December 2026</div><h1 class="mh1">What you <em>wore.</em></h1></div>
+    <span style="display:inline-flex;cursor:pointer"><button class="icon-btn" type="button" data-name="plus" data-tone="ink" data-size="md" aria-label="More"></button></span>
+  </div>
+  <div class="content">
+    <section class="week">
+      <div class="whead"><strong>Week 52</strong><span class="wmeta">21–27 Dec · 2 worn · 3 planned</span></div>
+      <div class="wdays">
+        <div class="wd"><b>M</b><span class="circ"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt=""></span><em>21</em></div>
+        <div class="wd"><b>T</b><span class="circ"><img src="https://doop.design/photos/pexels/28994723.jpeg?h=650&w=940" alt=""></span><em>22</em></div>
+        <div class="wd today"><b>W</b><span class="circ"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt=""></span><em>23</em></div>
+        <div class="wd open"><b>T</b><span class="circ"></span><em>24</em></div>
+        <div class="wd plan"><b>F</b><span class="circ"><img src="https://doop.design/photos/pexels/4005040.jpeg?h=650&w=940" alt=""></span><em>25</em></div>
+        <div class="wd plan"><b>S</b><span class="circ"><img src="https://doop.design/photos/pexels/28773209.jpeg?h=650&w=940" alt=""></span><em>26</em></div>
+        <div class="wd open"><b>S</b><span class="circ"></span><em>27</em></div>
+      </div>
+    </section>
+    <section class="mday">
+      <div class="mimg">
+        <img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="First Frost planned look">
+        <span class="b"><span class="badge" data-tone="paper"><span>Planned · Today</span></span></span>
+        <span class="ib"><button class="icon-btn" type="button" data-name="heart" data-tone="outline" data-size="sm" aria-label="More"></button></span>
+      </div>
+      <div class="mbody">
+        <div class="mk2">Wed 23 Dec · Selected day</div>
+        <h2>First Frost.</h2>
+        <div class="mmeta"><span>4 pieces</span><i></i><span>Smart casual</span><i></i><span>$5.40 / wear</span></div>
+        <div class="mact">
+          <span style="display:inline-flex;cursor:pointer"><button class="btn" type="button" data-tone="solid" data-size="sm"><span>Wear today</span></button></span>
+          <span style="display:inline-flex;cursor:pointer"><button class="btn" type="button" data-tone="outline" data-size="sm"><span>Open look</span></button></span>
+          <button type="button" style="margin-left:auto;border:0;background:none;padding:0;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);cursor:pointer;display:inline-flex;align-items:center;gap:4px">Change <i class="ic" data-name="chevron-down"></i></button>
+        </div>
+      </div>
+    </section>
+    <div class="uphead"><strong>Also planned</strong><span>2 looks · this week</span></div>
+    <div class="uplist">
+      <button class="uprow" type="button">
+        <img src="https://doop.design/photos/pexels/4005040.jpeg?h=650&w=940" alt="Trench & Sneakers">
+        <span class="uprow-body"><strong>Trench &amp; Sneakers</strong><span>4 pieces · $4.10/wear</span></span>
+        <span class="daytag">Fri 25</span>
+        <i class="ic" data-name="chevron-right"></i>
+      </button>
+      <button class="uprow" type="button">
+        <img src="https://doop.design/photos/pexels/28773209.jpeg?h=650&w=940" alt="Gallery Opening">
+        <span class="uprow-body"><strong>Gallery Opening</strong><span>4 pieces · $9.20/wear</span></span>
+        <span class="daytag">Sat 26</span>
+        <i class="ic" data-name="chevron-right"></i>
+      </button>
+    </div>
+    <div class="mhabit"><i class="ic" data-name="sparkles"></i><p><b>Best month since September.</b> 19 of 23 days logged — your most consistent week yet.</p></div>
+  </div>
+  <div class="tabbar"><nav class="mtabs" data-active="calendar">
+  <button class="mtab" type="button" data-tab="today"><span class="mt-ic"><i class="ic" data-name="house"></i></span><span class="mt-lbl">Today</span></button>
+  <button class="mtab" type="button" data-tab="wardrobe"><span class="mt-ic"><i class="ic" data-name="shirt"></i></span><span class="mt-lbl">Wardrobe</span></button>
+  <button class="mtab" type="button" data-tab="calendar"><span class="mt-ic"><i class="ic" data-name="calendar-days"></i></span><span class="mt-lbl">Calendar</span></button>
+  <button class="mtab" type="button" data-tab="laundry"><span class="mt-ic"><i class="ic" data-name="washing-machine"></i><i class="mt-badge">7</i></span><span class="mt-lbl">Laundry</span></button>
+  <button class="mtab" type="button" data-tab="more"><span class="mt-ic"><i class="ic" data-name="ellipsis"></i></span><span class="mt-lbl">More</span></button>
+</nav></div>
+</div>

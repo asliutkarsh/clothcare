@@ -1,0 +1,253 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:20px 36px 26px 40px;display:flex;flex-direction:column;gap:16px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex:none}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.greeting{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.05;margin-top:7px;color:var(--color-ink)}
+.greeting em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent);padding-right:2px}
+.sub{margin-top:7px;font-size:13.5px;line-height:1.45;color:var(--color-ink-soft);max-width:620px}
+.weather{display:flex;align-items:center;gap:11px;padding:8px 16px 8px 9px;border:1px solid var(--color-line);border-radius:var(--radius-pill);background:var(--color-surface);flex:none}
+.weather .wic{width:36px;height:36px;border-radius:50%;background:var(--color-butter-soft);color:var(--color-press);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.weather b{font-family:var(--font-display);font-size:21px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;display:block}
+.weather span{display:block;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);margin-top:4px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
+.hero{position:relative;display:grid;grid-template-columns:324px minmax(0,1fr);height:346px;flex:none;border-radius:var(--radius-xl);overflow:hidden;background:var(--color-ink);color:var(--color-ground)}
+.hero-media{position:relative;overflow:hidden;background:var(--color-surface-2)}
+.hero-media img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block}
+.hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 72%,rgba(23,24,19,.24));pointer-events:none}
+.hero-index{position:absolute;top:14px;left:14px;z-index:2;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wider);text-transform:uppercase;padding:6px 9px;border-radius:var(--radius-pill);background:var(--color-ground);color:var(--color-ink)}
+.hero-body{padding:24px 28px 22px 28px;display:flex;flex-direction:column;min-width:0}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hero-top .kicker{color:var(--color-butter)}
+.hero-save{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ground);opacity:.72}
+.hero-save .ic{font-size:13px}
+.hero h2{font-family:var(--font-display);font-size:37px;line-height:1.03;letter-spacing:var(--tracking-tight);font-weight:700;margin-top:16px;color:var(--color-ground);max-width:370px}
+.hero p{font-size:13px;line-height:1.5;color:var(--color-ground);opacity:.76;margin-top:11px;max-width:372px}
+.hero-pieces{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.hero-pieces span{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;padding:5px 8px;border-radius:var(--radius-pill);border:1px solid rgba(247,244,236,.23);color:var(--color-ground);opacity:.88;line-height:1}
+.hero-actions{display:flex;align-items:center;gap:16px;margin-top:auto;padding-top:12px}
+.hero-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--color-ground);cursor:pointer;border-bottom:1px solid rgba(247,244,236,.35);padding-bottom:2px;background:none;border-top:0;border-left:0;border-right:0;white-space:nowrap}
+.hero-link .ic{font-size:14px}
+.hero-link:hover{color:var(--color-butter);border-color:var(--color-butter)}
+.repeat{flex:1;min-height:0;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:15px 16px 14px;display:flex;flex-direction:column;gap:9px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sec-title{font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1.15;color:var(--color-ink)}
+.sec-title small{font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);margin-left:7px}
+.sec-link{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);cursor:pointer;background:none;border:0;padding:0;white-space:nowrap}
+.sec-link:hover{color:var(--color-accent)}
+.sec-link .ic{font-size:12px}
+.repeat-list{display:flex;flex-direction:column;gap:7px;min-height:0;flex:1}
+.click{display:block;cursor:pointer}
+.week{flex:none;height:202px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:15px 17px 14px;display:flex;flex-direction:column;gap:10px}
+.week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:2px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 0 7px;border-radius:var(--radius-md);min-width:0}
+.wd b{font-family:var(--font-mono);font-size:8.5px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);line-height:1}
+.wd strong{font-family:var(--font-display);font-size:17px;font-weight:600;letter-spacing:var(--tracking-snug);line-height:1;color:var(--color-ink)}
+.wd-thumb{width:26px;height:26px;border-radius:50%;overflow:hidden;background:var(--color-surface-2);display:flex;align-items:center;justify-content:center;flex:none;border:1.5px solid transparent}
+.wd-thumb img{width:100%;height:100%;object-fit:cover}
+.wd.open .wd-thumb{border:1.5px dashed var(--color-line-strong);background:transparent}
+.wd.plan .wd-thumb{border:1.5px solid var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent);font-family:var(--font-mono);font-size:8px;letter-spacing:0}
+.wd.today{background:var(--color-ink);color:var(--color-ground)}
+.wd.today b,.wd.today strong{color:var(--color-ground)}
+.wd.today b{opacity:.65}
+.wd.today .wd-thumb{border-color:var(--color-butter)}
+.week-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:2px}
+.week-legend{display:flex;gap:10px;font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);white-space:nowrap}
+.week-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.dot-worn{background:var(--color-ink)}
+.dot-plan{background:var(--color-accent)}
+.dot-open{border:1px solid var(--color-line-strong)}
+.bars{display:flex;gap:3px;flex:1;max-width:110px}
+.bars span{height:4px;flex:1;border-radius:2px;background:var(--color-surface-2)}
+.bars span.on{background:var(--color-ink)}
+.bars span.next{background:var(--color-accent)}
+.laundry{flex:none;height:214px;position:relative;overflow:hidden;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px 18px 15px;display:flex;flex-direction:column}
+.laundry-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.laundry-ic{width:36px;height:36px;border-radius:50%;background:var(--color-dirty-soft);color:var(--color-dirty);display:flex;align-items:center;justify-content:center;font-size:18px}
+.laundry h3{font-family:var(--font-display);font-size:21px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.12;margin-top:11px;color:var(--color-ink);max-width:280px}
+.laundry p{font-size:12.5px;line-height:1.45;color:var(--color-ink-soft);margin-top:6px;max-width:300px}
+.laundry-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto}
+.laundry-meta{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);white-space:nowrap}
+.trip{position:relative;flex:1;min-height:0;border-radius:var(--radius-lg);overflow:hidden;background:var(--color-ink);color:var(--color-ground);padding:15px 17px 15px;display:flex;flex-direction:column;cursor:pointer;isolation:isolate}
+.trip-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.trip::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(23,24,19,.1) 0%,rgba(23,24,19,.55) 46%,rgba(23,24,19,.94) 100%)}
+.trip-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trip-days{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ground);background:var(--color-ink);padding:6px 9px;border-radius:var(--radius-pill);white-space:nowrap;line-height:1}
+.trip h3{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.05;margin-top:auto;color:var(--color-ground)}
+.trip-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.trip-pack{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.trip-pack span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ground);opacity:.8}
+.trip-bar{height:4px;border-radius:2px;background:rgba(247,244,236,.22);overflow:hidden}
+.trip-bar i{display:block;width:67%;height:100%;background:var(--color-butter)}
+.trip-go{width:32px;height:32px;border-radius:50%;background:var(--color-ground);color:var(--color-ink);display:flex;align-items:center;justify-content:center;flex:none;font-size:15px}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="today">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Today</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <div class="kicker">Wednesday · 23 December</div>
+          <h1 class="greeting">Good morning, <em>Maya.</em></h1>
+          <p class="sub">Crisp light, a clear afternoon, and a wardrobe that already has a plan. Here is what fits the day.</p>
+        </div>
+        <div class="weather">
+          <span class="wic"><i class="ic" data-name="sun"></i></span>
+          <div><b>9°C</b><span>Copenhagen · Clear</span></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="col">
+          <section class="hero">
+            <div class="hero-media">
+              <img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="Maya's saved look: trench coat, cream trousers and a white tee in morning sun">
+              <span class="hero-index">Look 04 · 9°C</span>
+            </div>
+            <div class="hero-body">
+              <div class="hero-top">
+                <span class="kicker">Today’s edit</span>
+                <span class="hero-save"><i class="ic" data-name="bookmark"></i>Saved 12 Dec</span>
+              </div>
+              <h2>The in-between weather uniform.</h2>
+              <p>Trench, straight-leg denim, court sneakers. Warm enough for the commute, light enough for the gallery at lunch.</p>
+              <div class="hero-pieces"><span>01 Trench</span><span>02 Straight-leg jean</span><span>03 Oxford shirt</span><span>04 Court sneaker</span></div>
+              <div class="hero-actions">
+                <span><button class="btn" type="button" data-tone="solid" data-size="md"><span>Wear this today</span></button></span>
+                <button class="hero-link" type="button">See the full look <i class="ic" data-name="arrow-up-right"></i></button>
+              </div>
+            </div>
+          </section>
+          <section class="repeat">
+            <div class="sec-head">
+              <div class="sec-title">Wear again<small>Saved &amp; loved</small></div>
+              <button class="sec-link" type="button">All outfits <i class="ic" data-name="arrow-right"></i></button>
+            </div>
+            <div class="repeat-list">
+              <span class="click"><div class="orow" data-badge="favorite">
+  <img class="orow-img" src="https://doop.design/photos/pexels/4005038.jpeg?h=650&amp;w=940" alt="">
+  <div class="orow-body">
+    <span class="orow-title">Museum Morning</span>
+    <span class="orow-meta">4 pieces · Worn 6× · $6.80/wear</span>
+  </div>
+  <span class="orow-badge"><span>Favourite</span></span>
+  <span class="orow-arrow"><i class="ic" data-name="chevron-right"></i></span>
+</div></span>
+              <span class="click"><div class="orow" data-badge="planned">
+  <img class="orow-img" src="https://doop.design/photos/pexels/4005040.jpeg?h=650&amp;w=940" alt="">
+  <div class="orow-body">
+    <span class="orow-title">Trench &amp; Court Sneakers</span>
+    <span class="orow-meta">4 pieces · Worn 9× · $4.10/wear</span>
+  </div>
+  <span class="orow-badge"><span>Planned · Fri</span></span>
+  <span class="orow-arrow"><i class="ic" data-name="chevron-right"></i></span>
+</div></span>
+              <span class="click"><div class="orow" data-badge="worn">
+  <img class="orow-img" src="https://doop.design/photos/pexels/28994723.jpeg?h=650&amp;w=940" alt="">
+  <div class="orow-body">
+    <span class="orow-title">Slow Sunday</span>
+    <span class="orow-meta">3 pieces · Worn 4× · $7.20/wear</span>
+  </div>
+  <span class="orow-badge"><span>Worn 4×</span></span>
+  <span class="orow-arrow"><i class="ic" data-name="chevron-right"></i></span>
+</div></span>
+            </div>
+          </section>
+        </div>
+        <div class="col">
+          <section class="week">
+            <div class="sec-head">
+              <div class="sec-title">This week<small>21–27 Dec</small></div>
+              <button class="sec-link" type="button">Open calendar <i class="ic" data-name="arrow-right"></i></button>
+            </div>
+            <div class="week-days">
+              <div class="wd"><b>Mon</b><strong>21</strong><span class="wd-thumb"><img src="https://doop.design/photos/pexels/4005038.jpeg?h=650&w=940" alt="Worn: Museum Morning"></span></div>
+              <div class="wd"><b>Tue</b><strong>22</strong><span class="wd-thumb"><img src="https://doop.design/photos/pexels/28994723.jpeg?h=650&w=940" alt="Worn: Slow Sunday"></span></div>
+              <div class="wd today"><b>Wed</b><strong>23</strong><span class="wd-thumb"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="Today's edit"></span></div>
+              <div class="wd open"><b>Thu</b><strong>24</strong><span class="wd-thumb"></span></div>
+              <div class="wd plan"><b>Fri</b><strong>25</strong><span class="wd-thumb"><img src="https://doop.design/photos/pexels/4005040.jpeg?h=650&w=940" alt="Planned: Trench &amp; Court Sneakers"></span></div>
+              <div class="wd open"><b>Sat</b><strong>26</strong><span class="wd-thumb"></span></div>
+              <div class="wd open"><b>Sun</b><strong>27</strong><span class="wd-thumb"></span></div>
+            </div>
+            <div class="week-foot">
+              <div class="bars"><span class="on"></span><span class="on"></span><span class="next"></span><span class="next"></span><span class="next"></span><span></span><span></span></div>
+              <div class="week-legend"><span><i class="dot-worn"></i>2 worn</span><span><i class="dot-plan"></i>3 planned</span><span><i class="dot-open"></i>2 open</span></div>
+            </div>
+          </section>
+          <section class="laundry">
+            <div class="laundry-top">
+              <span class="laundry-ic"><i class="ic" data-name="washing-machine"></i></span>
+              <span class="badge" data-tone="dirty"><span class="badge-dot"></span><span>Laundry day</span></span>
+            </div>
+            <h3>3 pieces are ready for a wash.</h3>
+            <p>One cold cycle clears the basket — about 36 litres of water and a fresher Monday.</p>
+            <div class="laundry-foot">
+              <span><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Open laundry</span><span class="btn-arrow"></span></button></span>
+              <span class="laundry-meta">1 cycle · 36 L</span>
+            </div>
+          </section>
+          <section class="trip">
+            <img class="trip-bg" src="https://doop.design/photos/pexels/29743111.jpeg?h=650&w=940" alt="Yellow trams on a cobbled Lisbon street">
+            <div class="trip-top">
+              <span class="badge" data-tone="paper"><span>Up next</span></span>
+              <span class="trip-days">In 5 days</span>
+            </div>
+            <h3>Five days,<br>one carry-on.</h3>
+            <div class="trip-foot">
+              <div class="trip-pack"><span>Lisbon · 28 Dec — 01 Jan · 12 of 18 packed</span><div class="trip-bar"><i></i></div></div>
+              <span class="trip-go"><i class="ic" data-name="arrow-up-right"></i></span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

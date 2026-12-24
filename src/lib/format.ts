@@ -1,0 +1,40 @@
+import { addDays, daysBetween, fromDay, today } from '../data/days';
+import type { Day, Entry, Outfit, Piece } from '../data/types';
+
+const fmt = (o: Intl.DateTimeFormatOptions) => {
+  const f = new Intl.DateTimeFormat('en-GB', o);
+  return (d: Day) => f.format(fromDay(d));
+};
+export const dayMonth = fmt({ day: 'numeric', month: 'short' });
+export const dayMonthYear = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
+export const monthName = fmt({ month: 'long' });
+export const monthYear = fmt({ month: 'long', year: 'numeric' });
+export const weekday = fmt({ weekday: 'short' });
+export const weekdayLong = fmt({ weekday: 'long' });
+export const range = (a: Day, b: Day) => (a === b ? dayMonth(a) : `${dayMonth(a)} – ${dayMonth(b)}`);
+
+/** Today, Tomorrow, or "Fri 25". */
+export const nearDay = (d: Day) => {
+  const n = daysBetween(today(), d);
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : Math.abs(n) < 7 ? `${weekday(d)} ${fromDay(d).getDate()}` : dayMonth(d);
+};
+export const agoText = (d: Day) => {
+  const n = daysBetween(d, today());
+  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 31 ? `${n} days ago` : dayMonth(d);
+};
+export const inDays = (d: Day) => {
+  const n = daysBetween(today(), d);
+  return n <= 0 ? 'Now' : n === 1 ? 'Tomorrow' : `In ${n} days`;
+};
+export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
+
+export const money = (n: number | undefined, currency: string) =>
+  n === undefined ? '—' : new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: n >= 100 && Number.isInteger(n) ? 0 : undefined }).format(n);
+
+export const careLabel = { clean: 'Clean', press: 'Needs pressing', dirty: 'Dirty' } as const;
+export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'You'.slice(0, 1);
+export const describe = (p: Piece) => [p.category, p.size && `Size ${p.size}`, p.colour].filter(Boolean).join(' · ');
+export const lookName = (e: Entry, outfits: Map<string, Outfit>, pieces: Map<string, Piece>) =>
+  (e.outfitId && outfits.get(e.outfitId)?.name) || e.pieceIds.map((id) => pieces.get(id)?.name).filter(Boolean).join(', ') || 'A look';
+export const cleanTag = (t: string) => t.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-');
+export const lastNDays = (n: number) => addDays(today(), -(n - 1));

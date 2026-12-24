@@ -1,0 +1,209 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:17px 36px 22px 40px;display:flex;flex-direction:column;gap:12px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex:none}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.htitle{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.03;color:var(--color-ink);margin-top:6px}
+.htitle em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.hsub{margin-top:6px;font-size:13px;line-height:1.45;color:var(--color-ink-soft);max-width:680px}
+.hactions{display:flex;align-items:center;gap:11px;flex:none}
+.click{display:inline-flex;cursor:pointer}
+.mono{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1.2}
+.sec-link{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);cursor:pointer;background:none;border:0;padding:0;white-space:nowrap;line-height:1}
+.sec-link .ic{font-size:12px}
+.saved{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);white-space:nowrap}
+.saved .ic{font-size:13px;color:var(--color-clean)}
+.sgrid{display:grid;grid-template-columns:1.02fr .98fr;gap:14px;flex:1;min-height:0}
+.scol{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.scard{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:15px 16px 14px;display:flex;flex-direction:column;min-width:0}
+.scard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.scard-head h3{font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1.15;color:var(--color-ink)}
+.scard-head h3 small{font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);margin-left:6px}
+.profile-row{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+.profile-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.profile-txt strong{font-family:var(--font-display);font-size:19px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1.15;color:var(--color-ink)}
+.profile-txt span{font-size:11.5px;color:var(--color-ink-soft);line-height:1.3}
+.profile-edit{margin-left:auto}
+.fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.pref-list{display:flex;flex-direction:column}
+.pref{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--color-line)}
+.pref:last-child{border-bottom:0;padding-bottom:0}
+.pref:first-child{padding-top:0}
+.pref-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pref-txt strong{font-size:13px;font-weight:500;letter-spacing:var(--tracking-snug);line-height:1.3;color:var(--color-ink)}
+.pref-txt span{font-size:11.5px;line-height:1.35;color:var(--color-ink-soft)}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.theme-card{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:0;cursor:pointer;text-align:left;min-width:0}
+.theme-card.static{cursor:default}
+.tp{position:relative;display:flex;gap:4px;height:74px;border-radius:11px;padding:7px;border:1.5px solid var(--color-line)}
+.tp.light{background:var(--color-preview-light-bg);border-color:var(--color-preview-light-line)}
+.tp.dark{background:var(--color-preview-dark-bg);border-color:var(--color-preview-dark-line)}
+.tp-side{display:block;width:15px;border-radius:4px;flex:none}
+.tp.light .tp-side{background:var(--color-preview-light-surface);border:1px solid var(--color-preview-light-line)}
+.tp.dark .tp-side{background:var(--color-preview-dark-surface);border:1px solid var(--color-preview-dark-line)}
+.tp-main{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.tp-line{display:block;width:62%;height:4px;border-radius:2px}
+.tp.light .tp-line{background:var(--color-preview-light-ink)}
+.tp.dark .tp-line{background:var(--color-preview-dark-ink)}
+.tp-card{display:block;flex:1;border-radius:4px}
+.tp.light .tp-card{background:var(--color-preview-light-surface);border:1px solid var(--color-preview-light-line)}
+.tp.dark .tp-card{background:var(--color-preview-dark-surface);border:1px solid var(--color-preview-dark-line)}
+.tp.split{background:linear-gradient(90deg,var(--color-preview-light-bg) 0 50%,var(--color-preview-dark-bg) 50% 100%);border-color:var(--color-line-strong)}
+.tp.split .tp-side{background:var(--color-preview-light-surface);border:1px solid var(--color-preview-light-line)}
+.tp.split .tp-line{background:var(--color-preview-light-ink)}
+.tp.split .tp-card{background:linear-gradient(90deg,var(--color-preview-light-surface) 0 48%,var(--color-preview-dark-surface) 48% 100%);border:1px solid var(--color-preview-light-line)}
+.tp-dot{position:absolute;right:6px;bottom:6px;z-index:2;width:13px;height:13px;border-radius:4px;background:var(--color-accent)}
+.theme-card.on .tp{border-color:var(--color-accent);box-shadow:0 0 0 2px var(--color-accent-soft)}
+.theme-label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px;font-size:12px;font-weight:500;line-height:1.2;color:var(--color-ink);letter-spacing:var(--tracking-snug)}
+.theme-label i{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1.5px solid var(--color-line-strong);flex:none;font-size:10px;font-style:normal;line-height:1}
+.theme-card.on .theme-label i{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
+.theme-note{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:11.5px;line-height:1.4;color:var(--color-ink-soft)}
+.theme-note .ic{font-size:14px;color:var(--color-ink);flex:none}
+.cat-tree{display:flex;flex-direction:column;gap:7px}
+.cat-row{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap;overflow:hidden}
+.cat-parent{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:var(--radius-sm);background:var(--color-ink);color:var(--color-ground);font-size:11.5px;font-weight:500;line-height:1.2;white-space:nowrap;flex:none}
+.cat-parent b{font-family:var(--font-mono);font-size:8px;font-weight:500;opacity:.62}
+.cat-child{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid var(--color-line);border-radius:var(--radius-pill);font-size:10.5px;line-height:1.2;color:var(--color-ink-soft);white-space:nowrap;flex:none}
+.cat-child b{font-family:var(--font-mono);font-size:7.5px;color:var(--color-ink-faint);font-weight:500}
+.cat-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:9px;border-top:1px solid var(--color-line)}
+.data-desc{font-size:12px;line-height:1.45;color:var(--color-ink-soft);max-width:500px}
+.data-actions{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.data-note{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:11px;line-height:1.35;color:var(--color-ink-soft)}
+.data-note .ic{font-size:13px;color:var(--color-clean);flex:none}
+.data-note b{color:var(--color-ink);font-weight:500}
+.scard-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:9px;border-top:1px solid var(--color-line)}
+.danger-link{border:0;background:none;padding:0;font-family:var(--font-body);font-size:11.5px;color:var(--color-dirty);cursor:pointer}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="settings">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Settings</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="phead">
+        <div>
+          <div class="kicker">Settings · Profile &amp; preferences</div>
+          <h1 class="htitle">Make it <em>yours.</em></h1>
+          <p class="hsub">Your details, defaults and data — all in one calm place.</p>
+        </div>
+        <div class="hactions">
+          <span class="saved"><i class="ic" data-name="circle-check"></i>All changes saved</span>
+          <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Export / import</span></button></span>
+        </div>
+      </div>
+      <div class="sgrid">
+        <div class="scol">
+          <section class="scard">
+            <div class="scard-head"><h3>Your profile</h3><span class="badge" data-tone="neutral"><span>Personal · Free</span></span></div>
+            <div class="profile-row">
+              <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+              <div class="profile-txt"><strong>Maya Chen</strong><span>Copenhagen, DK · Member since March 2025</span></div>
+              <button class="sec-link profile-edit" type="button">Change photo</button>
+            </div>
+            <div class="fgrid2">
+              <label class="field"><span class="field-label">Full name</span><span class="field-box"><input class="field-input" type="text" value="Maya Chen" placeholder="Type here"></span><span class="field-hint"></span></label>
+              <label class="field"><span class="field-label">Email</span><span class="field-box"><input class="field-input" type="text" value="maya.chen@hey.com" placeholder="Type here"></span><span class="field-hint"></span></label>
+              <div class="field"><span class="field-label">Location</span><button class="select-box" type="button"><span>Copenhagen, Denmark</span><i class="ic" data-name="chevron-down"></i></button><span class="field-hint">Sets season, weather and local time.</span></div>
+              <div class="field"><span class="field-label">Currency</span><button class="select-box" type="button"><span>USD ($)</span><i class="ic" data-name="chevron-down"></i></button><span class="field-hint">Used for prices and cost per wear.</span></div>
+            </div>
+          </section>
+          <section class="scard">
+            <div class="scard-head"><h3>Wardrobe preferences</h3><span class="mono">Smart defaults</span></div>
+            <div class="pref-list">
+              <div class="pref"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button><div class="pref-txt"><strong>Week starts on Monday</strong><span>Calendar and weekly insights follow your week.</span></div></div>
+              <div class="pref"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button><div class="pref-txt"><strong>Auto-update care status</strong><span>Worn pieces move to dirty unless marked clean again.</span></div></div>
+              <div class="pref"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button><div class="pref-txt"><strong>Weather-based outfit edits</strong><span>Suggest an edit that suits today’s forecast.</span></div></div>
+              <div class="pref"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button><div class="pref-txt"><strong>Gentle low-wear nudges</strong><span>A monthly note about pieces you haven’t worn.</span></div></div>
+              <div class="pref"><button class="toggle" type="button" role="switch" data-state="off" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button><div class="pref-txt"><strong>Weekly recap email</strong><span>Sunday evening summary of wears, costs and plans.</span></div></div>
+            </div>
+          </section>
+        </div>
+        <div class="scol">
+          <section class="scard">
+            <div class="scard-head"><h3>Appearance</h3><span class="badge" data-tone="accent"><span>Light theme</span></span></div>
+            <div class="themes">
+              <button class="theme-card on" type="button">
+                <span class="tp light"><span class="tp-side"></span><span class="tp-main"><span class="tp-line"></span><span class="tp-card"></span></span><span class="tp-dot"></span></span>
+                <span class="theme-label">Light <i>✓</i></span>
+              </button>
+              <button class="theme-card" type="button">
+                <span class="tp dark"><span class="tp-side"></span><span class="tp-main"><span class="tp-line"></span><span class="tp-card"></span></span><span class="tp-dot"></span></span>
+                <span class="theme-label">Dark <i></i></span>
+              </button>
+              <button class="theme-card static" type="button">
+                <span class="tp split"><span class="tp-side"></span><span class="tp-main"><span class="tp-line"></span><span class="tp-card"></span></span><span class="tp-dot"></span></span>
+                <span class="theme-label">System <i></i></span>
+              </button>
+            </div>
+            <div class="theme-note"><i class="ic" data-name="sun"></i><span>Light theme is a tailor’s worktable in morning light — warm paper, carbon ink, chalk blue.</span></div>
+          </section>
+          <section class="scard">
+            <div class="scard-head"><h3>Categories <span class="mono" style="margin-left:5px;font-size:9px;font-weight:500;letter-spacing:var(--tracking-wide);color:var(--color-ink-faint)">hierarchical</span></h3><button class="sec-link" type="button">Manage</button></div>
+            <div class="cat-tree">
+              <div class="cat-row"><span class="cat-parent">Outerwear <b>6</b></span><span class="cat-child">Trench coats <b>2</b></span><span class="cat-child">Coats <b>2</b></span><span class="cat-child">Jackets <b>2</b></span></div>
+              <div class="cat-row"><span class="cat-parent">Tops <b>11</b></span><span class="cat-child">Shirts <b>5</b></span><span class="cat-child">Knitwear <b>3</b></span><span class="cat-child">Tees &amp; vests <b>3</b></span></div>
+              <div class="cat-row"><span class="cat-parent">Dresses <b>5</b></span><span class="cat-child">Slip <b>1</b></span><span class="cat-child">Midi <b>2</b></span><span class="cat-child">Occasion <b>2</b></span></div>
+            </div>
+            <div class="cat-foot"><span class="mono">5 more categories · drag to reorder</span><button class="sec-link" type="button">Add category <i class="ic" data-name="plus"></i></button></div>
+          </section>
+          <section class="scard">
+            <div class="scard-head"><h3>Data &amp; privacy</h3><span class="badge" data-tone="clean"><span>Local-first</span></span></div>
+            <p class="data-desc">Your wardrobe belongs to you. Export everything as a portable JSON file, or import a backup on another device.</p>
+            <div class="data-actions">
+              <span class="click"><button class="btn" type="button" data-tone="ink" data-size="md"><span>Export JSON</span></button></span>
+              <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Import backup</span></button></span>
+            </div>
+            <div class="data-note"><i class="ic" data-name="shield-check"></i><span><b>Last backup:</b> 21 Dec 2026 · 10:14 · 42 pieces, 18 outfits, 5 trips. Encrypted in transit and at rest.</span></div>
+            <div class="scard-foot"><button class="sec-link" type="button">Sign out on all devices</button><button class="danger-link" type="button">Delete account</button></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
-import { addPiece, addTrip, deleteOutfit, deletePiece, finishWash, logWear, planLook, removeEntry, saveOutfit, updatePiece } from './actions';
+import { addPiece, deleteOutfit, deletePiece, finishWash, logWear, packPieces, planLook, removeEntry, saveCategories, saveOutfit, saveTrip, setTripDay, updatePiece } from './actions';
+import { clearSample, loadSample } from '../lib/sample';
 import { exportBackup, readBackup, restoreBackup } from './backup';
 import { addDays, daysBetween, weekOf } from './days';
 import { db, getSettings, saveSettings } from './db';
@@ -19,15 +20,15 @@ test('a piece needs a name and a category', async () => {
 });
 
 test('replacing a photo leaves no orphan behind', async () => {
-  const id = await addPiece({ name: 'Tee', category: 'Tops' }, photo());
-  await updatePiece(id, { name: 'White tee' }, photo());
+  const id = await addPiece({ name: 'Tee', category: 'Tops' }, [photo()]);
+  await updatePiece(id, { name: 'White tee' }, [photo()]);
   expect(await db.photos.count()).toBe(1);
-  await updatePiece(id, {}, null);
+  await updatePiece(id, {}, []);
   expect(await db.photos.count()).toBe(0);
 });
 
 test('wearing a look marks its pieces dirty, once per day', async () => {
-  const a = await addPiece({ name: 'Trench', category: 'Outerwear' });
+  const a = await addPiece({ name: 'Oxford', category: 'Tops' });
   const outfitId = await saveOutfit({ name: 'First Frost', pieceIds: [a, a] });
   const plan = await planLook(D, { outfitId });
   const worn = await logWear(D, { outfitId });
@@ -78,7 +79,7 @@ test('a finished wash sends pieces that need it to pressing', async () => {
 });
 
 test('deleting a piece clears it from outfits and plans but keeps history', async () => {
-  const a = await addPiece({ name: 'A', category: 'Tops' }, photo());
+  const a = await addPiece({ name: 'A', category: 'Tops' }, [photo()]);
   const b = await addPiece({ name: 'B', category: 'Tops' });
   const outfitId = await saveOutfit({ name: 'Look', pieceIds: [a, b] });
   await logWear(D, { outfitId });
@@ -100,10 +101,10 @@ test('deleting an outfit removes its plans and keeps its wears', async () => {
 });
 
 test('trips cover every day and reject bad dates', async () => {
-  const id = await addTrip({ name: 'Lisbon', city: 'Lisbon', start: '2026-12-28', end: '2027-01-01' });
+  const id = await saveTrip({ name: 'Lisbon', city: 'Lisbon', start: '2026-12-28', end: '2027-01-01' });
   expect((await db.trips.get(id))?.days.map((d) => d.day)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']);
-  await expect(addTrip({ name: '', city: 'Rome', start: '2027-01-02', end: '2027-01-01' })).rejects.toThrow('ends before');
-  await expect(addTrip({ name: '', city: 'Rome', start: '', end: '2027-01-01' })).rejects.toThrow();
+  await expect(saveTrip({ name: '', city: 'Rome', start: '2027-01-02', end: '2027-01-01' })).rejects.toThrow('ends before');
+  await expect(saveTrip({ name: '', city: 'Rome', start: '', end: '2027-01-01' })).rejects.toThrow();
 });
 
 test('dates survive month ends, leap days and clock changes', () => {
@@ -131,7 +132,7 @@ test('stats count worn looks only', async () => {
 });
 
 test('a backup restores everything, including photos', async () => {
-  const a = await addPiece({ name: 'Trench', category: 'Outerwear', price: 120 }, photo());
+  const a = await addPiece({ name: 'Trench', category: 'Outerwear', price: 120 }, [photo()]);
   await saveOutfit({ name: 'Look', pieceIds: [a] });
   await logWear(D, { pieceIds: [a] });
   await saveSettings({ name: 'Maya', theme: 'dark' });
@@ -145,7 +146,7 @@ test('a backup restores everything, including photos', async () => {
 });
 
 test('a backup without photos keeps the photos already on the device', async () => {
-  await addPiece({ name: 'Trench', category: 'Outerwear' }, photo());
+  await addPiece({ name: 'Trench', category: 'Outerwear' }, [photo()]);
   await restoreBackup(readBackup(JSON.stringify(await exportBackup(false))));
   expect(await db.photos.count()).toBe(1);
 });
@@ -157,7 +158,66 @@ test('bad backups are refused and change nothing', async () => {
   expect(() => readBackup('{"app":"other"}')).toThrow('ClothCare backup');
   expect(() => readBackup('{"app":"clothcare","version":99}')).toThrow('newer version');
   expect(() => readBackup('{"app":"clothcare","version":3,"pieces":[{"id":"x"}]}')).toThrow('pieces');
-  const dup = { ...(await exportBackup()), pieces: [1, 2].map(() => ({ id: 'same', name: 'x', category: 'Tops', status: 'clean', tags: [] })) };
+  const dup = { ...(await exportBackup()), pieces: [1, 2].map(() => ({ id: 'same', name: 'x', category: 'Tops', status: 'clean', tags: [], photoIds: [] })) };
   await expect(restoreBackup(readBackup(JSON.stringify(dup)))).rejects.toThrow();
   expect((await db.pieces.toArray()).map((p) => p.name)).toEqual(['Keep me']);
+});
+
+test('keeping, adding and reordering photos only removes the dropped ones', async () => {
+  const id = await addPiece({ name: 'Coat', category: 'Outerwear' }, [photo(), photo()]);
+  const [first, second] = (await db.pieces.get(id))!.photoIds;
+  await updatePiece(id, {}, [second, photo()]);
+  const after = (await db.pieces.get(id))!.photoIds;
+  expect(after[0]).toBe(second);
+  expect(after).toHaveLength(2);
+  expect(await db.photos.get(first)).toBeUndefined();
+  expect(await db.photos.count()).toBe(2);
+});
+
+test('changing trip dates keeps day notes, and packing skips pieces already listed', async () => {
+  const a = await addPiece({ name: 'A', category: 'Tops' });
+  const input = { name: '', city: 'Rome', start: '2027-01-01', end: '2027-01-03' };
+  const id = await saveTrip(input);
+  await setTripDay(id, '2027-01-02', { title: 'Museums' });
+  await packPieces(id, [a, a]);
+  await packPieces(id, [a]);
+  await saveTrip({ ...input, end: '2027-01-04' }, id);
+  const trip = (await db.trips.get(id))!;
+  expect(trip.days.map((d) => d.title)).toEqual([undefined, 'Museums', undefined, undefined]);
+  expect(trip.packing).toHaveLength(1);
+});
+
+test('shoes and coats stay clean after a wear', async () => {
+  const [top, coat, shoes] = [await addPiece({ name: 'Tee', category: 'Tops' }), await addPiece({ name: 'Trench', category: 'Outerwear' }), await addPiece({ name: 'Loafers', category: 'Shoes' })];
+  const e = await logWear(D, { pieceIds: [top, coat, shoes] });
+  expect([await care(top), await care(coat), await care(shoes)]).toEqual(['dirty', 'clean', 'clean']);
+  await removeEntry(e);
+  expect(await care(top)).toBe('clean');
+});
+
+test('renaming categories moves their pieces, even when two swap names', async () => {
+  const a = await addPiece({ name: 'Tee', category: 'Tops' }), b = await addPiece({ name: 'Jeans', category: 'Bottoms' });
+  await saveCategories([{ was: 'Tops', name: 'Bottoms' }, { was: 'Bottoms', name: 'Tops' }, { name: ' Swim ' }]);
+  expect([(await db.pieces.get(a))!.category, (await db.pieces.get(b))!.category]).toEqual(['Bottoms', 'Tops']);
+  expect((await getSettings()).categories).toEqual(['Bottoms', 'Tops', 'Swim']);
+  await expect(saveCategories([{ name: 'Tops' }, { name: 'tops' }])).rejects.toThrow('own name');
+});
+
+test('the sample wardrobe loads once and clears without losing preferences', async () => {
+  await saveSettings({ name: 'Ada', currency: 'EUR' });
+  await loadSample(); await loadSample();
+  expect(await db.pieces.count()).toBe(23);
+  const ids = new Set(await db.pieces.toCollection().primaryKeys());
+  expect((await db.entries.toArray()).every((e) => e.pieceIds.every((p) => ids.has(p)))).toBe(true);
+  await clearSample();
+  expect(await db.pieces.count()).toBe(0);
+  expect(await getSettings()).toMatchObject({ name: 'Ada', currency: 'EUR', sample: false });
+});
+
+test('a new look gets its own id when the form has none to give', async () => {
+  const a = await addPiece({ name: 'Tee', category: 'Tops' });
+  const id = await saveOutfit({ id: undefined, name: 'Sunday', pieceIds: [a] });
+  expect(id).toBeTruthy();
+  expect(await saveOutfit({ id, name: 'Sunday slow', pieceIds: [a] })).toBe(id);
+  expect((await db.outfits.toArray()).map((o) => o.name)).toEqual(['Sunday slow']);
 });

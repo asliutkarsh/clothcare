@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ClothCare</string>
+    <string name="title_activity_main">ClothCare</string>
+    <string name="package_name">app.clothcare.wardrobe</string>
+    <string name="custom_url_scheme">app.clothcare.wardrobe</string>
+</resources>

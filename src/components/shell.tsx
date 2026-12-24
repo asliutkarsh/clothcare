@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
+import { today } from '../data/days';
+import { health } from '../data/stats';
+import { inDays, initials, plural } from '../lib/format';
+import { useData, useWide } from '../lib/store';
+import { Bar, Button, Icon, useBack, type IconName } from './ui';
+
+const nav: { to: string; icon: IconName; label: string; count?: 'pieces' | 'waiting' }[] = [
+  { to: '/', icon: 'home', label: 'Today' }, { to: '/wardrobe', icon: 'shirt', label: 'Wardrobe', count: 'pieces' }, { to: '/outfits', icon: 'sparkles', label: 'Outfits' },
+  { to: '/calendar', icon: 'calendar', label: 'Calendar' }, { to: '/laundry', icon: 'wash', label: 'Laundry', count: 'waiting' }, { to: '/insights', icon: 'chart', label: 'Insights' }, { to: '/trips', icon: 'plane', label: 'Trips' },
+];
+
+const Brand = () => (
+  <span className="brand">
+    <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)" /><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)" /><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)" /><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)" /></svg>
+    <span className="brand-word"><span className="brand-a">Cloth</span><span className="brand-b">Care</span></span>
+  </span>
+);
+export const Avatar = ({ name }: { name: string }) => <span className="avatar" data-tone="ink" aria-hidden><span>{initials(name)}</span></span>;
+
+function Sidebar() {
+  const d = useData();
+  const counts = { pieces: d.pieces.length, waiting: d.pieces.filter((p) => p.status !== 'clean').length };
+  const h = health(d.pieces, d.wears, today());
+  const { name } = d.settings;
+  return (
+    <aside className="sidebar">
+      <div className="sb-head"><Link className="sb-brand" to="/" aria-label="ClothCare, today"><Brand /></Link><span className="sb-ws">Personal wardrobe</span></div>
+      <nav className="sb-nav" aria-label="Main">
+        {nav.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `sb-item${isActive ? ' on' : ''}`}><Icon name={n.icon} /><span className="sb-label">{n.label}</span>{n.count && counts[n.count] > 0 && <span className="sb-count">{counts[n.count]}</span>}</NavLink>)}
+      </nav>
+      <div className="sb-foot">
+        {counts.pieces > 0 && <div className="sb-health"><div className="sb-health-row"><span>Wardrobe health</span><strong>{h.percent}%</strong></div><div className="sb-bar"><Bar value={h.percent} /></div><p>{h.unworn.length ? `${plural(h.unworn.length, 'piece')} not worn this past year.` : 'Everything has been worn this past year.'}</p></div>}
+        <Link className="sb-user" to="/settings"><Avatar name={name} /><span className="sb-user-txt"><strong>{name || 'Your profile'}</strong><small>Kept on this device</small></span><Icon name="right" /></Link>
+      </div>
+    </aside>
+  );
+}
+
+function useNotices() {
+  const d = useData();
+  const dirty = d.pieces.filter((p) => p.status === 'dirty').length;
+  const press = d.pieces.filter((p) => p.status === 'press').length;
+  const trip = d.trips.find((t) => t.end >= today());
+  const left = trip?.packing.filter((p) => !p.packed).length ?? 0;
+  const idle = d.settings.nudges ? health(d.pieces, d.wears, today()).unworn : [];
+  const out: { icon: IconName; title: string; text: string; to: string }[] = [];
+  if (dirty) out.push({ icon: 'wash', title: `${plural(dirty, 'piece')} to wash`, text: press ? `${press} more to press` : 'Open the laundry room', to: '/laundry' });
+  else if (press) out.push({ icon: 'iron', title: `${plural(press, 'piece')} to press`, text: 'Open the laundry room', to: '/laundry' });
+  if (trip) out.push({ icon: 'luggage', title: `${trip.name || trip.city}: ${inDays(trip.start).toLowerCase()}`, text: left ? `${plural(left, 'thing')} left to pack` : 'Open the trip', to: `/trips/${trip.id}` });
+  if (idle.length && d.entries.length) out.push({ icon: 'shirt', title: `${plural(idle.length, 'piece')} not worn this past year`, text: 'Plan one, or let it go', to: '/wardrobe?sort=forgotten' });
+  return out;
+}
+
+function TopBar() {
+  const { settings } = useData();
+  const { pathname, key } = useLocation();
+  const go = useNavigate();
+  const notices = useNotices();
+  const [open, setOpen] = useState(false);
+  const bell = useRef<HTMLDivElement>(null);
+  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.label ?? (pathname.startsWith('/settings') ? 'Settings' : 'Today');
+  useEffect(() => setOpen(false), [key]);
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); void go('/wardrobe?find=1'); }
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const away = (e: PointerEvent) => { if (!bell.current?.contains(e.target as Node)) setOpen(false); };
+    addEventListener('keydown', down); addEventListener('pointerdown', away);
+    return () => { removeEventListener('keydown', down); removeEventListener('pointerdown', away); };
+  }, [go]);
+  return (
+    <header className="topbar">
+      <div className="tb-crumb"><span className="tb-dot" /><span>Workspace / {here}</span></div>
+      <div className="tb-actions">
+        <Link className="tb-search" to="/wardrobe?find=1"><Icon name="search" /><span>Search wardrobe</span><kbd>{/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></Link>
+        <div className="tb-bellbox" ref={bell}>
+          <button className="tb-bell" type="button" aria-label={notices.length ? `Notes, ${notices.length}` : 'Notes'} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="bell" />{notices.length > 0 && <span className="tb-ping" />}</button>
+          {open && <div className="notes">{notices.length ? notices.map((n) => <Link key={n.to} to={n.to}><span className="mrow-ic"><Icon name={n.icon} /></span><span><strong>{n.title}</strong><small>{n.text}</small></span></Link>) : <p>All caught up.</p>}</div>}
+        </div>
+        <span className="tb-add"><Button tone="ink" size="sm" to="/wardrobe/new">Add piece</Button></span>
+        <Link className="tb-avatar" to="/settings" aria-label="Settings"><Avatar name={settings.name} /></Link>
+      </div>
+    </header>
+  );
+}
+
+function TabBar() {
+  const d = useData();
+  const { pathname } = useLocation();
+  const waiting = d.pieces.filter((p) => p.status !== 'clean').length;
+  const tabs: [string, IconName, string][] = [['/', 'home', 'Today'], ['/wardrobe', 'shirt', 'Wardrobe'], ['/calendar', 'calendar', 'Calendar'], ['/laundry', 'wash', 'Laundry'], ['/more', 'more', 'More']];
+  const at = tabs.find(([to]) => to !== '/' && pathname.startsWith(to))?.[0] ?? (pathname === '/' ? '/' : '/more');
+  return (
+    <nav className="tabbar" aria-label="Main"><div className="mtabs">
+      {tabs.map(([to, icon, label]) => <Link key={to} to={to} className={`mtab${to === at ? ' on' : ''}`} aria-current={to === at ? 'page' : undefined}><span className="mt-ic"><Icon name={icon} />{to === '/laundry' && waiting > 0 && <i className="mt-badge">{waiting}</i>}</span><span className="mt-lbl">{label}</span></Link>)}
+    </div></nav>
+  );
+}
+
+export function Shell() {
+  const wide = useWide();
+  return (
+    <div className="app">
+      <a className="skip" href="#main">Skip to content</a>
+      {wide && <Sidebar />}
+      <div className="main">{wide && <TopBar />}<main id="main" tabIndex={-1}><Outlet /></main></div>
+      <ScrollRestoration />
+    </div>
+  );
+}
+
+/** One screen. `back` makes it a sub-page: phones get a back bar and `foot` actions in place of the tabs. */
+export function Page({ slug, title, back, foot, actions, children }: { slug: string; title: string; back?: { to: string; label: string }; foot?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  const wide = useWide();
+  const goBack = useBack(back?.to ?? '/');
+  useEffect(() => { document.title = title === 'ClothCare' ? title : `${title} · ClothCare`; }, [title]);
+  return (
+    <div className={`screen s-${slug}`} data-sub={!!back} data-foot={!!foot}>
+      {!wide && back && <header className="mnav"><button className="mnav-back" type="button" aria-label="Back" onClick={goBack}><Icon name="back" /></button><span className="mnav-t">{back.label}</span><div className="mnav-a">{actions}</div></header>}
+      <div className="page">{children}</div>
+      {!wide && (foot ? <footer className="mfooter">{foot}</footer> : !back && <TabBar />)}
+    </div>
+  );
+}

@@ -1,0 +1,257 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:16px 36px 22px 40px;display:flex;flex-direction:column;gap:11px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex:none}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.htitle{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.03;color:var(--color-ink);margin-top:5px}
+.htitle em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.hsub{margin-top:5px;font-size:13px;line-height:1.45;color:var(--color-ink-soft);max-width:700px}
+.hactions{display:flex;align-items:center;gap:8px;flex:none}
+.click{display:inline-flex;cursor:pointer}
+.mono{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1.2}
+.sec-link{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);cursor:pointer;background:none;border:0;padding:0;white-space:nowrap}
+.sec-link:hover{color:var(--color-accent)}
+.sec-link .ic{font-size:12px}
+.range{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 13px;border-radius:var(--radius-pill);border:1px solid var(--color-line);background:var(--color-surface);font-family:var(--font-body);font-size:12.5px;font-weight:500;color:var(--color-ink);cursor:pointer;white-space:nowrap}
+.range .ic{font-size:14px;color:var(--color-ink-soft)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:none;height:132px}
+.kpis .stat{min-height:0;height:100%;padding:15px 16px 13px;gap:6px}
+.kpis .stat-value{font-size:34px;margin-top:auto}
+.midrow{display:grid;grid-template-columns:1.45fr 1fr;gap:12px;flex:none;height:222px;min-height:0}
+.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:14px 16px 13px;display:flex;flex-direction:column;min-width:0;min-height:0}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex:none}
+.ctitle{font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1.15;color:var(--color-ink);margin-top:3px}
+.chart-legend{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);white-space:nowrap;padding-top:2px}
+.chart-legend span{display:inline-flex;align-items:center;gap:5px}
+.chart-legend i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.lg-now{background:var(--color-accent)}
+.lg-prev{background:var(--color-surface-3)}
+.lg-avg{background:var(--color-ink)}
+.barchart{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:9px;align-items:end;margin-top:8px;padding:0 2px 0 24px}
+.barchart::before{content:"";position:absolute;left:24px;right:2px;top:6px;bottom:20px;background:repeating-linear-gradient(to bottom,var(--color-line) 0,var(--color-line) 1px,transparent 1px,transparent 33.33%);opacity:.7;pointer-events:none}
+.yax{position:absolute;left:0;top:2px;bottom:18px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--font-mono);font-size:7.5px;color:var(--color-ink-faint);line-height:1}
+.barcol{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;min-width:0}
+.barval{font-family:var(--font-mono);font-size:8px;color:var(--color-ink-soft);line-height:1}
+.bar{width:100%;max-width:22px;border-radius:5px 5px 2px 2px;background:var(--color-surface-3);min-height:4px}
+.bar.prev{background:var(--color-surface-3)}
+.bar.ink{background:var(--color-ink);opacity:.82}
+.bar.now{background:var(--color-accent)}
+.barlbl{font-family:var(--font-mono);font-size:7.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--color-ink-faint);line-height:1;white-space:nowrap}
+.barcol.nowcol .barlbl{color:var(--color-accent);font-weight:600}
+.donut-row{display:flex;align-items:center;gap:18px;flex:1;min-height:0;padding-top:8px}
+.donut{position:relative;width:126px;height:126px;border-radius:50%;flex:none;background:conic-gradient(var(--color-accent) 0 27%,var(--color-ink) 27% 48%,var(--color-butter) 48% 62%,var(--color-clean) 62% 76%,var(--color-dirty) 76% 88%,var(--color-line-strong) 88% 100%)}
+.donut::after{content:"";position:absolute;inset:19px;border-radius:50%;background:var(--color-surface)}
+.donut-hole{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.donut-hole b{font-family:var(--font-display);font-size:25px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;color:var(--color-ink)}
+.donut-hole span{font-family:var(--font-mono);font-size:7.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.legend-list{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.lgi{display:flex;align-items:center;gap:7px;font-size:11.5px;line-height:1.2;color:var(--color-ink);min-width:0}
+.lgi i{width:8px;height:8px;border-radius:2px;flex:none}
+.lgi span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--color-ink-soft);font-size:11.5px}
+.lgi b{font-family:var(--font-mono);font-size:9.5px;font-weight:500;color:var(--color-ink);white-space:nowrap}
+.c-tops{background:var(--color-accent)}
+.c-bottoms{background:var(--color-ink)}
+.c-outer{background:var(--color-butter)}
+.c-shoes{background:var(--color-clean)}
+.c-dresses{background:var(--color-dirty)}
+.c-acc{background:var(--color-line-strong)}
+.bottomrow{display:grid;grid-template-columns:1fr 1.06fr 1.04fr;gap:12px;flex:1;min-height:0}
+.bcard{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:14px 16px 12px;display:flex;flex-direction:column;min-width:0;min-height:0}
+.rank-list{display:flex;flex-direction:column;margin-top:8px;flex:1;min-height:0}
+.rank{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--color-line);min-width:0}
+.rank:last-child{border-bottom:0}
+.rank-n{width:14px;font-family:var(--font-mono);font-size:8.5px;color:var(--color-ink-faint);flex:none}
+.rank img{width:32px;height:36px;border-radius:8px;object-fit:cover;background:var(--color-surface-2);flex:none}
+.rank-body{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.rank-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.rank-name{font-family:var(--font-display);font-size:12.5px;font-weight:600;letter-spacing:var(--tracking-snug);line-height:1.15;color:var(--color-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-val{font-family:var(--font-mono);font-size:9px;color:var(--color-ink-soft);white-space:nowrap}
+.rank-bar{height:4px;border-radius:2px;background:var(--color-surface-2);overflow:hidden}
+.rank-bar i{display:block;height:100%;border-radius:2px;background:var(--color-accent)}
+.watch-list{display:flex;flex-direction:column;margin-top:8px;flex:1;min-height:0}
+.wrow2{display:flex;flex-direction:column;gap:5px;padding:7px 0;border-bottom:1px solid var(--color-line)}
+.wrow2:last-child{border-bottom:0}
+.wrow2-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.wrow2-name{font-size:12.5px;font-weight:500;letter-spacing:var(--tracking-snug);color:var(--color-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow2-val{font-family:var(--font-mono);font-size:9px;color:var(--color-ink-soft);white-space:nowrap}
+.wrow2-bar{height:5px;border-radius:3px;background:var(--color-surface-2);overflow:hidden}
+.wrow2-bar i{display:block;height:100%;border-radius:3px;background:var(--color-ink);opacity:.78}
+.wrow2.hot .wrow2-bar i{background:var(--color-dirty);opacity:1}
+.wrow2.warm .wrow2-bar i{background:var(--color-press);opacity:.85}
+.card-foot{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);line-height:1.3}
+.card-foot b{color:var(--color-ink-soft);font-weight:500}
+.impact{background:var(--color-ink);border-color:var(--color-ink);color:var(--color-ground);padding:15px 17px 13px}
+.impact .mono{color:var(--color-ground);opacity:.62}
+.impact .ctitle{color:var(--color-ground);font-size:20px;max-width:250px;line-height:1.08}
+.impact .ctitle em{font-family:var(--font-serif);font-style:italic;font-weight:400;color:var(--color-butter);letter-spacing:-.01em}
+.impact-big{display:flex;align-items:baseline;gap:7px;margin-top:11px;flex:none}
+.impact-big b{font-family:var(--font-display);font-size:36px;font-weight:700;letter-spacing:var(--tracking-tightest);line-height:1;color:var(--color-butter)}
+.impact-big span{font-size:11.5px;color:var(--color-ground);opacity:.78;line-height:1.3}
+.impact-rows{display:flex;flex-direction:column;margin-top:8px;flex:1;min-height:0}
+.irow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(247,244,236,.14)}
+.irow:last-child{border-bottom:0}
+.irow span{font-size:11.5px;color:var(--color-ground);opacity:.72;line-height:1.3}
+.irow b{font-family:var(--font-mono);font-size:9.5px;font-weight:500;color:var(--color-ground);white-space:nowrap}
+.impact-foot{margin-top:auto;padding-top:9px;border-top:1px solid rgba(247,244,236,.16);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.impact-foot p{font-size:10px;line-height:1.35;color:var(--color-ground);opacity:.62}
+.impact-link{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-butter);cursor:pointer;white-space:nowrap;line-height:1}
+.impact-link .ic{font-size:12px}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="insights">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Insights</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="phead">
+        <div>
+          <div class="kicker">Insights · December 2026 · 42 pieces tracked</div>
+          <h1 class="htitle">Your wardrobe, <em>in numbers.</em></h1>
+          <p class="hsub">A monthly read on what you wear, what it costs, and the footprint you’re saving.</p>
+        </div>
+        <div class="hactions">
+          <button class="range" type="button"><i class="ic" data-name="calendar-days"></i>Last 30 days<i class="ic" data-name="chevron-down"></i></button>
+          <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Customize</span></button></span>
+        </div>
+      </div>
+      <div class="kpis">
+        <article class="stat" data-tone="paper"><span class="stat-label">Wears this month</span><span class="stat-value">72</span><span class="stat-note">+12 vs November · 2.3 wears a day</span></article>
+        <article class="stat" data-tone="ink"><span class="stat-label">Average cost per wear</span><span class="stat-value">$4.86</span><span class="stat-note">Down 18% since January</span></article>
+        <article class="stat" data-tone="clean"><span class="stat-label">Water saved</span><span class="stat-value">1,240 L</span><span class="stat-note">vs. buying 6 new pieces this year</span></article>
+        <article class="stat" data-tone="butter"><span class="stat-label">Carbon avoided</span><span class="stat-value">38 kg</span><span class="stat-note">CO₂e kept out of the air this year</span></article>
+      </div>
+      <div class="midrow">
+        <section class="card">
+          <div class="card-head">
+            <div><span class="mono">Wear frequency</span><h3 class="ctitle">Wears per week</h3></div>
+            <div class="chart-legend"><span><i class="lg-prev"></i>Sep – Nov</span><span><i class="lg-avg"></i>Dec</span><span><i class="lg-now"></i>This week</span></div>
+          </div>
+          <div class="barchart" aria-label="Wears per week for the last 12 weeks">
+            <div class="yax"><span>24</span><span>16</span><span>8</span><span>0</span></div>
+            <div class="barcol"><span class="barval">9</span><span class="bar prev" style="height:34%"></span><span class="barlbl">W1</span></div>
+            <div class="barcol"><span class="barval">11</span><span class="bar prev" style="height:42%"></span><span class="barlbl">W2</span></div>
+            <div class="barcol"><span class="barval">14</span><span class="bar prev" style="height:53%"></span><span class="barlbl">W3</span></div>
+            <div class="barcol"><span class="barval">10</span><span class="bar prev" style="height:38%"></span><span class="barlbl">W4</span></div>
+            <div class="barcol"><span class="barval">17</span><span class="bar prev" style="height:65%"></span><span class="barlbl">W5</span></div>
+            <div class="barcol"><span class="barval">19</span><span class="bar ink" style="height:73%"></span><span class="barlbl">W6</span></div>
+            <div class="barcol"><span class="barval">15</span><span class="bar ink" style="height:57%"></span><span class="barlbl">W7</span></div>
+            <div class="barcol"><span class="barval">12</span><span class="bar ink" style="height:46%"></span><span class="barlbl">W8</span></div>
+            <div class="barcol"><span class="barval">18</span><span class="bar ink" style="height:69%"></span><span class="barlbl">W9</span></div>
+            <div class="barcol"><span class="barval">21</span><span class="bar ink" style="height:81%"></span><span class="barlbl">W10</span></div>
+            <div class="barcol"><span class="barval">16</span><span class="bar ink" style="height:61%"></span><span class="barlbl">W11</span></div>
+            <div class="barcol nowcol"><span class="barval">14</span><span class="bar now" style="height:53%"></span><span class="barlbl">W12</span></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div><span class="mono">Wardrobe mix</span><h3 class="ctitle">What you own</h3></div>
+            <span class="mono" style="padding-top:2px">6 categories</span>
+          </div>
+          <div class="donut-row">
+            <div class="donut" aria-label="Category mix: Tops 27%, Bottoms 21%, Outerwear 14%, Shoes 14%, Dresses 12%, Accessories 12%"><div class="donut-hole"><b>42</b><span>pieces</span></div></div>
+            <div class="legend-list">
+              <div class="lgi"><i class="c-tops"></i><span>Tops</span><b>11 · 27%</b></div>
+              <div class="lgi"><i class="c-bottoms"></i><span>Bottoms</span><b>9 · 21%</b></div>
+              <div class="lgi"><i class="c-outer"></i><span>Outerwear</span><b>6 · 14%</b></div>
+              <div class="lgi"><i class="c-shoes"></i><span>Shoes</span><b>6 · 14%</b></div>
+              <div class="lgi"><i class="c-dresses"></i><span>Dresses</span><b>5 · 12%</b></div>
+              <div class="lgi"><i class="c-acc"></i><span>Accessories</span><b>5 · 12%</b></div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="bottomrow">
+        <section class="bcard">
+          <div class="card-head">
+            <div><span class="mono">Usage stats</span><h3 class="ctitle">Most worn this month</h3></div>
+            <span class="badge" data-tone="neutral"><span>Top 5</span></span>
+          </div>
+          <div class="rank-list">
+            <div class="rank"><span class="rank-n">01</span><img src="https://doop.design/photos/pexels/27204251.jpeg?h=650&w=940" alt="Court Sneaker"><div class="rank-body"><div class="rank-top"><span class="rank-name">Court Sneaker</span><span class="rank-val">24 wears</span></div><div class="rank-bar"><i style="width:100%"></i></div></div></div>
+            <div class="rank"><span class="rank-n">02</span><img src="https://doop.design/photos/pexels/5424917.jpeg?h=650&w=940" alt="The Everyday Trench"><div class="rank-body"><div class="rank-top"><span class="rank-name">The Everyday Trench</span><span class="rank-val">18 wears</span></div><div class="rank-bar"><i style="width:75%"></i></div></div></div>
+            <div class="rank"><span class="rank-n">03</span><img src="https://doop.design/photos/pexels/18533669.jpeg?h=650&w=940" alt="The Straight-Leg Jean"><div class="rank-body"><div class="rank-top"><span class="rank-name">The Straight-Leg Jean</span><span class="rank-val">16 wears</span></div><div class="rank-bar"><i style="width:67%"></i></div></div></div>
+            <div class="rank"><span class="rank-n">04</span><img src="https://doop.design/photos/pexels/3808229.jpeg?h=650&w=940" alt="The Cream Mini Bag"><div class="rank-body"><div class="rank-top"><span class="rank-name">The Cream Mini Bag</span><span class="rank-val">12 wears</span></div><div class="rank-bar"><i style="width:50%"></i></div></div></div>
+            <div class="rank"><span class="rank-n">05</span><img src="https://doop.design/photos/pexels/13381986.jpeg?h=650&w=940" alt="Oxford Shirt"><div class="rank-body"><div class="rank-top"><span class="rank-name">Oxford Shirt</span><span class="rank-val">9 wears</span></div><div class="rank-bar"><i style="width:38%"></i></div></div></div>
+          </div>
+        </section>
+        <section class="bcard">
+          <div class="card-head">
+            <div><span class="mono">Cost analysis</span><h3 class="ctitle">Still earning their keep</h3></div>
+            <span class="badge" data-tone="dirty"><span>Watchlist</span></span>
+          </div>
+          <div class="watch-list">
+            <div class="wrow2 hot"><div class="wrow2-top"><span class="wrow2-name">The Printed Midi</span><span class="wrow2-val">$42.00 / wear</span></div><div class="wrow2-bar"><i style="width:100%"></i></div></div>
+            <div class="wrow2 hot"><div class="wrow2-top"><span class="wrow2-name">The Silk Slip Dress</span><span class="wrow2-val">$28.00 / wear</span></div><div class="wrow2-bar"><i style="width:67%"></i></div></div>
+            <div class="wrow2 warm"><div class="wrow2-top"><span class="wrow2-name">The Penny Loafer</span><span class="wrow2-val">$17.00 / wear</span></div><div class="wrow2-bar"><i style="width:40%"></i></div></div>
+            <div class="wrow2 warm"><div class="wrow2-top"><span class="wrow2-name">The Cable-Knit Cardigan</span><span class="wrow2-val">$14.00 / wear</span></div><div class="wrow2-bar"><i style="width:33%"></i></div></div>
+            <div class="wrow2"><div class="wrow2-top"><span class="wrow2-name">The Cream Mini Bag</span><span class="wrow2-val">$8.60 / wear</span></div><div class="wrow2-bar"><i style="width:20%"></i></div></div>
+          </div>
+          <div class="card-foot"><span>Wardrobe average <b>$4.86 / wear</b></span><button class="sec-link" type="button">Cost per piece <i class="ic" data-name="arrow-right"></i></button></div>
+        </section>
+        <section class="bcard impact">
+          <div class="card-head">
+            <div><span class="mono">Sustainability · 2026</span><h3 class="ctitle">A lighter closet, <em>by the numbers.</em></h3></div>
+            <span class="badge" data-tone="paper"><span>Impact</span></span>
+          </div>
+          <div class="impact-big"><b>1,240 L</b><span>of water saved by rewearing<br>instead of buying new</span></div>
+          <div class="impact-rows">
+            <div class="irow"><span>CO₂e avoided</span><b>38 kg</b></div>
+            <div class="irow"><span>Textile waste diverted</span><b>3.2 kg</b></div>
+            <div class="irow"><span>New pieces not bought</span><b>6 items</b></div>
+            <div class="irow"><span>Money saved vs. buying new</span><b>$612</b></div>
+          </div>
+          <div class="impact-foot">
+            <p>Like skipping 132 km of driving — measured with WRAP-style factors.</p>
+            <button class="impact-link" type="button">How we count <i class="ic" data-name="arrow-up-right"></i></button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>

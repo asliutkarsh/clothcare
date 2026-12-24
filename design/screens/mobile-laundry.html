@@ -1,0 +1,114 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:14px;line-height:1.45;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+.phone{height:100%;display:flex;flex-direction:column;background:var(--color-ground);overflow:hidden;position:relative}
+.status{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--color-ink)}
+.sic{display:flex;align-items:center;gap:6px}
+.sig{display:flex;align-items:flex-end;gap:2px;height:10px}
+.sig i{width:2.5px;border-radius:1px;background:currentColor;display:block}
+.bat{width:21px;height:10px;border:1.5px solid currentColor;border-radius:3px;position:relative;padding:1.5px}
+.bat::before{content:"";display:block;width:68%;height:100%;background:currentColor;border-radius:1px}
+.bat::after{content:"";position:absolute;right:-3.5px;top:2px;width:2px;height:4.5px;border-radius:0 1px 1px 0;background:currentColor}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 20px 8px;flex:none}
+.mk{font-family:var(--font-mono);font-size:8px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.mh1{font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.05;margin-top:5px;color:var(--color-ink)}
+.mh1 em{font-family:var(--font-serif);font-style:italic;font-weight:500;letter-spacing:-.02em;color:var(--color-accent)}
+.msum{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;flex:none}
+.msum .tile{border-radius:16px;padding:9px 11px 8px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile .tl{font-family:var(--font-mono);font-size:7px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;line-height:1;opacity:.82;white-space:nowrap}
+.tile .tv{font-family:var(--font-display);font-size:23px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1}
+.tile.t-clean{background:var(--color-clean-soft);color:var(--color-clean)}
+.tile.t-press{background:var(--color-press-soft);color:var(--color-press)}
+.tile.t-dirty{background:var(--color-dirty-soft);color:var(--color-dirty)}
+.content{flex:1;min-height:0;padding:2px 18px 7px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 2px 0;flex:none}
+.shead strong{font-family:var(--font-display);font-size:15.5px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1.1;color:var(--color-ink)}
+.shead span{font-family:var(--font-mono);font-size:7.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.rows{display:flex;flex-direction:column;gap:6px;flex:none}
+.rows>.laundry-row{display:flex}
+.strip{display:flex;align-items:center;gap:8px;min-height:34px;padding:6px 11px;border-radius:12px;font-size:10.5px;line-height:1.3;flex:none}
+.strip .ic{font-size:14px;flex:none}
+.strip.wash{background:var(--color-dirty-soft);color:var(--color-dirty)}
+.strip.press{background:var(--color-press-soft);color:var(--color-press)}
+.strip b{font-weight:600}
+.strip button{margin-left:auto;border:0;background:none;padding:0;font-family:var(--font-body);font-size:10.5px;font-weight:600;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;line-height:1.2;text-decoration:underline}
+.strip button .ic{font-size:12px}
+.mcta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:42px;border:0;border-radius:var(--radius-pill);background:var(--color-accent);color:var(--color-on-accent);font-family:var(--font-body);font-size:13px;font-weight:600;letter-spacing:var(--tracking-snug);cursor:pointer;flex:none;line-height:1;margin-top:1px}
+.mcta .ic{font-size:15px}
+.mcta small{font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;opacity:.72;margin-left:3px;font-weight:500}
+.spacer{flex:1;min-height:0}
+.tabbar{height:76px;flex:none}
+</style>
+<div class="phone">
+  <div class="status"><span>9:41</span><span class="sic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+  <div class="mtop">
+    <div><div class="mk">Laundry · 3 dirty · 4 to press</div><h1 class="mh1">The wash, <em>sorted.</em></h1></div>
+    <span class="badge" data-tone="dirty"><span class="badge-dot"></span><span>7 waiting</span></span>
+  </div>
+  <div class="content">
+    <div class="msum">
+      <div class="tile t-clean"><span class="tl">Clean</span><span class="tv">35</span></div>
+      <div class="tile t-press"><span class="tl">To press</span><span class="tv">4</span></div>
+      <div class="tile t-dirty"><span class="tl">In wash</span><span class="tv">3</span></div>
+    </div>
+    <div class="shead"><strong>In the wash</strong><span>3 selected · 1 cycle</span></div>
+    <div class="rows">
+      <div class="lrow" data-status="dirty">
+  <span class="lcheck"><span class="lcheck-on"><i class="ic" data-name="check"></i></span></span>
+  <img class="lthumb" src="https://doop.design/photos/pexels/8967723.jpeg?h=650&amp;w=940" alt="">
+  <div class="lbody">
+    <span class="lname">The Linen Shirt</span>
+    <span class="lmeta"><span>Worn yesterday</span><span class="lsep">·</span><span>30° gentle</span></span>
+  </div>
+</div>
+      <div class="lrow" data-status="dirty">
+  <span class="lcheck"><span class="lcheck-on"><i class="ic" data-name="check"></i></span></span>
+  <img class="lthumb" src="https://doop.design/photos/pexels/18984601.jpeg?h=650&amp;w=940" alt="">
+  <div class="lbody">
+    <span class="lname">The Printed Midi</span>
+    <span class="lmeta"><span>Worn 2 days ago</span><span class="lsep">·</span><span>Hand wash</span></span>
+  </div>
+</div>
+      <div class="lrow" data-status="dirty">
+  <span class="lcheck"><span class="lcheck-on"><i class="ic" data-name="check"></i></span></span>
+  <img class="lthumb" src="https://doop.design/photos/pexels/18984479.jpeg?h=650&amp;w=940" alt="">
+  <div class="lbody">
+    <span class="lname">The Silk Slip Dress</span>
+    <span class="lmeta"><span>Worn 3 days ago</span><span class="lsep">·</span><span>Hand wash</span></span>
+  </div>
+</div>
+    </div>
+    <div class="strip wash"><i class="ic" data-name="droplet"></i><span><b>Gentle 30°</b> · 36 L water · 40 min · 0.6 kWh</span></div>
+    <button class="mcta" type="button">Wash 3 items <small>1 cycle</small> <i class="ic" data-name="arrow-right"></i></button>
+    <div class="shead" style="margin-top:4px"><strong>Needs pressing</strong><span>4 pieces · 2 shown</span></div>
+    <div class="rows">
+      <div class="lrow" data-status="press">
+  <span class="lcheck"></span>
+  <img class="lthumb" src="https://doop.design/photos/pexels/13381986.jpeg?h=650&amp;w=940" alt="">
+  <div class="lbody">
+    <span class="lname">Oxford Shirt</span>
+    <span class="lmeta"><span>Worn 2 days ago</span><span class="lsep">·</span><span>Warm iron</span></span>
+  </div>
+</div>
+      <div class="lrow" data-status="press">
+  <span class="lcheck"></span>
+  <img class="lthumb" src="https://doop.design/photos/pexels/10058586.jpeg?h=650&amp;w=940" alt="">
+  <div class="lbody">
+    <span class="lname">The Cable-Knit Cardigan</span>
+    <span class="lmeta"><span>Worn 5 days ago</span><span class="lsep">·</span><span>Cool steam</span></span>
+  </div>
+</div>
+    </div>
+    <div class="strip press"><i class="ic" data-name="iron"></i><span><b>Steam batch</b> · 8 min · 2 more waiting</span><button type="button">Press all 4 <i class="ic" data-name="arrow-right"></i></button></div>
+    <div class="spacer"></div>
+  </div>
+  <div class="tabbar"><nav class="mtabs" data-active="laundry">
+  <button class="mtab" type="button" data-tab="today"><span class="mt-ic"><i class="ic" data-name="house"></i></span><span class="mt-lbl">Today</span></button>
+  <button class="mtab" type="button" data-tab="wardrobe"><span class="mt-ic"><i class="ic" data-name="shirt"></i></span><span class="mt-lbl">Wardrobe</span></button>
+  <button class="mtab" type="button" data-tab="calendar"><span class="mt-ic"><i class="ic" data-name="calendar-days"></i></span><span class="mt-lbl">Calendar</span></button>
+  <button class="mtab" type="button" data-tab="laundry"><span class="mt-ic"><i class="ic" data-name="washing-machine"></i><i class="mt-badge">7</i></span><span class="mt-lbl">Laundry</span></button>
+  <button class="mtab" type="button" data-tab="more"><span class="mt-ic"><i class="ic" data-name="ellipsis"></i></span><span class="mt-lbl">More</span></button>
+</nav></div>
+</div>

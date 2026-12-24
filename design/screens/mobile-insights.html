@@ -1,0 +1,53 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);min-height:844px;display:flex;flex-direction:column}button{font:inherit;color:inherit}.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:130px}.bars div{display:flex;flex-direction:column;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10px;line-height:1;color:var(--color-ink-soft)}.bars i{display:block;width:100%;border-radius:4px 4px 1px 1px;background:var(--color-surface-3)}.bars .now{color:var(--color-accent);font-weight:600}.bars .now i{background:var(--color-accent)}.cost{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13px;line-height:1.3}.cost b{text-align:right}.cost i{grid-column:1/-1;display:block;height:5px;border-radius:3px;background:var(--color-dirty);margin-bottom:8px}
+</style>
+<div class="pstat"><span>9:41</span><span class="pstat-r"><span class="pstat-sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="pstat-bat"></span></span></div>
+<header class="mhead"><div class="mhead-t"><div class="mhead-k">December 2026</div><h1 class="mhead-h"><span>Your wardrobe,</span> <em>counted.</em></h1></div><div class="mhead-a"></div></header>
+<main style="flex:1;display:flex;flex-direction:column;gap:18px;padding:4px 18px 24px">
+  <div style="display:flex;gap:8px"><button class="fchip" type="button" data-active="true"><span>30 days</span><b></b></button><button class="fchip" type="button" data-active="false"><span>This year</span><b></b></button><button class="fchip" type="button" data-active="false"><span>All time</span><b></b></button></div>
+  <section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+    <article class="stat" data-tone="paper"><span class="stat-label">Wears</span><span class="stat-value">72</span><span class="stat-note">12 more than November</span></article>
+    <article class="stat" data-tone="ink"><span class="stat-label">Cost per wear</span><span class="stat-value">$4.86</span><span class="stat-note">Down 18% this year</span></article>
+    <article class="stat" data-tone="clean"><span class="stat-label">Water saved</span><span class="stat-value">1,240 L</span><span class="stat-note">By rewearing, this year</span></article>
+    <article class="stat" data-tone="butter"><span class="stat-label">Carbon avoided</span><span class="stat-value">38 kg</span><span class="stat-note">CO₂e, this year</span></article>
+  </section>
+  <section style="padding:16px;border:1px solid var(--color-line);border-radius:var(--radius-lg);background:var(--color-surface);display:flex;flex-direction:column;gap:18px">
+    <div class="shead"><h2>Wears per week</h2><span>Last 12 weeks</span></div>
+    <div class="bars" role="img" aria-label="Weekly wears for the last 12 weeks: 9, 11, 14, 10, 17, 19, 15, 12, 18, 21, 16, and 14 this week"><div>9<i style="height:48px"></i></div><div>11<i style="height:59px"></i></div><div>14<i style="height:75px"></i></div><div>10<i style="height:53px"></i></div><div>17<i style="height:91px"></i></div><div>19<i style="height:101px"></i></div><div>15<i style="height:80px"></i></div><div>12<i style="height:64px"></i></div><div>18<i style="height:96px"></i></div><div>21<i style="height:112px"></i></div><div>16<i style="height:85px"></i></div><div class="now">14<i style="height:75px"></i></div></div>
+    <p style="font-size:var(--text-sm);color:var(--color-ink-soft);line-height:1.4">This week is in blue, with four days to go.</p>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <div class="shead"><h2>Most worn</h2><span>This month</span></div>
+    <div style="border:1px solid var(--color-line);border-radius:var(--radius-lg);background:var(--color-surface);overflow:hidden">
+      <div style="border-bottom:1px solid var(--color-line)"><div class="lprow" data-status="clean">
+  <span class="lp-idx">1</span>
+  <img src="https://doop.design/photos/pexels/27204251.jpeg?h=650&amp;w=940" alt="">
+  <div class="lp-body"><strong>Court Sneaker</strong><span>$2.90 per wear</span></div>
+  <span class="lp-meta"><i></i><span>24 wears</span></span>
+</div></div>
+      <div style="border-bottom:1px solid var(--color-line)"><div class="lprow" data-status="clean">
+  <span class="lp-idx">2</span>
+  <img src="https://doop.design/photos/pexels/5424917.jpeg?h=650&amp;w=940" alt="">
+  <div class="lp-body"><strong>The Everyday Trench</strong><span>$4.20 per wear</span></div>
+  <span class="lp-meta"><i></i><span>18 wears</span></span>
+</div></div>
+      <div><div class="lprow" data-status="clean">
+  <span class="lp-idx">3</span>
+  <img src="https://doop.design/photos/pexels/18533669.jpeg?h=650&amp;w=940" alt="">
+  <div class="lp-body"><strong>The Straight-Leg Jean</strong><span>$3.10 per wear</span></div>
+  <span class="lp-meta"><i></i><span>16 wears</span></span>
+</div></div>
+    </div>
+  </section>
+  <section style="padding:16px;border:1px solid var(--color-line);border-radius:var(--radius-lg);background:var(--color-surface);display:flex;flex-direction:column;gap:16px">
+    <div class="shead"><h2>Still earning their keep</h2><span>Per wear</span></div>
+    <div class="cost"><span>The Printed Midi</span><b style="font-weight:600">$42.00</b><i style="width:100%"></i><span>The Silk Slip Dress</span><b style="font-weight:600">$28.00</b><i style="width:67%"></i><span>The Penny Loafer</span><b style="font-weight:600">$17.00</b><i style="width:40%;margin-bottom:0"></i></div>
+  </section>
+</main>
+<div style="height:76px;flex:none"><nav class="mtabs" data-active="more">
+  <button class="mtab" type="button" data-tab="today"><span class="mt-ic"><i class="ic" data-name="house"></i></span><span class="mt-lbl">Today</span></button>
+  <button class="mtab" type="button" data-tab="wardrobe"><span class="mt-ic"><i class="ic" data-name="shirt"></i></span><span class="mt-lbl">Wardrobe</span></button>
+  <button class="mtab" type="button" data-tab="calendar"><span class="mt-ic"><i class="ic" data-name="calendar-days"></i></span><span class="mt-lbl">Calendar</span></button>
+  <button class="mtab" type="button" data-tab="laundry"><span class="mt-ic"><i class="ic" data-name="washing-machine"></i><i class="mt-badge">7</i></span><span class="mt-lbl">Laundry</span></button>
+  <button class="mtab" type="button" data-tab="more"><span class="mt-ic"><i class="ic" data-name="ellipsis"></i></span><span class="mt-lbl">More</span></button>
+</nav></div>

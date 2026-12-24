@@ -5,7 +5,7 @@ export const defaults: Settings = {
   id: 'me', name: '', email: '', currency: 'USD', theme: 'system',
   weekStartsMonday: true, autoCare: true, weatherEdits: true, nudges: true,
   categories: ['Outerwear', 'Tops', 'Bottoms', 'Dresses', 'Shoes', 'Accessories'],
-  updatedAt: 0,
+  hiddenInsights: [], sample: false, updatedAt: 0,
 };
 
 export const db = new Dexie('clothcare') as Dexie & {

@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { saveSettings } from '../data/db';
+import { clearEverything, saveCategories } from '../data/actions';
+import type { Settings as Prefs } from '../data/types';
+import { BackupDialog } from '../components/dialogs';
+import { Modal, useDialogs } from '../components/dialog';
+import { PlaceField } from '../components/place';
+import { Avatar, Page } from '../components/shell';
+import { Badge, Button, Field, Head, Icon, IconButton, Select, Toggle } from '../components/ui';
+import { dayMonthYear, plural } from '../lib/format';
+import { toDay } from '../data/days';
+import { applyTheme } from '../lib/native';
+import { useData, useWide } from '../lib/store';
+
+const currencies: [string, string][] = [['USD', 'US dollar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'Pound sterling (£)'], ['INR', 'Indian rupee (₹)'], ['AED', 'UAE dirham'], ['AUD', 'Australian dollar'], ['CAD', 'Canadian dollar'], ['CHF', 'Swiss franc'], ['CNY', 'Chinese yuan (¥)'], ['DKK', 'Danish krone'], ['JPY', 'Japanese yen (¥)'], ['KRW', 'South Korean won (₩)'], ['NOK', 'Norwegian krone'], ['NZD', 'New Zealand dollar'], ['PLN', 'Polish złoty'], ['SEK', 'Swedish krona'], ['SGD', 'Singapore dollar'], ['ZAR', 'South African rand'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso']];
+const prefs: ['weekStartsMonday' | 'autoCare' | 'weatherEdits' | 'nudges', string, string][] = [
+  ['weekStartsMonday', 'Week starts on Monday', 'Used in the calendar and weekly charts.'],
+  ['autoCare', 'Update care status for me', 'Pieces you log as worn go to the wash pile. Shoes, coats and bags don’t.'],
+  ['weatherEdits', 'Match looks to the weather', 'Today’s suggestion takes the temperature into account.'],
+  ['nudges', 'Low-wear reminders', 'A note under the bell about pieces you haven’t worn this past year.'],
+];
+const themes: [Prefs['theme'], string, string, string][] = [['light', 'Light', 'light', 'Warm paper, carbon ink and chalk blue.'], ['dark', 'Dark', 'dark', 'Easy on the eyes in the evening.'], ['system', 'System', 'split', 'Follows your device.']];
+
+export default function Settings() {
+  const d = useData();
+  const s = d.settings;
+  const wide = useWide();
+  const { open, attempt, confirm, toast } = useDialogs();
+  const go = useNavigate();
+  const [name, setName] = useState(s.name);
+  const [town, setTown] = useState(s.place?.name ?? '');
+  const save = (patch: Partial<Omit<Prefs, 'id'>>) => void attempt(() => saveSettings(patch));
+  const pick = (theme: Prefs['theme']) => { applyTheme(theme); save({ theme }); };
+  useEffect(() => { if (location.hash === '#place') document.querySelector<HTMLInputElement>('.s-settings .placefield input')?.focus(); }, []);
+  const wipe = async () => {
+    if (!(await confirm({ title: 'Delete everything?', body: 'Every piece, photo, look, plan and trip on this device goes. This can’t be undone. Save a backup first if you might want them back.', action: 'Delete everything', danger: true }))) return;
+    if (await attempt(clearEverything)) { applyTheme('system'); void go('/'); toast('Everything on this device was deleted.'); }
+  };
+  const count = (c: string) => d.pieces.filter((p) => p.category === c).length;
+  const theme = themes.find(([k]) => k === s.theme)!;
+  return (
+    <Page slug="settings" title="Settings" back={wide ? undefined : { to: '/more', label: 'Settings' }}>
+      <Head kicker="Settings" title="Make it" accent="yours." sub={wide ? 'Your details, defaults and data. Changes save as you make them.' : undefined} />
+      <div className="sgrid">
+        <div className="scol">
+          <section className="scard">
+            <div className="scard-head"><h3>Your profile</h3></div>
+            <div className="profile-row"><Avatar name={name} /><div className="profile-txt"><strong>{name || 'Hello there'}</strong><span>{plural(d.pieces.length, 'piece')} · {plural(d.outfits.length, 'look')}</span></div></div>
+            <div className="fgrid2">
+              <Field label="Name" value={name} maxLength={60} autoComplete="name" placeholder="What should we call you?" onChange={(e) => { setName(e.target.value); save({ name: e.target.value.trim() }); }} />
+              <PlaceField label="Location" value={town} hint="Used only for the weather." onText={(t) => { setTown(t); if (!t.trim()) save({ place: undefined }); }} onPlace={(place) => { setTown(place.name); save({ place }); toast(`Weather set to ${place.name}.`); }} />
+              <Select label="Currency" value={s.currency} onChange={(currency) => save({ currency })} hint="Changes the symbol, not the amounts." options={currencies} />
+            </div>
+          </section>
+          <section className="scard">
+            <div className="scard-head"><h3>Preferences</h3></div>
+            <div className="pref-list">{prefs.map(([k, t, sub]) => <div className="pref" key={k}><Toggle on={s[k]} onChange={(v) => save({ [k]: v })} label={t} /><div className="pref-txt"><strong>{t}</strong><span>{sub}</span></div></div>)}</div>
+          </section>
+        </div>
+        <div className="scol">
+          <section className="scard">
+            <div className="scard-head"><h3>Appearance</h3></div>
+            <div className="themes" role="radiogroup" aria-label="Appearance">{themes.map(([k, label, look]) => (
+              <button key={k} type="button" role="radio" aria-checked={s.theme === k} className={`theme-card${s.theme === k ? ' on' : ''}`} onClick={() => pick(k)}><span className={`tp ${look}`}><span className="tp-side" /><span className="tp-main"><span className="tp-line" /><span className="tp-card" /></span><span className="tp-dot" /></span><span className="theme-label">{label} <i>{s.theme === k && <Icon name="check" />}</i></span></button>
+            ))}</div>
+            <div className="theme-note"><Icon name={s.theme === 'dark' ? 'moon' : 'sun'} /><span>{theme[3]}</span></div>
+          </section>
+          <section className="scard">
+            <div className="scard-head"><h3>Categories</h3><button type="button" className="sec-link" onClick={() => open(<Categories />)}>Manage</button></div>
+            <div className="cat-tree"><div className="cat-row">{s.categories.map((c) => <span key={c} className="cat-parent">{c} <b>{count(c)}</b></span>)}</div></div>
+          </section>
+          <section className="scard">
+            <div className="scard-head"><h3>Data and privacy</h3><Badge tone="clean">On this device</Badge></div>
+            <p className="data-desc">Your wardrobe is stored here and nowhere else, so clearing this {wide ? 'browser’s site data' : 'app’s data'} removes it. Save a backup now and then, or to move to another device.</p>
+            <div className="data-actions"><Button tone="ink" onClick={() => open(<BackupDialog start="export" />)}>Save a backup</Button><Button tone="outline" onClick={() => open(<BackupDialog start="import" />)}>Import a backup</Button></div>
+            <div className="data-note"><Icon name="shield" /><span><b>Last backup:</b> {s.lastBackup ? dayMonthYear(toDay(new Date(s.lastBackup))) : 'none yet'}</span></div>
+            <div className="scard-foot"><span className="mono">Version {__VERSION__}</span><button type="button" className="danger-link" onClick={() => void wipe()}>Delete everything</button></div>
+          </section>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+function Categories() {
+  const d = useData();
+  const { attempt, close, toast } = useDialogs();
+  const [list, setList] = useState(() => d.settings.categories.map((c) => ({ was: c as string | undefined, name: c, key: c })));
+  const [added, setAdded] = useState('');
+  const n = (c?: string) => (c ? d.pieces.filter((p) => p.category === c).length : 0);
+  const add = () => { const name = added.trim(); if (name) setList([...list, { was: undefined, name, key: crypto.randomUUID() }]); setAdded(''); };
+  const up = (i: number) => setList((v) => { const c = [...v]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; });
+  const save = () => attempt(async () => { await saveCategories(added.trim() ? [...list, { name: added }] : list); close(); toast('Categories saved.'); });
+  return (
+    <Modal kicker="Wardrobe" title="Your" accent="categories." sub="Rename one and its pieces follow. A category can go once it’s empty." foot={<><span /><Button onClick={() => void save()}>Save</Button></>}>
+      <ul className="catlist">{list.map((c, i) => (
+        <li key={c.key}><input value={c.name} maxLength={30} aria-label={`Category ${i + 1}`} onChange={(e) => setList(list.map((x) => (x === c ? { ...x, name: e.target.value } : x)))} /><span className="mono">{n(c.was) || ''}</span><span className="turn"><IconButton icon="down" size="sm" tone="ghost" label={`Move ${c.name} up`} disabled={!i} onClick={() => up(i)} /></span><IconButton icon="trash" size="sm" tone="ghost" label={`Remove ${c.name}`} disabled={n(c.was) > 0} onClick={() => setList(list.filter((x) => x !== c))} /></li>
+      ))}</ul>
+      <form className="pack-add" onSubmit={(e) => { e.preventDefault(); add(); }}><input value={added} maxLength={30} placeholder="Add a category" aria-label="Add a category" enterKeyHint="done" onChange={(e) => setAdded(e.target.value)} /><IconButton icon="plus" size="sm" label="Add" type="submit" /></form>
+    </Modal>
+  );
+}

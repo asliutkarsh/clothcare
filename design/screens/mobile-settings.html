@@ -1,0 +1,46 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);min-height:844px;display:flex;flex-direction:column}button{font:inherit;color:inherit}.full .btn{width:100%}
+</style>
+<div class="pstat"><span>9:41</span><span class="pstat-r"><span class="pstat-sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="pstat-bat"></span></span></div>
+<header class="mhead"><div class="mhead-t"><div class="mhead-k">All changes saved</div><h1 class="mhead-h"><span>Make it</span> <em>yours.</em></h1></div><div class="mhead-a"></div></header>
+<main style="flex:1;display:flex;flex-direction:column;gap:22px;padding:4px 18px 24px">
+  <section style="border:1px solid var(--color-line);border-radius:var(--radius-lg);background:var(--color-surface);overflow:hidden">
+    <div class="mrow"><span class="mrow-ic"><i class="ic" data-name="user"></i></span><span class="mrow-b"><strong>Maya Chen</strong><span>maya.chen@hey.com</span></span><span class="mrow-m"></span><span class="mrow-t"><i class="ic" data-name="chevron-right"></i></span></div>
+    <div class="mrow"><span class="mrow-ic"><i class="ic" data-name="map-pin"></i></span><span class="mrow-b"><strong>Location</strong><span>Sets weather and season</span></span><span class="mrow-m">Copenhagen</span><span class="mrow-t"><i class="ic" data-name="chevron-right"></i></span></div>
+    <div style="margin-bottom:-1px"><div class="mrow"><span class="mrow-ic"><i class="ic" data-name="globe"></i></span><span class="mrow-b"><strong>Currency</strong><span>For prices and cost per wear</span></span><span class="mrow-m">USD</span><span class="mrow-t"><i class="ic" data-name="chevron-right"></i></span></div></div>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <div class="shead"><h2>Appearance</h2><span>Light</span></div>
+    <div role="radiogroup" aria-label="Appearance" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:var(--text-sm);font-weight:500">
+      <div role="radio" aria-checked="true"><div style="height:72px;border-radius:var(--radius-md);background:var(--color-preview-light-bg);border:2px solid var(--color-accent);padding:12px"><div style="height:100%;border-radius:var(--radius-sm);background:var(--color-preview-light-surface);border:1px solid var(--color-preview-light-line)"></div></div><p style="margin-top:6px;color:var(--color-accent)">Light</p></div>
+      <div role="radio" aria-checked="false"><div style="height:72px;border-radius:var(--radius-md);background:var(--color-preview-dark-bg);border:2px solid transparent;padding:12px"><div style="height:100%;border-radius:var(--radius-sm);background:var(--color-preview-dark-surface);border:1px solid var(--color-preview-dark-line)"></div></div><p style="margin-top:6px">Dark</p></div>
+      <div role="radio" aria-checked="false"><div style="height:72px;border-radius:var(--radius-md);background:linear-gradient(90deg,var(--color-preview-light-surface) 50%,var(--color-preview-dark-bg) 50%);border:2px solid var(--color-line)"></div><p style="margin-top:6px">System</p></div>
+    </div>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <div class="shead"><h2>Preferences</h2><span></span></div>
+    <div style="border:1px solid var(--color-line);border-radius:var(--radius-lg);background:var(--color-surface);overflow:hidden">
+      <div class="mrow"><span class="mrow-ic"><i class="ic" data-name="refresh-cw"></i></span><span class="mrow-b"><strong>Update care status</strong><span>Worn pieces become dirty</span></span><span class="mrow-m"></span><span class="mrow-t"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button></span></div>
+      <div class="mrow"><span class="mrow-ic"><i class="ic" data-name="cloud-sun"></i></span><span class="mrow-b"><strong>Weather-based outfits</strong><span>Suggest looks for the forecast</span></span><span class="mrow-m"></span><span class="mrow-t"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button></span></div>
+      <div class="mrow"><span class="mrow-ic"><i class="ic" data-name="bell"></i></span><span class="mrow-b"><strong>Low-wear nudges</strong><span>A monthly note on unworn pieces</span></span><span class="mrow-m"></span><span class="mrow-t"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button></span></div>
+      <div class="mrow"><span class="mrow-ic"><i class="ic" data-name="notebook-pen"></i></span><span class="mrow-b"><strong>Weekly recap email</strong><span>Sunday evenings</span></span><span class="mrow-m"></span><span class="mrow-t"><button class="toggle" type="button" role="switch" data-state="off" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button></span></div>
+      <div style="margin-bottom:-1px"><div class="mrow"><span class="mrow-ic"><i class="ic" data-name="calendar-days"></i></span><span class="mrow-b"><strong>Week starts on Monday</strong><span>Used in the calendar and insights</span></span><span class="mrow-m"></span><span class="mrow-t"><button class="toggle" type="button" role="switch" data-state="on" aria-checked="true" aria-label="Toggle"><span class="toggle-thumb"></span></button></span></div></div>
+    </div>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <div class="shead"><h2>Your data</h2><span></span></div>
+    <div style="border:1px solid var(--color-line);border-radius:var(--radius-lg);background:var(--color-surface);overflow:hidden">
+      <div class="mrow"><span class="mrow-ic"><i class="ic" data-name="layers"></i></span><span class="mrow-b"><strong>Categories</strong><span>Outerwear, Tops, Dresses and 3 more</span></span><span class="mrow-m"></span><span class="mrow-t"><i class="ic" data-name="chevron-right"></i></span></div>
+      <div class="mrow"><span class="mrow-ic"><i class="ic" data-name="download"></i></span><span class="mrow-b"><strong>Export wardrobe</strong><span>Last backup 21 Dec, 10:14</span></span><span class="mrow-m"></span><span class="mrow-t"><i class="ic" data-name="chevron-right"></i></span></div>
+      <div style="margin-bottom:-1px"><div class="mrow"><span class="mrow-ic"><i class="ic" data-name="upload"></i></span><span class="mrow-b"><strong>Import a backup</strong><span>Preview before anything changes</span></span><span class="mrow-m"></span><span class="mrow-t"><i class="ic" data-name="chevron-right"></i></span></div></div>
+    </div>
+  </section>
+  <span class="full" style="display:flex"><button class="btn" type="button" data-tone="danger" data-size="md"><span>Delete account</span></button></span>
+</main>
+<div style="height:76px;flex:none"><nav class="mtabs" data-active="more">
+  <button class="mtab" type="button" data-tab="today"><span class="mt-ic"><i class="ic" data-name="house"></i></span><span class="mt-lbl">Today</span></button>
+  <button class="mtab" type="button" data-tab="wardrobe"><span class="mt-ic"><i class="ic" data-name="shirt"></i></span><span class="mt-lbl">Wardrobe</span></button>
+  <button class="mtab" type="button" data-tab="calendar"><span class="mt-ic"><i class="ic" data-name="calendar-days"></i></span><span class="mt-lbl">Calendar</span></button>
+  <button class="mtab" type="button" data-tab="laundry"><span class="mt-ic"><i class="ic" data-name="washing-machine"></i><i class="mt-badge">7</i></span><span class="mt-lbl">Laundry</span></button>
+  <button class="mtab" type="button" data-tab="more"><span class="mt-ic"><i class="ic" data-name="ellipsis"></i></span><span class="mt-lbl">More</span></button>
+</nav></div>

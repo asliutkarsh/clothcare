@@ -1,0 +1,210 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:20px 36px 22px 40px;display:flex;flex-direction:column;gap:12px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex:none}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.htitle{font-family:var(--font-display);font-size:39px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.03;color:var(--color-ink);margin-top:6px}
+.htitle em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.hsub{margin-top:6px;font-size:13px;line-height:1.45;color:var(--color-ink-soft);max-width:680px}
+.hactions{display:flex;align-items:center;gap:9px;flex:none}
+.click{display:inline-flex;cursor:pointer}
+.wgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto auto;gap:7px 16px;align-content:start}
+.wgrid>.click{display:flex;min-width:0}
+.bulk{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:20px;height:64px;padding:9px 10px 9px 18px;border:1px solid var(--color-line-strong);border-radius:var(--radius-pill);background:var(--color-surface);box-shadow:0 18px 40px -26px rgba(23,24,19,.4);flex:none}
+.bulk-left{display:flex;align-items:center;gap:12px;min-width:0}
+.bulk-n{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 9px;border-radius:var(--radius-pill);background:var(--color-accent);color:var(--color-on-accent);font-family:var(--font-display);font-size:17px;font-weight:700;line-height:1;flex:none}
+.bulk-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.bulk-txt strong{font-size:13.5px;font-weight:600;letter-spacing:var(--tracking-snug);line-height:1.2;white-space:nowrap}
+.bulk-txt span{font-size:11.5px;color:var(--color-ink-soft);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:430px}
+.bulk-actions{display:flex;align-items:center;gap:8px;flex:none}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="wardrobe">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Wardrobe / Select</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="phead">
+        <div>
+          <div class="kicker">Selection mode · 3 of 42 selected</div>
+          <h1 class="htitle">Pick pieces, <em>then act.</em></h1>
+          <p class="hsub">Tap pieces to add or remove them. Three are in hand — build a look, wash them, or clear the edit.</p>
+        </div>
+        <div class="hactions">
+          <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Cancel</span></button></span>
+        </div>
+      </div>
+      <div class="wgrid"><span class="click"><article class="item-card" data-status="clean" data-fav="true" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/5424917.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-check"><i class="ic" data-name="check"></i></span>
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Everyday Trench</h3>
+    <p class="item-sub"><span>Outerwear</span><span class="item-sep">·</span><span>Worn 18× · $4.20/wear</span></p>
+  </div>
+</article></span>
+        <span class="click"><article class="item-card" data-status="clean" data-fav="true" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/18533669.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-check"><i class="ic" data-name="check"></i></span>
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Straight-Leg Jean</h3>
+    <p class="item-sub"><span>Bottoms</span><span class="item-sep">·</span><span>Worn 24× · $3.10/wear</span></p>
+  </div>
+</article></span>
+        <span class="click" style="cursor:default"><article class="item-card" data-status="press" data-fav="false" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/13381986.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Needs pressing</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">Oxford Shirt</h3>
+    <p class="item-sub"><span>Tops</span><span class="item-sep">·</span><span>Worn 9× · $6.50/wear</span></p>
+  </div>
+</article></span>
+        <span class="click"><article class="item-card" data-status="clean" data-fav="true" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/27204251.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-check"><i class="ic" data-name="check"></i></span>
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">Court Sneaker</h3>
+    <p class="item-sub"><span>Shoes</span><span class="item-sep">·</span><span>Worn 31× · $2.90/wear</span></p>
+  </div>
+</article></span>
+        <span class="click" style="cursor:default"><article class="item-card" data-status="clean" data-fav="false" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/18984479.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Silk Slip Dress</h3>
+    <p class="item-sub"><span>Dresses</span><span class="item-sep">·</span><span>Worn 3× · $28.00/wear</span></p>
+  </div>
+</article></span>
+        <span class="click" style="cursor:default"><article class="item-card" data-status="clean" data-fav="false" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/27204299.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Penny Loafer</h3>
+    <p class="item-sub"><span>Shoes</span><span class="item-sep">·</span><span>Worn 7× · $17.00/wear</span></p>
+  </div>
+</article></span>
+        <span class="click" style="cursor:default"><article class="item-card" data-status="press" data-fav="false" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/10058586.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Needs pressing</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Cable-Knit Cardigan</h3>
+    <p class="item-sub"><span>Tops</span><span class="item-sep">·</span><span>Worn 5× · $14.00/wear</span></p>
+  </div>
+</article></span>
+        <span class="click" style="cursor:default"><article class="item-card" data-status="dirty" data-fav="false" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/18984601.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Dirty</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Printed Midi</h3>
+    <p class="item-sub"><span>Dresses</span><span class="item-sep">·</span><span>Worn 2× · $42.00/wear</span></p>
+  </div>
+</article></span>
+        <span class="click" style="cursor:default"><article class="item-card" data-status="clean" data-fav="true" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/3808229.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Cream Mini Bag</h3>
+    <p class="item-sub"><span>Accessories</span><span class="item-sep">·</span><span>Worn 22× · $8.60/wear</span></p>
+  </div>
+</article></span>
+        <span class="click" style="cursor:default"><article class="item-card" data-status="dirty" data-fav="false" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/8967723.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Dirty</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Linen Shirt</h3>
+    <p class="item-sub"><span>Tops</span><span class="item-sep">·</span><span>Worn 11× · $5.80/wear</span></p>
+  </div>
+</article></span>
+      </div>
+      <div class="bulk">
+        <div class="bulk-left">
+          <span class="bulk-n">3</span>
+          <div class="bulk-txt"><strong>Pieces selected</strong><span>The Everyday Trench · The Straight-Leg Jean · Court Sneaker</span></div>
+        </div>
+        <div class="bulk-actions">
+          <span class="click"><button class="btn" type="button" data-tone="danger" data-size="sm"><span>Delete</span></button></span>
+          <span class="click"><button class="btn" type="button" data-tone="outline" data-size="sm"><span>Send to laundry</span></button></span>
+          <span class="click"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Create outfit</span><span class="btn-arrow"></span></button></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

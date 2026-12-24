@@ -1,0 +1,114 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:14px;line-height:1.45;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+.phone{height:100%;display:flex;flex-direction:column;background:var(--color-ground);overflow:hidden;position:relative}
+.status{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 22px 0;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--color-ink)}
+.sic{display:flex;align-items:center;gap:6px}
+.sig{display:flex;align-items:flex-end;gap:2px;height:10px}
+.sig i{width:2.5px;border-radius:1px;background:currentColor;display:block}
+.bat{width:21px;height:10px;border:1.5px solid currentColor;border-radius:3px;position:relative;padding:1.5px}
+.bat::before{content:"";display:block;width:68%;height:100%;background:currentColor;border-radius:1px}
+.bat::after{content:"";position:absolute;right:-3.5px;top:2px;width:2px;height:4.5px;border-radius:0 1px 1px 0;background:currentColor}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 20px 8px;flex:none}
+.mk{font-family:var(--font-mono);font-size:8px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft);line-height:1}
+.mh1{font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.05;margin-top:5px;color:var(--color-ink)}
+.mh1 em{font-family:var(--font-serif);font-style:italic;font-weight:500;letter-spacing:-.02em;color:var(--color-accent)}
+.mtop-acts{display:flex;align-items:center;gap:7px;flex:none}
+.content{flex:1;min-height:0;padding:2px 18px 8px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.searchbar{display:flex;align-items:center;gap:8px;height:38px;padding:0 13px;border:1px solid var(--color-line);border-radius:var(--radius-pill);background:var(--color-surface);color:var(--color-ink-soft);flex:none}
+.searchbar .ic{font-size:15px;color:var(--color-ink)}
+.searchbar input{width:100%;border:0;outline:0;background:transparent;font-family:var(--font-body);font-size:12.5px;color:var(--color-ink)}
+.searchbar input::placeholder{color:var(--color-ink-soft)}
+.chips{display:flex;align-items:center;gap:6px;flex:none;overflow:hidden;height:31px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:var(--radius-pill);border:1px solid var(--color-line);background:transparent;font-size:11.5px;font-weight:500;color:var(--color-ink-soft);cursor:pointer;white-space:nowrap;flex:none}
+.chip b{font-family:var(--font-mono);font-size:8px;font-weight:500;opacity:.6}
+.chip.on{background:var(--color-ink);border-color:var(--color-ink);color:var(--color-ground)}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:none}
+.mgrid>.mcell{display:block;min-width:0;cursor:pointer}
+.mcare{display:flex;align-items:center;justify-content:space-between;gap:10px;height:56px;padding:0 10px 0 15px;border-radius:18px;background:var(--color-ink);color:var(--color-ground);border:0;cursor:pointer;width:100%;flex:none;text-align:left;margin-top:auto}
+.care-l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.care-k{font-family:var(--font-mono);font-size:7.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ground);opacity:.58;line-height:1}
+.care-t{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;letter-spacing:var(--tracking-snug);color:var(--color-ground);white-space:nowrap;line-height:1.2}
+.care-t i{width:6px;height:6px;border-radius:50%;display:inline-block;flex:none}
+.care-go{width:32px;height:32px;border-radius:50%;background:var(--color-ground);color:var(--color-ink);display:inline-flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.tabbar{height:76px;flex:none}
+</style>
+<div class="phone">
+  <div class="status"><span>9:41</span><span class="sic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+  <div class="mtop">
+    <div><div class="mk">Wardrobe · 42 pieces · 6 categories</div><h1 class="mh1">Your <em>wardrobe.</em></h1></div>
+    <div class="mtop-acts">
+      <span style="display:inline-flex;cursor:pointer"><button class="icon-btn" type="button" data-name="sliders-horizontal" data-tone="outline" data-size="md" aria-label="More"></button></span>
+      <span style="display:inline-flex;cursor:pointer"><button class="icon-btn" type="button" data-name="plus" data-tone="ink" data-size="md" aria-label="More"></button></span>
+    </div>
+  </div>
+  <div class="content">
+    <label class="searchbar"><i class="ic" data-name="search"></i><input type="text" placeholder="Search 42 pieces…" aria-label="Search wardrobe"></label>
+    <div class="chips">
+      <button class="chip on" type="button">All <b>42</b></button>
+      <button class="chip" type="button">Outerwear <b>6</b></button>
+      <button class="chip" type="button">Tops <b>11</b></button>
+      <button class="chip" type="button">Dresses <b>5</b></button>
+      <button class="chip" type="button">Shoes <b>6</b></button>
+    </div>
+    <div class="mgrid">
+      <span class="mcell" data-doop-interactions='[{"on":"click","action":"overlay:qgE3KA_naV","position":"bottom-center","backdrop":true},{"on":"press","action":"overlay:qgE3KA_naV","position":"bottom-center","backdrop":true}]'><article class="item-card" data-status="clean" data-fav="true" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/5424917.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">The Everyday Trench</h3>
+    <p class="item-sub"><span>Outerwear</span><span class="item-sep">·</span><span>Worn 18× · Clean</span></p>
+  </div>
+</article></span>
+      <span class="mcell" data-doop-interactions='[{"on":"click","action":"overlay:qgE3KA_naV","position":"bottom-center","backdrop":true},{"on":"press","action":"overlay:qgE3KA_naV","position":"bottom-center","backdrop":true}]'><article class="item-card" data-status="clean" data-fav="true" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/18533669.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">Straight-Leg Jean</h3>
+    <p class="item-sub"><span>Bottoms</span><span class="item-sep">·</span><span>Worn 24× · Clean</span></p>
+  </div>
+</article></span>
+      <span class="mcell" data-doop-interactions='[{"on":"click","action":"overlay:qgE3KA_naV","position":"bottom-center","backdrop":true},{"on":"press","action":"overlay:qgE3KA_naV","position":"bottom-center","backdrop":true}]'><article class="item-card" data-status="clean" data-fav="true" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/27204251.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Clean</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">Court Sneaker</h3>
+    <p class="item-sub"><span>Shoes</span><span class="item-sep">·</span><span>Worn 31× · Clean</span></p>
+  </div>
+</article></span>
+      <span class="mcell" data-doop-interactions='[{"on":"click","action":"overlay:qgE3KA_naV","position":"bottom-center","backdrop":true},{"on":"press","action":"overlay:qgE3KA_naV","position":"bottom-center","backdrop":true}]'><article class="item-card" data-status="press" data-fav="false" data-selected="false">
+  <div class="item-media">
+    <img src="https://doop.design/photos/pexels/13381986.jpeg?h=650&amp;w=940" alt="">
+    <span class="item-fav"><i class="ic" data-name="heart"></i></span>
+    <span class="item-status"><span class="item-status-dot"></span><span>Needs pressing</span></span>
+  </div>
+  <div class="item-info">
+    <h3 class="item-name">Oxford Shirt</h3>
+    <p class="item-sub"><span>Tops</span><span class="item-sep">·</span><span>Worn 9×</span></p>
+  </div>
+</article></span>
+    </div>
+    <button class="mcare" type="button">
+      <span class="care-l"><span class="care-k">Care today · Long-press a piece for quick actions</span><span class="care-t"><i style="background:var(--color-clean-soft)"></i>35 clean <span style="opacity:.4">/</span> <i style="background:var(--color-press-soft)"></i>4 pressing <span style="opacity:.4">/</span> <i style="background:var(--color-dirty-soft)"></i>3 dirty</span></span>
+      <span class="care-go"><i class="ic" data-name="arrow-right"></i></span>
+    </button>
+  </div>
+  <div class="tabbar"><nav class="mtabs" data-active="wardrobe">
+  <button class="mtab" type="button" data-tab="today"><span class="mt-ic"><i class="ic" data-name="house"></i></span><span class="mt-lbl">Today</span></button>
+  <button class="mtab" type="button" data-tab="wardrobe"><span class="mt-ic"><i class="ic" data-name="shirt"></i></span><span class="mt-lbl">Wardrobe</span></button>
+  <button class="mtab" type="button" data-tab="calendar"><span class="mt-ic"><i class="ic" data-name="calendar-days"></i></span><span class="mt-lbl">Calendar</span></button>
+  <button class="mtab" type="button" data-tab="laundry"><span class="mt-ic"><i class="ic" data-name="washing-machine"></i><i class="mt-badge">7</i></span><span class="mt-lbl">Laundry</span></button>
+  <button class="mtab" type="button" data-tab="more"><span class="mt-ic"><i class="ic" data-name="ellipsis"></i></span><span class="mt-lbl">More</span></button>
+</nav></div>
+</div>

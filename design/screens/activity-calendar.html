@@ -1,0 +1,236 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:18px 36px 22px 40px;display:flex;flex-direction:column;gap:12px}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex:none}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.htitle{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.03;color:var(--color-ink);margin-top:6px}
+.htitle em{font-family:var(--font-serif);font-weight:500;font-style:italic;letter-spacing:-.02em;color:var(--color-accent)}
+.hsub{margin-top:6px;font-size:13px;line-height:1.45;color:var(--color-ink-soft);max-width:690px}
+.hactions{display:flex;align-items:center;gap:9px;flex:none}
+.click{display:inline-flex;cursor:pointer}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sec-title{font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1.15;color:var(--color-ink)}
+.sec-title small{font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);margin-left:6px}
+.sec-link{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);cursor:pointer;background:none;border:0;padding:0;white-space:nowrap}
+.sec-link .ic{font-size:12px}
+.mono{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1.2}
+.content{display:grid;grid-template-columns:minmax(0,1fr) 352px;gap:16px;flex:1;min-height:0;min-width:0}
+.cal{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:15px 17px 13px;display:flex;flex-direction:column;gap:9px;min-height:0;min-width:0}
+.cal-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;height:34px}
+.cal-month{display:flex;align-items:baseline;gap:8px}
+.cal-month h2{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;color:var(--color-ink)}
+.cal-month em{font-family:var(--font-serif);font-style:italic;font-size:19px;color:var(--color-ink-soft);letter-spacing:-.01em}
+.cal-nav{display:flex;align-items:center;gap:6px}
+.today-btn{display:inline-flex;align-items:center;height:31px;padding:0 12px;border-radius:var(--radius-pill);border:1px solid var(--color-line-strong);background:transparent;font-size:11.5px;font-weight:500;color:var(--color-ink);cursor:pointer}
+.today-btn:hover{background:var(--color-ink);color:var(--color-ground);border-color:var(--color-ink)}
+.dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:none}
+.dow span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);padding-left:5px;line-height:1}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;flex:1;min-height:0}
+.day{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0;padding:5px 6px 6px;border-radius:11px;border:1px solid var(--color-line);background:var(--color-surface);overflow:hidden}
+.day.rest{border-color:transparent;background:transparent;padding-left:7px}
+.day.out{border-color:transparent;background:transparent;pointer-events:none}
+.dnum{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none;height:19px}
+.dnum b{font-family:var(--font-mono);font-size:9.5px;font-weight:500;color:var(--color-ink-soft);line-height:1;letter-spacing:0}
+.day.rest .dnum b,.day.out .dnum b{color:var(--color-ink-faint)}
+.day.out .dnum b{opacity:.55}
+.planmark{font-family:var(--font-mono);font-size:7px;font-style:normal;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-accent);line-height:1}
+.dimg{position:relative;flex:1;min-height:0;border-radius:7px;overflow:hidden;background:var(--color-surface-2)}
+.dimg img{display:block;width:100%;height:100%;object-fit:cover}
+.dlabel{position:absolute;left:6px;right:6px;bottom:5px;z-index:2;font-family:var(--font-display);font-size:8px;font-weight:600;letter-spacing:-.01em;color:var(--color-chalk);background:rgba(23,24,19,.72);padding:3px 5px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.day.rest .dnum::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--color-surface-3);margin-right:2px}
+.day.planned{border:1.5px solid var(--color-accent);background:var(--color-surface)}
+.day.planned.before-today{}
+.day.today{border:2px solid var(--color-ink);background:var(--color-surface);padding:4px 5px 5px}
+.day.today .dnum b{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:var(--color-ink);color:var(--color-ground)}
+.day.today .planmark{color:var(--color-ink)}
+.day.worn .dnum::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--color-ink);margin-right:2px}
+.cal-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex:none;height:32px;padding-top:2px;border-top:1px solid var(--color-line)}
+.legend{display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);white-space:nowrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:3px;display:inline-block}
+.lg-worn{background:var(--color-ink)}
+.lg-plan{background:var(--color-accent)}
+.lg-rest{background:transparent;border:1px solid var(--color-line-strong)}
+.lg-today{background:transparent;border:1.5px solid var(--color-ink);border-radius:50%}
+.month-stats{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:8px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);white-space:nowrap}
+.month-stats b{color:var(--color-ink);font-weight:500}
+.mbar{width:74px;height:4px;border-radius:2px;background:var(--color-surface-2);overflow:hidden}
+.mbar i{display:block;width:61%;height:100%;background:var(--color-accent);border-radius:2px}
+.sidecol{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.daycard{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:15px 15px 14px;display:flex;flex-direction:column;flex:none}
+.eyebrow-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.daycard h2{font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1.05;margin-top:7px;color:var(--color-ink)}
+.daycard .tagline{font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--color-ink-soft);line-height:1.3;margin-top:3px}
+.dayimg{position:relative;height:144px;border-radius:var(--radius-md);overflow:hidden;background:var(--color-surface-2);margin-top:11px;flex:none}
+.dayimg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 28%}
+.dayimg .badge-slot{position:absolute;top:9px;left:9px}
+.daymeta{display:flex;align-items:center;gap:6px;margin-top:9px;font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);white-space:nowrap}
+.daymeta i{width:3px;height:3px;border-radius:50%;background:var(--color-ink-faint)}
+.dayactions{display:flex;align-items:center;gap:8px;margin-top:11px}
+.upnext{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-xl);padding:13px 14px 12px;display:flex;flex-direction:column;gap:8px;flex:none}
+.upnext-list{display:flex;flex-direction:column;gap:7px}
+.upnext-list>.click{display:block}
+.habit{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:var(--radius-lg);background:var(--color-butter-soft);color:var(--color-press);flex:none}
+.habit .ic{font-size:16px;flex:none;margin-top:1px}
+.habit p{font-size:11.5px;line-height:1.45;color:var(--color-press)}
+.habit b{font-weight:600}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="calendar">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Calendar</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="phead">
+        <div>
+          <div class="kicker">Activity · December 2026 · 19 looks logged</div>
+          <h1 class="htitle">A month of <em>what you wore.</em></h1>
+          <p class="hsub">Every logged look sharpens your cost per wear, wear counts and laundry rhythm.</p>
+        </div>
+        <div class="hactions">
+          <button class="btn" type="button" data-tone="outline" data-size="md"><span>List view</span></button>
+          <span class="click"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Log outfit</span><span class="btn-arrow"></span></button></span>
+        </div>
+      </div>
+      <div class="content">
+        <section class="cal">
+          <div class="cal-top">
+            <div class="cal-month"><h2>December</h2><em>2026</em></div>
+            <div class="cal-nav">
+              <button class="today-btn" type="button">Today</button>
+              <button class="icon-btn" type="button" data-name="arrow-left" data-tone="ghost" data-size="sm" aria-label="More"></button>
+              <button class="icon-btn" type="button" data-name="arrow-right" data-tone="outline" data-size="sm" aria-label="More"></button>
+            </div>
+          </div>
+          <div class="dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="days"><div class="day out"><div class="dnum"><b>30</b></div></div>
+            <div class="day worn"><div class="dnum"><b>1</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/4005038.jpeg?h=650&w=940" alt="Museum Morning"></div><span class="dlabel">Museum Morning</span></div>
+            <div class="day worn"><div class="dnum"><b>2</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/18533668.jpeg?h=650&w=940" alt="Coffee & Errands"></div><span class="dlabel">Coffee &amp; Errands</span></div>
+            <div class="day worn"><div class="dnum"><b>3</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/18984479.jpeg?h=650&w=940" alt="Midnight Silk"></div><span class="dlabel">Midnight Silk</span></div>
+            <div class="day worn"><div class="dnum"><b>4</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/4005040.jpeg?h=650&w=940" alt="Trench & Sneakers"></div><span class="dlabel">Trench &amp; Sneakers</span></div>
+            <div class="day worn"><div class="dnum"><b>5</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/28994723.jpeg?h=650&w=940" alt="Slow Sunday"></div><span class="dlabel">Slow Sunday</span></div>
+            <div class="day rest"><div class="dnum"><b>6</b></div></div>
+            <div class="day worn"><div class="dnum"><b>7</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/4005038.jpeg?h=650&w=940" alt="Museum Morning"></div><span class="dlabel">Museum Morning</span></div>
+            <div class="day worn"><div class="dnum"><b>8</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/28773209.jpeg?h=650&w=940" alt="Gallery Opening"></div><span class="dlabel">Gallery Opening</span></div>
+            <div class="day worn"><div class="dnum"><b>9</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="First Frost"></div><span class="dlabel">First Frost</span></div>
+            <div class="day worn"><div class="dnum"><b>10</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/18984479.jpeg?h=650&w=940" alt="Midnight Silk"></div><span class="dlabel">Midnight Silk</span></div>
+            <div class="day worn"><div class="dnum"><b>11</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/4005040.jpeg?h=650&w=940" alt="Trench & Sneakers"></div><span class="dlabel">Trench &amp; Sneakers</span></div>
+            <div class="day worn"><div class="dnum"><b>12</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/4005038.jpeg?h=650&w=940" alt="Museum Morning"></div><span class="dlabel">Museum Morning</span></div>
+            <div class="day rest"><div class="dnum"><b>13</b></div></div>
+            <div class="day worn"><div class="dnum"><b>14</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/28994723.jpeg?h=650&w=940" alt="Slow Sunday"></div><span class="dlabel">Slow Sunday</span></div>
+            <div class="day worn"><div class="dnum"><b>15</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/28773209.jpeg?h=650&w=940" alt="Gallery Opening"></div><span class="dlabel">Gallery Opening</span></div>
+            <div class="day worn"><div class="dnum"><b>16</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="First Frost"></div><span class="dlabel">First Frost</span></div>
+            <div class="day worn"><div class="dnum"><b>17</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/18533669.jpeg?h=650&w=940" alt="Denim & Cotton"></div><span class="dlabel">Denim &amp; Cotton</span></div>
+            <div class="day worn"><div class="dnum"><b>18</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/4005038.jpeg?h=650&w=940" alt="Museum Morning"></div><span class="dlabel">Museum Morning</span></div>
+            <div class="day worn"><div class="dnum"><b>19</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/18984479.jpeg?h=650&w=940" alt="Midnight Silk"></div><span class="dlabel">Midnight Silk</span></div>
+            <div class="day rest"><div class="dnum"><b>20</b></div></div>
+            <div class="day worn"><div class="dnum"><b>21</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="First Frost"></div><span class="dlabel">First Frost</span></div>
+            <div class="day worn"><div class="dnum"><b>22</b></div><div class="dimg"><img src="https://doop.design/photos/pexels/28994723.jpeg?h=650&w=940" alt="Denim & Knit"></div><span class="dlabel">Denim &amp; Knit</span></div>
+            <div class="day today planned"><div class="dnum"><b>23</b><em class="planmark">Today</em></div><div class="dimg"><img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="First Frost"></div><span class="dlabel">First Frost</span></div>
+            <div class="day rest"><div class="dnum"><b>24</b></div></div>
+            <div class="day planned"><div class="dnum"><b>25</b><em class="planmark">Plan</em></div><div class="dimg"><img src="https://doop.design/photos/pexels/4005040.jpeg?h=650&w=940" alt="Trench & Sneakers"></div><span class="dlabel">Trench & Sneakers</span></div>
+            <div class="day planned"><div class="dnum"><b>26</b><em class="planmark">Plan</em></div><div class="dimg"><img src="https://doop.design/photos/pexels/28773209.jpeg?h=650&w=940" alt="Gallery Opening"></div><span class="dlabel">Gallery Opening</span></div>
+            <div class="day rest"><div class="dnum"><b>27</b></div></div>
+            <div class="day rest"><div class="dnum"><b>28</b></div></div>
+            <div class="day rest"><div class="dnum"><b>29</b></div></div>
+            <div class="day rest"><div class="dnum"><b>30</b></div></div>
+            <div class="day rest"><div class="dnum"><b>31</b></div></div>
+            <div class="day out"><div class="dnum"><b>1</b></div></div>
+            <div class="day out"><div class="dnum"><b>2</b></div></div>
+            <div class="day out"><div class="dnum"><b>3</b></div></div>
+          </div>
+          <div class="cal-foot">
+            <div class="legend"><span><i class="lg-worn"></i>Worn</span><span><i class="lg-plan"></i>Planned</span><span><i class="lg-rest"></i>Rest day</span><span><i class="lg-today"></i>Today</span></div>
+            <div class="month-stats"><span><b>19</b> logged · <b>3</b> planned · <b>9</b> rest</span><div class="mbar"><i></i></div></div>
+          </div>
+        </section>
+        <aside class="sidecol">
+          <section class="daycard">
+            <div class="eyebrow-row"><span class="kicker" style="font-size:9px">Selected day · Wed 23 Dec</span><span class="badge" data-tone="accent"><span>Today</span></span></div>
+            <h2>First Frost.</h2>
+            <p class="tagline">Planned for a clear 9°C day.</p>
+            <div class="dayimg">
+              <img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="First Frost look planned for today">
+              <span class="badge-slot"><span class="badge" data-tone="paper"><span>Planned · Today</span></span></span>
+            </div>
+            <div class="daymeta"><span>4 pieces</span><i></i><span>Smart casual</span><i></i><span>$5.40 / wear</span></div>
+            <div class="dayactions">
+              <span class="click"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Wear today</span></button></span>
+              <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Open look</span></button></span>
+            </div>
+          </section>
+          <section class="upnext">
+            <div class="sec-head"><span class="sec-title">Also planned<small>2 looks</small></span><button class="sec-link" type="button">Outfits <i class="ic" data-name="arrow-right"></i></button></div>
+            <div class="upnext-list">
+              <span class="click"><div class="orow" data-badge="planned">
+  <img class="orow-img" src="https://doop.design/photos/pexels/4005040.jpeg?h=650&amp;w=940" alt="">
+  <div class="orow-body">
+    <span class="orow-title">Trench &amp; Sneakers</span>
+    <span class="orow-meta">4 pieces · $4.10/wear</span>
+  </div>
+  <span class="orow-badge"><span>Fri 25</span></span>
+  <span class="orow-arrow"><i class="ic" data-name="chevron-right"></i></span>
+</div></span>
+              <span class="click"><div class="orow" data-badge="planned">
+  <img class="orow-img" src="https://doop.design/photos/pexels/28773209.jpeg?h=650&amp;w=940" alt="">
+  <div class="orow-body">
+    <span class="orow-title">Gallery Opening</span>
+    <span class="orow-meta">4 pieces · $9.20/wear</span>
+  </div>
+  <span class="orow-badge"><span>Sat 26</span></span>
+  <span class="orow-arrow"><i class="ic" data-name="chevron-right"></i></span>
+</div></span>
+            </div>
+          </section>
+          <div class="habit"><i class="ic" data-name="sparkles"></i><p><b>Your best month since September.</b> 19 of 23 days logged — Fridays are your most consistent day.</p></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>

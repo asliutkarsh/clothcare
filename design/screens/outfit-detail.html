@@ -1,0 +1,192 @@
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%}
+body{font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--color-ink);background:var(--color-ground);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.app{display:flex;width:100%;height:100%;overflow:hidden}
+.side{width:236px;height:100%;flex:none}
+.main{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.page{flex:1;min-height:0;padding:15px 36px 22px 40px;display:flex;flex-direction:column;gap:11px}
+.click{display:inline-flex;cursor:pointer}
+.backlink{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;font-family:var(--font-mono);font-size:9.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);cursor:pointer;line-height:1;white-space:nowrap}
+.backlink:hover{color:var(--color-accent)}
+.backlink .ic{font-size:13px}
+.kicker{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--color-ink-soft)}
+.odet-top{display:flex;align-items:center;justify-content:space-between;gap:12px;height:40px;flex:none}
+.odet-nav{display:flex;align-items:center;gap:8px}
+.odet-body{display:grid;grid-template-columns:544px minmax(0,1fr);gap:30px;flex:1;min-height:0}
+.look-img{position:relative;height:100%;border-radius:var(--radius-xl);overflow:hidden;background:var(--color-surface-2);isolation:isolate}
+.look-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 24%}
+.look-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,24,19,.2) 0%,transparent 20%,transparent 72%,rgba(23,24,19,.6) 100%);z-index:1;pointer-events:none}
+.look-top{position:absolute;top:14px;left:14px;right:14px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.look-bottom{position:absolute;left:16px;right:16px;bottom:15px;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;color:var(--color-ground)}
+.look-note{max-width:330px}
+.look-note span{display:block;font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-chalk);opacity:.78;line-height:1.2}
+.look-note strong{display:block;font-family:var(--font-serif);font-weight:400;font-style:italic;font-size:20px;line-height:1.2;letter-spacing:-.01em;margin-top:5px;color:var(--color-chalk)}
+.look-chip{font-family:var(--font-mono);font-size:9px;letter-spacing:var(--tracking-wide);text-transform:uppercase;padding:7px 10px;border-radius:var(--radius-pill);background:var(--color-ground);color:var(--color-ink);line-height:1;white-space:nowrap}
+.info{display:flex;flex-direction:column;min-width:0;min-height:0}
+.eyebrow-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.info h1{font-family:var(--font-display);font-size:46px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;margin-top:10px;color:var(--color-ink)}
+.tagline{font-family:var(--font-serif);font-style:italic;font-size:18.5px;letter-spacing:-.01em;line-height:1.3;color:var(--color-ink-soft);margin-top:5px}
+.metrics{display:flex;margin-top:12px;padding:11px 0;border-top:1px solid var(--color-line);border-bottom:1px solid var(--color-line)}
+.metric{flex:1;padding-right:12px}
+.metric+.metric{border-left:1px solid var(--color-line);padding-left:16px}
+.metric b{display:block;font-family:var(--font-display);font-size:23px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;color:var(--color-ink)}
+.metric span{display:block;font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);margin-top:5px;line-height:1.3}
+.desc{font-size:13px;line-height:1.55;color:var(--color-ink-soft);margin-top:11px;max-width:565px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pieces-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px}
+.pieces-title{font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:var(--tracking-snug);line-height:1.2;color:var(--color-ink)}
+.pieces-title small{font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-faint);margin-left:6px}
+.piece-list{margin-top:7px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:1px 6px;overflow:hidden}
+.piece-list>.click{display:block}
+.piece-list>.click:last-child .lprow{border-bottom:0}
+.botrow{display:grid;grid-template-columns:1.15fr 1fr;gap:10px;margin-top:auto;padding-top:10px}
+.mini{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:11px 13px;min-height:92px;display:flex;flex-direction:column}
+.mini-label{font-family:var(--font-mono);font-size:8.5px;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--color-ink-soft);line-height:1;display:flex;justify-content:space-between;gap:8px}
+.mini-label b{color:var(--color-ink);font-weight:500}
+.wear-dates{display:flex;align-items:center;gap:6px;margin-top:11px}
+.wear-dates span{display:inline-flex;align-items:center;justify-content:center;height:25px;padding:0 8px;border-radius:var(--radius-pill);border:1px solid var(--color-line);font-family:var(--font-mono);font-size:8.5px;letter-spacing:.03em;color:var(--color-ink-soft);white-space:nowrap}
+.wear-dates span.hot{background:var(--color-ink);border-color:var(--color-ink);color:var(--color-ground)}
+.wear-note{font-size:11px;line-height:1.4;color:var(--color-ink-soft);margin-top:8px}
+.cpw-val{font-family:var(--font-display);font-size:26px;font-weight:700;letter-spacing:var(--tracking-tight);line-height:1;margin-top:9px;color:var(--color-ink)}
+.cpw-val small{font-family:var(--font-body);font-size:11px;font-weight:500;color:var(--color-ink-soft);letter-spacing:0}
+.cpw-note{font-size:10.5px;line-height:1.35;color:var(--color-ink-soft);margin-top:4px}
+.cpw-bar{height:4px;border-radius:2px;background:var(--color-surface-2);margin-top:auto;overflow:hidden}
+.cpw-bar i{display:block;width:76%;height:100%;background:var(--color-accent);border-radius:2px}
+</style>
+<div class="app">
+  <div class="side"><aside class="sidebar" data-active="outfits">
+  <div class="sb-head">
+    <span class="sb-brand"><span class="brand" role="img" aria-label="ClothCare">
+  <svg class="brand-mark" viewBox="0 0 32 32"><rect x="3" y="4" width="26" height="6" rx="3" fill="var(--color-accent)"></rect><rect x="7" y="13" width="22" height="6" rx="3" fill="var(--color-ink)"></rect><rect x="3" y="22" width="18" height="6" rx="3" fill="var(--color-butter)"></rect><circle cx="26.5" cy="25" r="2.5" fill="var(--color-accent)"></circle></svg>
+  <span class="brand-word"><span class="brand-a">Cloth</span><span class="brand-b">Care</span></span>
+</span></span>
+    <span class="sb-ws">Personal wardrobe · 42 pieces</span>
+  </div>
+  <nav class="sb-nav" aria-label="Primary">
+    <span class="sb-kicker">Workspace</span>
+    <button class="sb-item" type="button" data-nav="today"><i class="ic" data-name="house"></i><span class="sb-label">Today</span></button>
+<button class="sb-item" type="button" data-nav="wardrobe"><i class="ic" data-name="shirt"></i><span class="sb-label">Wardrobe</span><span class="sb-count">42</span></button>
+<button class="sb-item" type="button" data-nav="outfits"><i class="ic" data-name="sparkles"></i><span class="sb-label">Outfits</span></button>
+<button class="sb-item" type="button" data-nav="calendar"><i class="ic" data-name="calendar-days"></i><span class="sb-label">Calendar</span></button>
+<button class="sb-item" type="button" data-nav="laundry"><i class="ic" data-name="washing-machine"></i><span class="sb-label">Laundry</span><span class="sb-count">7</span></button>
+<button class="sb-item" type="button" data-nav="insights"><i class="ic" data-name="chart-column"></i><span class="sb-label">Insights</span></button>
+<button class="sb-item" type="button" data-nav="trips"><i class="ic" data-name="plane"></i><span class="sb-label">Trips</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-health">
+      <div class="sb-health-row"><span>Wardrobe health</span><strong>82%</strong></div>
+      <div class="sb-bar"><span></span></div>
+      <p>6 pieces haven’t been worn this year.</p>
+    </div>
+    <button class="sb-user" type="button">
+      <span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span>
+      <span class="sb-user-txt"><strong>Maya Chen</strong><small>Personal · Free plan</small></span>
+      <i class="ic" data-name="chevron-right"></i>
+    </button>
+  </div>
+</aside></div>
+  <div class="main">
+    <header class="topbar">
+  <div class="tb-crumb"><span class="tb-dot"></span><span>Workspace / Outfits / First Frost</span></div>
+  <div class="tb-actions">
+    <button class="tb-search" type="button">
+      <i class="ic" data-name="search"></i><span>Search wardrobe, outfits…</span><kbd>⌘K</kbd>
+    </button>
+    <button class="tb-bell" type="button" aria-label="Notifications"><i class="ic" data-name="bell"></i><span class="tb-ping"></span></button>
+    <span class="tb-add"><button class="btn" type="button" data-tone="ink" data-size="sm"><span>Add piece</span></button></span>
+    <button class="tb-avatar" type="button" aria-label="Open profile"><span class="avatar" data-tone="ink" role="img" aria-label="Maya Chen"><span>MC</span></span></button>
+  </div>
+</header>
+    <div class="page">
+      <div class="odet-top">
+        <button class="backlink" type="button"><i class="ic" data-name="arrow-left"></i>Back to outfits</button>
+        <div class="odet-nav">
+          <button class="icon-btn" type="button" data-name="heart" data-tone="outline" data-size="md" aria-label="More"></button>
+          <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Plan for a day</span></button></span>
+          <span class="click"><button class="btn" type="button" data-tone="outline" data-size="md"><span>Edit look</span></button></span>
+          <span class="click"><button class="btn" type="button" data-tone="solid" data-size="md"><span>Wear today</span></button></span>
+        </div>
+      </div>
+      <div class="odet-body">
+        <div class="look-img">
+          <img src="https://doop.design/photos/pexels/3701261.jpeg?h=650&w=940" alt="First Frost look: sand trench, cream trousers and a white tee">
+          <div class="look-top">
+            <span class="badge" data-tone="paper"><span>Planned · Today</span></span>
+            <button class="icon-btn" type="button" data-name="share-2" data-tone="outline" data-size="md" aria-label="More"></button>
+          </div>
+          <div class="look-bottom">
+            <div class="look-note"><span>Look 04 / 18 · Copenhagen · 9°C · Clear</span><strong>“The in-between weather uniform.”</strong></div>
+            <span class="look-chip">4 pieces</span>
+          </div>
+        </div>
+        <div class="info">
+          <div class="eyebrow-row">
+            <span class="kicker">Saved outfit · smart casual</span>
+            <span class="badge" data-tone="accent"><span class="badge-dot"></span><span>Planned · Today</span></span>
+          </div>
+          <h1>First Frost.</h1>
+          <p class="tagline">The in-between weather uniform.</p>
+          <div class="metrics">
+            <div class="metric"><b>6</b><span>Times worn</span></div>
+            <div class="metric"><b>$5.40</b><span>Cost per wear</span></div>
+            <div class="metric"><b>4</b><span>Pieces</span></div>
+            <div class="metric"><b>12 Dec</b><span>Last worn</span></div>
+          </div>
+          <p class="desc">Built for clear, cold mornings: a cotton trench over a soft Oxford shirt, straight-leg denim and court sneakers. Warm enough for the commute, light enough for the gallery at lunch.</p>
+          <div class="tags">
+            <span class="tag" data-tone="accent"><span>#workwear</span></span>
+            <span class="tag" data-tone="neutral"><span>#transitional</span></span>
+            <span class="tag" data-tone="neutral"><span>#9c-weather</span></span>
+            <span class="tag" data-tone="butter"><span>#capsule</span></span>
+          </div>
+          <div class="pieces-head">
+            <span class="pieces-title">The pieces<small>4 items · $540 total</small></span>
+            <button class="backlink" type="button">Open wardrobe <i class="ic" data-name="arrow-right"></i></button>
+          </div>
+          <div class="piece-list">
+            <span class="click"><div class="lprow" data-status="clean">
+  <span class="lp-idx">01</span>
+  <img src="https://doop.design/photos/pexels/5424917.jpeg?h=650&amp;w=940" alt="">
+  <div class="lp-body"><strong>The Everyday Trench</strong><span>Outerwear · Sand · Size M</span></div>
+  <span class="lp-meta"><i></i><span>Clean · Worn 18×</span></span>
+</div></span>
+            <span class="click"><div class="lprow" data-status="press">
+  <span class="lp-idx">02</span>
+  <img src="https://doop.design/photos/pexels/13381986.jpeg?h=650&amp;w=940" alt="">
+  <div class="lp-body"><strong>Oxford Shirt</strong><span>Tops · Grey · Size M</span></div>
+  <span class="lp-meta"><i></i><span>Needs pressing · Worn 9×</span></span>
+</div></span>
+            <span class="click"><div class="lprow" data-status="clean">
+  <span class="lp-idx">03</span>
+  <img src="https://doop.design/photos/pexels/18533669.jpeg?h=650&amp;w=940" alt="">
+  <div class="lp-body"><strong>The Straight-Leg Jean</strong><span>Bottoms · Indigo · Size 28</span></div>
+  <span class="lp-meta"><i></i><span>Clean · Worn 24×</span></span>
+</div></span>
+            <span class="click"><div class="lprow" data-status="clean">
+  <span class="lp-idx">04</span>
+  <img src="https://doop.design/photos/pexels/27204251.jpeg?h=650&amp;w=940" alt="">
+  <div class="lp-body"><strong>Court Sneaker</strong><span>Shoes · White · EU 39</span></div>
+  <span class="lp-meta"><i></i><span>Clean · Worn 31×</span></span>
+</div></span>
+          </div>
+          <div class="botrow">
+            <div class="mini">
+              <span class="mini-label">Wear log <b>6 wears</b></span>
+              <div class="wear-dates"><span>12 Dec</span><span>28 Nov</span><span>09 Nov</span><span>21 Oct</span><span>08 Oct</span><span>+1</span></div>
+              <p class="wear-note">Usually paired with the Penny Loafer for a softer finish.</p>
+            </div>
+            <div class="mini">
+              <span class="mini-label">Cost per wear</span>
+              <div class="cpw-val">$5.40 <small>/ wear</small></div>
+              <p class="cpw-note">Down from $22.50 at first wear — 76% recovered.</p>
+              <div class="cpw-bar"><i></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
