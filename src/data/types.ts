@@ -18,6 +18,23 @@ export interface Gone {
   looks: string[];
 }
 
+/** Something the person is thinking of buying. */
+export interface Wish {
+  on: Day;
+  link?: string;
+  /** The day they decided against it. */
+  passed?: Day;
+}
+
+/** Owned, but not here to be worn. */
+export interface Away {
+  how: 'lent' | 'repair' | 'stored';
+  since: Day;
+  /** Who has it, or where it is. */
+  where?: string;
+  back?: Day;
+}
+
 export interface Piece extends Row {
   name: string;
   category: string;
@@ -32,9 +49,11 @@ export interface Piece extends Row {
   tags: string[];
   /** Goes to "press" instead of "clean" when a wash finishes. */
   needsPress: boolean;
-  /** Let go: out of the wardrobe, still part of its history. */
+  /** Not in the wardrobe: either let go, with `gone`, or not bought yet, with `wish`. */
   archived: boolean;
   gone?: Gone;
+  wish?: Wish;
+  away?: Away;
   /** Up to four, the first is the cover. */
   photoIds: string[];
 }

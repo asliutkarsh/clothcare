@@ -11,7 +11,7 @@ import { useDialogs } from '../components/dialog';
 import { useEntering } from '../components/motion';
 import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, MoreLink, OutfitRow, SectionTitle } from '../components/ui';
-import { dayMonth, inDays, lookName, money, nearDay, plural, range, weekday, weekdayLong } from '../lib/format';
+import { awayText, dayMonth, inDays, lookName, money, nearDay, plural, range, weekday, weekdayLong } from '../lib/format';
 import { useAccount } from '../lib/account';
 import { lookPieces, useData, useWide } from '../lib/store';
 import { todayLook } from '../lib/suggest';
@@ -27,7 +27,7 @@ export default function Today() {
   const d = useData();
   const wide = useWide();
   const { open, attempt } = useDialogs();
-  const { wear } = useWear();
+  const { wear, back: home } = useWear();
   const account = useAccount();
   const weather = useWeather(d.settings.place);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,7 @@ export default function Today() {
         <h1 className="greeting">Everything you own, <em>cared for.</em></h1>
         <p className="sub">Photograph your clothes once. Then plan looks, keep laundry moving and see what each piece really costs per wear. It stays on this device unless you sign in.</p>
         <div className="welcome-acts">
-          <Button size="lg" arrow to="/wardrobe/new">Add your first piece</Button>
+          <Button size="lg" arrow to="/wardrobe/new/many">Add your clothes</Button>
           <Button size="lg" tone="outline" disabled={busy} onClick={() => { setBusy(true); void attempt(loadSample).finally(() => setBusy(false)); }}>{busy ? 'Loading…' : 'Look around with samples'}</Button>
         </div>
         {account ? <p className="welcome-link">{account.state === 'offline' ? 'Signed in. Your wardrobe arrives once you’re online.' : account.at ? `Signed in as ${account.email}. Your account is empty so far.` : 'Bringing your wardrobe over…'}</p> : <button type="button" className="welcome-link" onClick={() => open(<AccountDialog start="signIn" />)}>Already have an account? Sign in.</button>}
@@ -54,10 +54,10 @@ export default function Today() {
   const name = look && (look.outfit?.name ?? (look.entry ? lookName(look.entry, d.outfit, d.piece) : ''));
   const wears = look?.outfit ? d.looks.get(look.outfit.id) : undefined;
   const cost = look && lookCost(look.pieces, d.wears);
-  const press = look?.pieces.find((p) => p.status !== 'clean');
+  const absent = look?.pieces.find((p) => p.away), press = look?.pieces.find((p) => !p.away && p.status !== 'clean');
   const again = d.outfits.filter((o) => !o.draft && o.id !== look?.outfit?.id && (d.looks.has(o.id) || o.favourite)).sort((a, b) => +b.favourite - +a.favourite || (d.looks.get(b.id)?.count ?? 0) - (d.looks.get(a.id)?.count ?? 0)).slice(0, 3);
-  const dirty = d.pieces.filter((p) => p.status === 'dirty').length;
-  const toPress = d.pieces.filter((p) => p.status === 'press').length;
+  const dirty = d.home.filter((p) => p.status === 'dirty').length;
+  const toPress = d.home.filter((p) => p.status === 'press').length;
   const trip = d.trips.find((t) => t.end >= now);
   const packed = trip?.packing.filter((p) => p.packed).length ?? 0;
   const week = d.week.map((day) => {
@@ -75,7 +75,7 @@ export default function Today() {
         <div>
           <div className="kicker">{weekdayLong(now)} · {fromDay(now).getDate()} {fromDay(now).toLocaleDateString('en-GB', { month: 'long' })}</div>
           <h1 className="greeting">{wide ? greeting() : greeting().replace('Good ', '').replace(/^./, (c) => c.toUpperCase())}{first && <>, <em>{first}.</em></>}{!first && '.'}</h1>
-          {wide && <p className="sub">{look?.kind === 'worn' ? 'Today’s look is logged.' : look?.kind === 'planned' ? 'Your look for today is ready.' : 'Here is what fits the day.'}</p>}
+          {wide && <p className="sub">{look?.kind === 'worn' ? 'Today’s look is logged.' : look?.kind === 'planned' ? (absent || press ? 'One thing to sort out before you go.' : 'Your look for today is ready.') : 'Here is what fits the day.'}</p>}
         </div>
         {weather ? <div className="weather"><span className="wic"><Icon name={skyIcon(weather.code)} /></span><div><b>{weather.temp}°C</b><span>{d.settings.place!.name} · {skyWord(weather.code)}</span></div></div>
           : !d.settings.place && <Link className="weather" to="/settings#place"><span className="wic"><Icon name="cloud-sun" /></span><div><b>Add weather</b><span>Set your town</span></div></Link>}
@@ -89,6 +89,7 @@ export default function Today() {
                 <div className="hero-top"><span className="kicker">Today’s edit</span><span className="hero-acts"><IconButton icon="shuffle" size="sm" label="Shuffle a new look" to="/shuffle" />{look.outfit && <IconButton icon="heart" size="sm" filled={look.outfit.favourite} label={look.outfit.favourite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void attempt(() => saveOutfit({ ...look.outfit!, favourite: !look.outfit!.favourite }))} />}</span></div>
                 <h2>{name}.</h2>
                 <p>{[status, wears && `worn ${wears.count}×, last ${dayMonth(wears.last!)}`, cost !== undefined && `${money(cost, d.settings.currency)} per wear`].filter(Boolean).join(' · ')}</p>
+                {absent && look.kind !== 'worn' && <button type="button" className="hero-care" onClick={() => void home(absent)}><Icon name="luggage" /><span>{absent.name}: {awayText(absent.away!).replace(/ since [^ ]+ [^ ]+$/, '').replace(/^./, (c) => c.toLowerCase())}</span><b>It’s back</b></button>}
                 {press && look.kind !== 'worn' && <button type="button" className="hero-care" onClick={() => void attempt(() => updatePiece(press.id, { status: 'clean' }))}><Icon name={press.status === 'press' ? 'iron' : 'wash'} /><span>{press.name} {press.status === 'press' ? 'needs pressing' : 'needs a wash'}</span><b>Done</b></button>}
                 <div className="hero-pieces">{look.pieces.map((p, i) => <Link key={p.id} to={`/wardrobe/${p.id}`}>{String(i + 1).padStart(2, '0')} {p.name}</Link>)}</div>
                 <div className="hero-actions">

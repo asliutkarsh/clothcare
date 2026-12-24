@@ -1,5 +1,5 @@
 import { addDays, daysBetween, fromDay, today } from '../data/days';
-import type { Day, Entry, Outfit, Piece } from '../data/types';
+import type { Away, Day, Entry, Outfit, Piece } from '../data/types';
 
 const fmt = (o: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat('en-GB', o);
@@ -34,7 +34,12 @@ export const money = (n: number | undefined, currency: string) =>
 /** Reads what someone typed as a price: "45", "£1,200.50", "45,50". Undefined when empty, NaN when it isn't a number. */
 export const readPrice = (text: string) => (text.trim() ? Number(text.replace(/[^\d.,-]/g, '').replace(/,(?=\d{1,2}$)/, '.').replaceAll(',', '') || NaN) : undefined);
 
+export const awayLabel = { lent: 'Lent out', repair: 'In repair', stored: 'Stored' } as const;
+/** "Lent to Sam since 3 Dec" */
+export const awayText = (a: Away) => `${a.how === 'lent' ? `Lent ${a.where ? `to ${a.where}` : 'out'}` : a.how === 'repair' ? `In repair${a.where ? ` at ${a.where}` : ''}` : `Stored${a.where ? ` in ${a.where}` : ''}`} since ${dayMonth(a.since)}`;
 export const careLabel = { clean: 'Clean', press: 'Needs pressing', dirty: 'Dirty' } as const;
+/** What a piece's label says: where it is if it's away, how clean it is otherwise. */
+export const stateOf = (p: Piece) => (p.away ? { status: 'away', label: awayLabel[p.away.how] } : { status: p.status, label: careLabel[p.status] });
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'You'.slice(0, 1);
 export const describe = (p: Piece) => [p.category, p.size && `Size ${p.size}`, p.colour].filter(Boolean).join(' · ');
 export const lookName = (e: Entry, outfits: Map<string, Outfit>, pieces: Map<string, Piece>) =>

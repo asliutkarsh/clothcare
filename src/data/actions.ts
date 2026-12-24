@@ -1,5 +1,5 @@
 import { db, getSettings, saveSettings, stamp, wardrobe } from './db';
-import type { Care, Day, Entry, Gone, Outfit, PackItem, Photo, Piece, Trip } from './types';
+import type { Away, Care, Day, Entry, Gone, Outfit, PackItem, Photo, Piece, Trip } from './types';
 import { addDays, daysBetween, today } from './days';
 
 const touch = () => ({ updatedAt: Date.now() });
@@ -20,6 +20,14 @@ export async function addPiece(input: PieceInput, photos: NewPhoto[] = []): Prom
     ...input, ...stamp(), name, photoIds: await storePhotos(photos),
   }));
 }
+
+/** Adds several pieces: all of them, or none if one can't be saved. */
+export const addPieces = (list: { input: PieceInput; photos: NewPhoto[] }[]): Promise<string[]> =>
+  db.transaction('rw', db.pieces, db.photos, async () => {
+    const ids: string[] = [];
+    for (const x of list) ids.push(await addPiece(x.input, x.photos));
+    return ids;
+  });
 
 /** `photos` is the full new order: ids of photos to keep, and new photos to add. Leave it out to change none. */
 export async function updatePiece(id: string, patch: Partial<PieceInput>, photos?: (string | NewPhoto)[]) {
@@ -66,7 +74,7 @@ export async function letGo(id: string, how: Gone['how'], got?: number): Promise
     const plans = await db.entries.where('pieceIds').equals(id).and((e) => e.kind === 'planned' && e.day >= now).toArray();
     const trips = await db.trips.filter((t) => t.end >= now && t.packing.some((p) => p.pieceId === id)).toArray();
     const without = <T extends { pieceIds: string[] }>(row: T) => ({ ...row, pieceIds: row.pieceIds.filter((p) => p !== id), ...touch() });
-    await db.pieces.put({ ...piece, archived: true, gone: { how, on: now, got: how === 'sold' ? got : undefined, looks: outfits.map((o) => o.id) }, ...touch() });
+    await db.pieces.put({ ...piece, away: undefined, archived: true, gone: { how, on: now, got: how === 'sold' ? got : undefined, looks: outfits.map((o) => o.id) }, ...touch() });
     await db.outfits.bulkPut(outfits.map(without));
     await db.entries.bulkPut(plans.map(without).filter((e) => e.pieceIds.length));
     await db.entries.bulkDelete(plans.filter((e) => e.pieceIds.length < 2).map((e) => e.id));
@@ -86,6 +94,32 @@ export const bringBack = (id: string) =>
     await db.pieces.put({ ...rest, archived: false, ...touch() });
     await db.outfits.where('id').anyOf(gone?.looks ?? []).and((o) => !o.pieceIds.includes(id)).modify((o) => { Object.assign(o, { pieceIds: [...o.pieceIds, id] }, touch()); });
   });
+
+/** Notes that a piece is lent out, in repair or stored, or with nothing given, that it's back. Returns a way to undo it. */
+export const setAway = (id: string, away?: Away): Promise<() => Promise<unknown>> =>
+  db.transaction('rw', db.pieces, async () => {
+    const piece = await db.pieces.get(id);
+    if (!piece) throw new Error('This piece no longer exists.');
+    await db.pieces.put({ ...piece, away, ...touch() });
+    return () => db.pieces.update(id, { away: piece.away, ...touch() });
+  });
+
+/** Adds something to the wishlist. It is a piece like any other, only not in the wardrobe yet. */
+export const addWish = (input: PieceInput, link?: string, photos: NewPhoto[] = []) => addPiece({ ...input, archived: true, wish: { on: today(), link } }, photos);
+
+/** Moves a wish into the wardrobe, as new from today. Returns a way to undo it. */
+export const buyWish = (id: string): Promise<() => Promise<unknown>> =>
+  db.transaction('rw', db.pieces, async () => {
+    const piece = await db.pieces.get(id);
+    if (!piece?.wish) throw new Error('This is no longer on your wishlist.');
+    const { wish, ...rest } = piece;
+    await db.pieces.put({ ...rest, archived: false, status: 'clean', boughtOn: today(), createdAt: Date.now(), ...touch() });
+    return () => db.pieces.put({ ...piece, ...touch() });
+  });
+
+/** Decides against a wish, or puts it back on the list. */
+export const passWish = (id: string, passed: boolean) =>
+  db.pieces.where('id').equals(id).modify((p) => { if (p.wish) Object.assign(p, { wish: { ...p.wish, passed: passed ? today() : undefined } }, touch()); });
 
 export const setCare = (ids: string[], status: Care) =>
   db.pieces.where('id').anyOf(ids).modify({ status, ...touch() });

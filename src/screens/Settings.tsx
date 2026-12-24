@@ -13,7 +13,8 @@ import { dayMonthYear, plural } from '../lib/format';
 import { apk } from '../lib/front';
 import { toDay } from '../data/days';
 import { useAccount, wipeEverything } from '../lib/account';
-import { applyTheme } from '../lib/native';
+import { applyTheme, native } from '../lib/native';
+import { reminderAt, setReminder } from '../lib/reminder';
 import { useData, useWide } from '../lib/store';
 
 const currencies: [string, string][] = [['USD', 'US dollar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'Pound sterling (£)'], ['INR', 'Indian rupee (₹)'], ['AED', 'UAE dirham'], ['AUD', 'Australian dollar'], ['CAD', 'Canadian dollar'], ['CHF', 'Swiss franc'], ['CNY', 'Chinese yuan (¥)'], ['DKK', 'Danish krone'], ['JPY', 'Japanese yen (¥)'], ['KRW', 'South Korean won (₩)'], ['NOK', 'Norwegian krone'], ['NZD', 'New Zealand dollar'], ['PLN', 'Polish złoty'], ['SEK', 'Swedish krona'], ['SGD', 'Singapore dollar'], ['ZAR', 'South African rand'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso']];
@@ -64,6 +65,7 @@ export default function Settings() {
         </div>
         <div className="scol">
           <AccountCard />
+          {native && <Reminder />}
           <section className="scard">
             <div className="scard-head"><h3>Appearance</h3></div>
             <div className="themes" role="radiogroup" aria-label="Appearance">{themes.map(([k, label, look]) => (
@@ -85,6 +87,21 @@ export default function Settings() {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** The Android app only: a website can't remind anyone while it's closed. */
+function Reminder() {
+  const d = useData();
+  const { attempt, toast } = useDialogs();
+  const [time, setTime] = useState(reminderAt);
+  const set = (t?: string) => attempt(async () => { await setReminder(d, t); setTime(t); toast(t ? `You’ll hear from us around ${t}.` : 'The reminder is off.'); });
+  return (
+    <section className="scard">
+      <div className="scard-head"><h3>Daily reminder</h3><Toggle on={!!time} onChange={(v) => void set(v ? '20:00' : undefined)} label="Daily reminder" /></div>
+      <p className="data-desc">{time ? 'What you’ve planned and whether it’s ready, or a nudge to plan something. Before noon it’s about today, after that about tomorrow.' : 'A short note each day about what you’ve planned, and whether it’s clean.'}</p>
+      {time && <Field label="Around" type="time" value={time} hint="Android may bring it a few minutes late." onChange={(e) => { if (e.target.value) void set(e.target.value); }} />}
+    </section>
   );
 }
 

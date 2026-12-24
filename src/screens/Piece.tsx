@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { bringBack, deletePiece, setCare, updatePiece } from '../data/actions';
 import { daysBetween, today } from '../data/days';
 import { costPerWear } from '../data/stats';
 import { DayDialog, useWear } from '../components/dialogs';
 import { useDialogs } from '../components/dialog';
-import { goneWord, LetGoDialog } from '../components/extras';
+import { AwayDialog, goneWord, LetGoDialog } from '../components/extras';
 import { Rise, Rising } from '../components/motion';
 import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, Metric, Money, OutfitRow, Pic, Tags, useBack } from '../components/ui';
-import { agoText, careLabel, dayMonth, dayMonthYear, money, nearDay, plural } from '../lib/format';
+import { agoText, awayText, dayMonth, dayMonthYear, money, nearDay, plural, stateOf } from '../lib/format';
 import { lookPieces, useData, useWide } from '../lib/store';
 
 export default function PieceScreen() {
@@ -19,10 +19,12 @@ export default function PieceScreen() {
   const go = useNavigate();
   const back = useBack('/wardrobe');
   const { open, confirm, attempt, toast } = useDialogs();
-  const { wear, wash } = useWear();
+  const { wear, wash, back: home } = useWear();
   const [shot, setShot] = useState(0);
   const p = d.piece.get(id);
   if (!p) return <Page slug="item" title="Piece" back={{ to: '/wardrobe', label: 'Wardrobe' }}><Empty icon="shirt" title="This piece isn’t here" action={<Button to="/wardrobe">Open wardrobe</Button>}>It may have been deleted.</Empty></Page>;
+
+  if (p.wish) return <Navigate to={`/wishlist/${id}`} replace />;
 
   const cur = d.settings.currency;
   const w = d.wears.get(id);
@@ -39,15 +41,16 @@ export default function PieceScreen() {
   const gone = p.archived ? p.gone : undefined;
   const returns = () => void attempt(async () => { await bringBack(id); toast(`${p.name} is back in your wardrobe.`); });
   const wearIt = () => void wear({ pieceIds: [id] }, p.name);
+  const state = stateOf(p), late = p.away?.back && p.away.back < today();
   const careText = p.status === 'clean' ? 'Clean and ready to wear' : p.status === 'press' ? 'Needs pressing' : 'Waiting for a wash';
   const heart = <IconButton icon="heart" filled={p.favourite} label={p.favourite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void fav()} />;
 
   return (
     <Page slug="item" title={p.name} back={{ to: '/wardrobe', label: 'Wardrobe' }} actions={!gone && <IconButton icon="edit" tone="ghost" label="Edit" to={`/wardrobe/${id}/edit`} />}
-      foot={gone ? <Button size="lg" onClick={returns}>Bring it back</Button> : <><Button size="lg" tone="outline" onClick={() => void go(`/outfits/new?pieces=${id}`)}>Style it</Button><Button size="lg" onClick={wearIt}>Wear today</Button></>}>
+      foot={gone ? <Button size="lg" onClick={returns}>Bring it back</Button> : <><Button size="lg" tone="outline" onClick={() => void go(`/outfits/new?pieces=${id}`)}>Style it</Button>{p.away ? <Button size="lg" onClick={() => void home(p)}>It’s back</Button> : <Button size="lg" onClick={wearIt}>Wear today</Button>}</>}>
       <div className="detail">
         <div className="media">
-          <div className="heroimg" style={{ viewTransitionName: 'hero' }}><Pic piece={p} photoId={p.photoIds[shot]} alt={p.name} /><div className="img-top">{gone ? <Badge tone="paper">{goneWord[gone.how]}</Badge> : <><Badge tone={p.status === 'clean' ? 'clean' : p.status} dot>{careLabel[p.status]}</Badge>{heart}</>}</div></div>
+          <div className="heroimg" style={{ viewTransitionName: 'hero' }}><Pic piece={p} photoId={p.photoIds[shot]} alt={p.name} /><div className="img-top">{gone ? <Badge tone="paper">{goneWord[gone.how]}</Badge> : <><Badge tone={p.away ? 'paper' : p.status} dot={!p.away}>{state.label}</Badge>{heart}</>}</div></div>
           {p.photoIds.length > 1 && <div className="thumbs">{p.photoIds.map((ph, i) => <button key={ph} type="button" className={`thumb${i === shot ? ' on' : ''}`} aria-label={`Photo ${i + 1}`} aria-pressed={i === shot} onClick={() => setShot(i)}><Pic piece={p} photoId={ph} /></button>)}</div>}
         </div>
         <div className="info">
@@ -57,7 +60,7 @@ export default function PieceScreen() {
           <div className="metrics">
             <Metric value={w?.count ?? 0} label="Times worn" /><Metric value={<Money value={cost} currency={cur} />} label="Cost per wear" /><Metric value={w?.last ? dayMonth(w.last) : '—'} label={w?.last && wide && daysBetween(w.last, today()) < 31 ? `Last worn · ${agoText(w.last)}` : 'Last worn'} />{wide && <Metric value={looks.length} label={looks.length === 1 ? 'Look' : 'Looks'} />}
           </div>
-          {gone ? <div className="care" data-status="gone"><span className="care-ic"><Icon name="give" /></span><div className="care-body"><strong>{goneWord[gone.how]} on {dayMonthYear(gone.on)}{gone.got ? ` for ${money(gone.got, cur)}` : ''}</strong><span>It’s out of your wardrobe. Its history stays here.</span></div><button type="button" className="care-link" onClick={returns}>Bring it back <Icon name="undo" /></button></div> : <div className="care" data-status={p.status}><span className="care-ic"><Icon name={p.status === 'press' ? 'iron' : 'wash'} /></span><div className="care-body"><strong>{careText}</strong>{p.careNotes && <span>{p.careNotes}</span>}</div>
+          {gone ? <div className="care" data-status="gone"><span className="care-ic"><Icon name="give" /></span><div className="care-body"><strong>{goneWord[gone.how]} on {dayMonthYear(gone.on)}{gone.got ? ` for ${money(gone.got, cur)}` : ''}</strong><span>It’s out of your wardrobe. Its history stays here.</span></div><button type="button" className="care-link" onClick={returns}>Bring it back <Icon name="undo" /></button></div> : p.away ? <div className="care" data-status="away"><span className="care-ic"><Icon name="luggage" /></span><div className="care-body"><strong>{awayText(p.away)}</strong><span>{p.away.back ? `${late ? 'Was due' : 'Due'} back ${nearDay(p.away.back).replace(/^To|^Ye/, (x) => x.toLowerCase())}.` : 'Left out of suggestions until it’s back.'} <button type="button" className="inlink" onClick={() => open(<AwayDialog piece={p} />)}>Change</button></span></div><button type="button" className="care-link" onClick={() => void home(p)}>It’s back <Icon name="check" /></button></div> : <div className="care" data-status={p.status}><span className="care-ic"><Icon name={p.status === 'press' ? 'iron' : 'wash'} /></span><div className="care-body"><strong>{careText}</strong>{p.careNotes && <span>{p.careNotes}</span>}</div>
             {p.status === 'clean' ? <button type="button" className="care-link" onClick={() => void wash([id])}>Send to laundry <Icon name="arrow" /></button> : <button type="button" className="care-link" onClick={() => void attempt(async () => { const was = p.status; await setCare([id], 'clean'); toast(`${p.name} is clean.`, () => setCare([id], was)); })}>Mark clean <Icon name="check" /></button>}
           </div>}
           {wide && !gone && <div className="actions"><Button onClick={wearIt}>Wear today</Button><Button tone="outline" to={`/wardrobe/${id}/edit`}>Edit piece</Button><IconButton icon="plus" tone="ink" label="Start a look with this" to={`/outfits/new?pieces=${id}`} /><IconButton icon="calendar" label="Plan for a day" onClick={() => open(<DayDialog look={{ pieceIds: [id] }} name={p.name} />)} /></div>}
@@ -72,7 +75,7 @@ export default function PieceScreen() {
           </div>
           {worn.length > 0 && <details className="log"><summary>Every wear ({worn.length})</summary><ul>{worn.toReversed().map((e) => <li key={e.id}><Link to={`/calendar?day=${e.day}`}>{dayMonthYear(e.day)}<span>{daysBetween(e.day, today()) < 31 ? agoText(e.day) : ''}</span></Link></li>)}</ul></details>}
           {!wide && !gone && <Button tone="outline" onClick={() => open(<DayDialog look={{ pieceIds: [id] }} name={p.name} />)}>Plan for a day</Button>}
-          <div className="endlinks">{!gone && <button type="button" className="more" onClick={() => open(<LetGoDialog piece={p} />)}><Icon name="give" />Let it go</button>}<button type="button" className="danger-link" onClick={() => void remove()}>{gone ? 'Delete for good' : 'Delete this piece'}</button></div>
+          <div className="endlinks">{!gone && !p.away && <button type="button" className="more" onClick={() => open(<AwayDialog piece={p} />)}><Icon name="luggage" />Lent, in repair or stored</button>}{!gone && <button type="button" className="more" onClick={() => open(<LetGoDialog piece={p} />)}><Icon name="give" />Let it go</button>}<button type="button" className="danger-link" onClick={() => void remove()}>{gone ? 'Delete for good' : 'Delete this piece'}</button></div>
         </div>
       </div>
     </Page>

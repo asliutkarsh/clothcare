@@ -39,8 +39,11 @@ const isRow = (r: unknown): r is Record<string, unknown> =>
 const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isIds = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
+const isWish = (v: unknown) => v === undefined || (typeof v === 'object' && v !== null && isDay((v as Record<string, unknown>).on));
+const isAway = (v: unknown) => v === undefined || (typeof v === 'object' && v !== null && isDay((v as Record<string, unknown>).since) && ['lent', 'repair', 'stored'].includes((v as Record<string, unknown>).how as string));
+
 const checks: Record<(typeof tables)[number] | 'photos', (r: Record<string, unknown>) => boolean> = {
-  pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags) && isIds(r.photoIds),
+  pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags) && isIds(r.photoIds) && isWish(r.wish) && isAway(r.away),
   outfits: (r) => typeof r.name === 'string' && isIds(r.pieceIds) && isIds(r.tags),
   entries: (r) => isDay(r.day) && ['planned', 'worn'].includes(r.kind as string) && isIds(r.pieceIds),
   loads: (r) => isIds(r.pieceIds) && typeof r.finishedAt === 'number',

@@ -18,7 +18,7 @@ export default function Laundry() {
   const { attempt, toast } = useDialogs();
   const [q, setQ] = useSearchParams();
   const [off, setOff] = useState<string[]>([]);
-  const lane = (s: Piece['status']) => d.pieces.filter((p) => p.status === s).sort((a, b) => (d.wears.get(b.id)?.last ?? '').localeCompare(d.wears.get(a.id)?.last ?? ''));
+  const lane = (s: Piece['status']) => d.home.filter((p) => p.status === s).sort((a, b) => (d.wears.get(b.id)?.last ?? '').localeCompare(d.wears.get(a.id)?.last ?? ''));
   const dirty = lane('dirty'), press = lane('press'), clean = lane('clean');
   const chosen = dirty.filter((p) => !off.includes(p.id));
   const load = d.loads.find((l) => l.id === q.get('done'));
@@ -45,7 +45,7 @@ export default function Laundry() {
         {laneBox('press', 'iron', 'Needs pressing', press.length, press.length ? 'Clean but creased. Tap a piece when it’s done.' : 'Nothing to iron.',
           <div className="lane-list"><Rows>{press.map((p) => <Row key={p.id}><LaundryRow piece={p} onToggle={() => void pressed([p])} /></Row>)}</Rows></div>,
           press.length > 1 && <><span className="mono">{plural(press.length, 'piece')}</span><Button arrow size={wide ? 'sm' : 'md'} tone="outline" onClick={() => void pressed(press)}>Pressed all {press.length}</Button></>)}
-        {wide && laneBox('clean', 'shirt', 'Clean and ready', clean.length, 'Ready for the week ahead.', <div className="lane-list"><Rows>{top.map((p) => <Row key={p.id}><LaundryRow piece={p} /></Row>)}</Rows>{clean.length > top.length && <div className="lane-more"><Icon name="checks" />{clean.length - top.length} more in the wardrobe</div>}</div>, <><span className="mono">{clean.length} of {d.pieces.length}</span><MoreLink to="/wardrobe?care=clean">Open wardrobe</MoreLink></>)}
+        {wide && laneBox('clean', 'shirt', 'Clean and ready', clean.length, 'Ready for the week ahead.', <div className="lane-list"><Rows>{top.map((p) => <Row key={p.id}><LaundryRow piece={p} /></Row>)}</Rows>{clean.length > top.length && <div className="lane-more"><Icon name="checks" />{clean.length - top.length} more in the wardrobe</div>}</div>, <><span className="mono">{clean.length} of {d.home.length}</span><MoreLink to="/wardrobe?care=clean">Open wardrobe</MoreLink></>)}
       </div>
     </Page>
   );
@@ -56,13 +56,13 @@ function Washed({ ids, litres }: { ids: string[]; litres: number }) {
   const { open, attempt, toast } = useDialogs();
   const pieces = lookPieces(ids, d);
   const press = pieces.filter((p) => p.status === 'press'), fresh = pieces.filter((p) => p.status !== 'press');
-  const waiting = d.pieces.filter((p) => p.status !== 'clean').length, ready = d.pieces.length - waiting;
+  const waiting = d.home.filter((p) => p.status !== 'clean').length, ready = d.home.length - waiting;
   const year = d.loads.filter((l) => l.finishedAt > Date.now() - 365 * 86_400_000);
   const pressed = () => attempt(async () => { await setCare(press.map((p) => p.id), 'clean'); toast('Pressed and ready.'); });
   return (
     <Page slug="washed" title="Laundry done" back={{ to: '/laundry', label: 'Laundry' }} foot={<><Button size="lg" tone="outline" to="/laundry">Laundry</Button><Button size="lg" to="/">Back to today</Button></>}>
       <Head kicker="Laundry room · Done" title="Laundry day," accent="handled." />
-      <section className="hero"><div className="hero-copy"><span className="kicker">{waiting ? `${waiting} still waiting` : 'All caught up'}</span><h2>Fresh, folded, <em>back in rotation.</em></h2><p>{plural(pieces.length, 'piece')} washed. {press.length ? `${plural(press.length, 'piece')} ${press.length === 1 ? 'needs' : 'need'} pressing before ${press.length === 1 ? 'it’s' : 'they’re'} ready.` : 'Everything in this load is ready to wear.'}</p><div className="hero-actions"><Button onClick={() => open(<LookDialog mode="plan" day={addDays(today(), 1)} />)}>Plan tomorrow’s look</Button><Link className="hero-link" to="/wardrobe?care=clean">See what’s clean <Icon name="arrow" /></Link></div></div><div className="hero-media strip"><LookPic pieces={pieces} /><Bubbles /><span className="hero-stat"><i />{ready} of {d.pieces.length} ready to wear</span></div></section>
+      <section className="hero"><div className="hero-copy"><span className="kicker">{waiting ? `${waiting} still waiting` : 'All caught up'}</span><h2>Fresh, folded, <em>back in rotation.</em></h2><p>{plural(pieces.length, 'piece')} washed. {press.length ? `${plural(press.length, 'piece')} ${press.length === 1 ? 'needs' : 'need'} pressing before ${press.length === 1 ? 'it’s' : 'they’re'} ready.` : 'Everything in this load is ready to wear.'}</p><div className="hero-actions"><Button onClick={() => open(<LookDialog mode="plan" day={addDays(today(), 1)} />)}>Plan tomorrow’s look</Button><Link className="hero-link" to="/wardrobe?care=clean">See what’s clean <Icon name="arrow" /></Link></div></div><div className="hero-media strip"><LookPic pieces={pieces} /><Bubbles /><span className="hero-stat"><i />{ready} of {d.home.length} ready to wear</span></div></section>
       <div className="done-grid">
         {fresh.length > 0 && <section className="dcard"><div className="sec-head"><h2 className="sec-title">Washed and fresh<small>{plural(fresh.length, 'piece')}</small></h2><Badge tone="clean" dot>Clean</Badge></div><div className="dlist">{fresh.map((p) => <LaundryRow key={p.id} piece={p} />)}</div></section>}
         {press.length > 0 && <section className="dcard"><div className="sec-head"><h2 className="sec-title">To press<small>{plural(press.length, 'piece')}</small></h2><Badge tone="press" dot>Press</Badge></div><div className="dlist">{press.map((p) => <LaundryRow key={p.id} piece={p} />)}</div><div className="dfoot"><span className="mono">Best done in one go</span><Button size="sm" tone="outline" onClick={() => void pressed()}>Pressed them</Button></div></section>}

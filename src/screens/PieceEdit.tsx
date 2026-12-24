@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { addPiece, MAX_PHOTOS, updatePiece, type NewPhoto, type PieceInput } from '../data/actions';
 import { today } from '../data/days';
 import { db } from '../data/db';
-import { useDialogs } from '../components/dialog';
+import { useDialogs, useGuard } from '../components/dialog';
 import { CleanDialog } from '../components/extras';
 import { Page } from '../components/shell';
 import { Badge, Button, Field, Head, Icon, Pic, Select, Toggle, useBack } from '../components/ui';
 import { cleanTag, plural, readPrice } from '../lib/format';
-import { colours, readPhoto } from '../lib/photos';
+import { colours, pictures, readPhoto, toShot, type Shot as New } from '../lib/photos';
+import { readColour } from '../lib/tone';
 import { useAccount } from '../lib/account';
 import { useData, useWide } from '../lib/store';
 
-type Shot = string | (NewPhoto & { url: string });
+type Shot = string | New;
 const sizes = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'One size'];
 
 export default function PieceEdit() {
@@ -27,7 +28,7 @@ function Form({ id }: { id?: string }) {
   const go = useNavigate();
   const [q] = useSearchParams();
   const account = useAccount();
-  const { attempt, toast, confirm, open } = useDialogs();
+  const { attempt, toast, open } = useDialogs();
   const old = id ? d.piece.get(id) : undefined;
   const back = useBack(id ? `/wardrobe/${id}` : '/wardrobe');
   const [f, setF] = useState(() => ({
@@ -39,19 +40,15 @@ function Form({ id }: { id?: string }) {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const saved = useRef(false);
+  const [guessed, setGuessed] = useState(false);
   const camera = useRef<HTMLInputElement>(null), gallery = useRef<HTMLInputElement>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => { setDirty(true); setF((o) => ({ ...o, [k]: v })); };
 
-  const blocker = useBlocker(() => dirty && !saved.current);
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return;
-    void confirm({ title: 'Leave without saving?', body: 'What you’ve added here will be lost.', action: 'Leave', danger: true }).then((ok) => (ok ? blocker.proceed() : blocker.reset()));
-  }, [blocker.state]);
+  const leaving = useGuard(dirty);
 
   const add = (files: Iterable<File>) => attempt(async () => {
     const room = MAX_PHOTOS - shots.length;
-    const list = [...files].filter((x) => x.type.startsWith('image/') || /\.(heic|heif)$/i.test(x.name));
+    const list = pictures(files);
     if (!list.length) return;
     if (room <= 0) throw new Error(`A piece can have up to ${MAX_PHOTOS} photos.`);
     setBusy(true);
@@ -59,7 +56,8 @@ function Form({ id }: { id?: string }) {
       for (const file of list.slice(0, room)) {
         const p = await readPhoto(file);
         setDirty(true);
-        setShots((s) => [...s, { ...p, url: URL.createObjectURL(new Blob([p.data], { type: p.type })) }]);
+        setShots((s) => [...s, toShot(p)]);
+        if (!shots.length && file === list[0]) void readColour(p).then((colour) => { if (colour) setF((o) => { if (o.colour) return o; setGuessed(true); return { ...o, colour }; }); });
       }
       if (list.length > room) toast(`Added ${plural(room, 'photo')}. A piece can have up to ${MAX_PHOTOS}.`);
     } finally { setBusy(false); }
@@ -73,7 +71,7 @@ function Form({ id }: { id?: string }) {
   const clean = (s: Shot) => attempt(async () => {
     const row = typeof s === 'string' ? await db.photos.get(s) : s;
     if (!row) throw new Error('This photo isn’t on this device.');
-    open(<CleanDialog photo={new Blob([row.data], { type: row.type })} onDone={(p) => { setDirty(true); setShots((v) => v.map((x) => (x === s ? { ...p, url: URL.createObjectURL(new Blob([p.data], { type: p.type })) } : x))); }} />);
+    open(<CleanDialog photo={new Blob([row.data], { type: row.type })} onDone={(p) => { setDirty(true); setShots((v) => v.map((x) => (x === s ? toShot(p) : x))); }} />);
   });
 
   const price = readPrice(f.price);
@@ -97,7 +95,7 @@ function Form({ id }: { id?: string }) {
       const photos = shots.map((s) => (typeof s === 'string' ? s : { type: s.type, data: s.data }));
       const pid = id ?? (await addPiece(input, photos as NewPhoto[]));
       if (id) await updatePiece(id, input, photos);
-      saved.current = true;
+      leaving();
       // Asks the browser not to clear this wardrobe when space runs low.
       void navigator.storage?.persist?.();
       toast(`${f.name.trim()} saved.`);
@@ -128,6 +126,7 @@ function Form({ id }: { id?: string }) {
             <div className="dz-btn">{!wide && <Button size={shots.length ? 'md' : 'lg'} disabled={busy} onClick={() => camera.current?.click()}>Take photo</Button>}<Button size={wide || shots.length ? 'md' : 'lg'} tone={wide ? 'solid' : 'outline'} disabled={busy} onClick={() => gallery.current?.click()}>{wide ? 'Choose photos' : 'Gallery'}</Button></div>
             {wide && !shots.length && <small>or drag, drop and paste</small>}
           </div>}
+          {!id && !shots.length && <Link className="more manylink" to="/wardrobe/new/many" replace>Got a pile? Add many at once <Icon name="arrow" /></Link>}
           <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const x = [...(e.target.files ?? [])]; e.target.value = ''; void add(x); }} />
           <input ref={gallery} type="file" accept="image/*" multiple hidden onChange={(e) => { const x = [...(e.target.files ?? [])]; e.target.value = ''; void add(x); }} />
         </aside>
@@ -139,7 +138,7 @@ function Form({ id }: { id?: string }) {
           </div>
           <div className="form-sec">Details <small>Optional</small></div>
           <div className="fgrid pairs">
-            <Select label="Colour" value={f.colour} onChange={(v) => set('colour', v)} placeholder="Choose" options={[...new Set([...Object.keys(colours), ...(f.colour ? [f.colour] : [])])]} />
+            <Select label="Colour" value={f.colour} onChange={(v) => { setGuessed(false); set('colour', v); }} hint={guessed ? 'Read from the photo.' : undefined} placeholder="Choose" options={[...new Set([...Object.keys(colours), ...(f.colour ? [f.colour] : [])])]} />
             <Field label="Size" value={f.size} maxLength={20} list="sizes" placeholder="M, 28, EU 39" onChange={(e) => set('size', e.target.value)} />
             <Field label={`Price paid (${d.settings.currency})`} value={f.price} inputMode="decimal" placeholder="0.00" error={tried ? errors.price : ''} onChange={(e) => set('price', e.target.value)} />
             <Field label="Bought on" type="date" max={today()} value={f.boughtOn} onChange={(e) => set('boughtOn', e.target.value)} />

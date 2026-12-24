@@ -6,7 +6,7 @@ import { ShareDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
 import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, LookPieceRow, Metric, Money, MoreLink, outfitBadge, Tags, useBack } from '../components/ui';
-import { dayMonth, dayMonthYear, money, plural } from '../lib/format';
+import { awayText, dayMonth, dayMonthYear, money, plural } from '../lib/format';
 import { lookPoster } from '../lib/poster';
 import { lookPieces, nextPlan, useData, useWide } from '../lib/store';
 
@@ -16,7 +16,7 @@ export default function Look() {
   const wide = useWide();
   const back = useBack('/outfits');
   const { open, attempt, confirm, toast } = useDialogs();
-  const { wear } = useWear();
+  const { wear, back: home } = useWear();
   const o = d.outfit.get(id);
   if (!o) return <Page slug="look" title="Outfit" back={{ to: '/outfits', label: 'Outfits' }}><Empty icon="sparkles" title="This look isn’t here" action={<Button to="/outfits">Open outfits</Button>}>It may have been deleted.</Empty></Page>;
   const cur = d.settings.currency;
@@ -27,7 +27,7 @@ export default function Look() {
   const total = priced.reduce((a, p) => a + p.price!, 0);
   const badge = outfitBadge(o, d);
   const plan = nextPlan(id, d);
-  const waiting = pieces.filter((p) => p.status !== 'clean');
+  const waiting = pieces.filter((p) => !p.away && p.status !== 'clean'), absent = pieces.filter((p) => p.away);
   const worn = d.entries.filter((e) => e.kind === 'worn' && e.outfitId === id).toReversed();
   const wearIt = () => void wear({ outfitId: id }, o.name);
   const planIt = () => open(<DayDialog look={{ outfitId: id }} name={o.name} />);
@@ -45,6 +45,7 @@ export default function Look() {
           <h1>{o.name}.</h1>
           {!wide && o.occasion && <p className="tagline">{o.occasion}</p>}
           <div className="metrics"><Metric value={w?.count ?? 0} label="Times worn" /><Metric value={<Money value={cost} currency={cur} />} label="Cost per wear" />{wide && <Metric value={pieces.length} label="Pieces" />}<Metric value={w?.last ? dayMonth(w.last) : '—'} label="Last worn" /></div>
+          {absent.map((p) => <div key={p.id} className="care" data-status="away"><span className="care-ic"><Icon name="luggage" /></span><div className="care-body"><strong>{p.name} isn’t here</strong><span>{awayText(p.away!)}</span></div><button type="button" className="care-link" onClick={() => void home(p)}>It’s back <Icon name="check" /></button></div>)}
           {waiting.length > 0 && <div className="care" data-status={waiting[0].status}><span className="care-ic"><Icon name={waiting[0].status === 'press' ? 'iron' : 'wash'} /></span><div className="care-body"><strong>{waiting.length > 1 ? `${plural(waiting.length, 'piece')} not ready yet` : `${waiting[0].name} ${waiting[0].status === 'press' ? 'needs pressing' : 'needs a wash'}`}</strong><span>{waiting.length > 1 ? waiting.map((p) => p.name).join(', ') : 'Sort it before you head out.'}</span></div><button type="button" className="care-link" onClick={() => void attempt(async () => { await setCare(waiting.map((p) => p.id), 'clean'); toast('Marked clean.', () => Promise.all(waiting.map((p) => setCare([p.id], p.status)))); })}>Mark clean <Icon name="check" /></button></div>}
           <Tags tags={o.tags} />
           <div className="pieces-head"><h2 className="pieces-title">The pieces<small>{plural(pieces.length, 'item')}{total > 0 && ` · ${money(total, cur)}${priced.length < pieces.length ? ' so far' : ' total'}`}</small></h2>{wide && <MoreLink to="/wardrobe">Open wardrobe</MoreLink>}</div>

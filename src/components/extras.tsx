@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useNavigate } from 'react-router';
-import { letGo, planLook, removeEntry, type NewPhoto } from '../data/actions';
+import { letGo, planLook, removeEntry, setAway, type NewPhoto } from '../data/actions';
 import { addDays, fromDay, today } from '../data/days';
-import type { Day, Gone, Piece } from '../data/types';
+import type { Away, Day, Gone, Piece } from '../data/types';
 import { cleanBackground } from '../lib/cutout';
 import { agoText, lookName, money, plural, readPrice, weekday } from '../lib/format';
 import { canSharePictures, download, native, sharePicture } from '../lib/native';
@@ -102,6 +102,30 @@ export function LetGoDialog({ piece, onDone }: { piece: Piece; onDone?: () => vo
       <div className="gonehead"><Pic piece={piece} /><span><strong>{piece.name}</strong><small>{[piece.category, piece.price !== undefined && `Bought for ${money(piece.price, d.settings.currency)}`].filter(Boolean).join(' · ')}</small></span></div>
       <div className="opts" role="radiogroup" aria-label="Where it goes">{ways.map(([k, icon, text]) => <button key={k} type="button" role="radio" aria-checked={how === k} className={`opt way${how === k ? ' on' : ''}`} onClick={() => setHow(k)}><span className="act-ic"><Icon name={icon} /></span><span className="opt-txt"><strong className="opt-title">{goneWord[k]}</strong><span>{text}</span></span><span className="radio"><Icon name="check" /></span></button>)}</div>
       <AnimatePresence initial={false}>{how === 'sold' && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease }} style={{ overflow: 'hidden' }}><Field label={`What it sold for (${d.settings.currency})`} value={got} inputMode="decimal" placeholder="Optional" error={wrong ? 'Use a number, like 45 or 45.50.' : ''} onChange={(e) => setGot(e.target.value)} /></motion.div>}</AnimatePresence>
+    </Modal>
+  );
+}
+
+const places: [Away['how'], IconName, string, string, string][] = [['lent', 'user', 'Lent out', 'Someone else is wearing it', 'Who has it?'], ['repair', 'scissors', 'In repair', 'At the tailor or the cobbler', 'Where is it?'], ['stored', 'archive', 'Stored', 'Out of season, or in a box', 'Where is it?']];
+
+/** Takes a piece out of suggestions and the laundry for a while, without it leaving the wardrobe. */
+export function AwayDialog({ piece }: { piece: Piece }) {
+  const { attempt, close, toast } = useDialogs();
+  const [f, setF] = useState<Away>(() => piece.away ?? { how: 'lent', since: today() });
+  const now = places.find(([k]) => k === f.how)!;
+  const save = () => attempt(async () => {
+    const undo = await setAway(piece.id, { ...f, where: f.where?.trim() || undefined, back: f.back || undefined });
+    close();
+    toast(`${piece.name} is marked as ${now[2].toLowerCase()}.`, undo);
+  });
+  return (
+    <Modal kicker="Away for now" title="Not here" accent="to wear." sub="It stays in your wardrobe, but suggestions and the laundry leave it out until it’s back."
+      foot={<><span /><Button onClick={() => void save()}>Save</Button></>}>
+      <div className="opts" role="radiogroup" aria-label="Where it is">{places.map(([k, icon, title, text]) => <button key={k} type="button" role="radio" aria-checked={f.how === k} className={`opt way${f.how === k ? ' on' : ''}`} onClick={() => setF({ ...f, how: k })}><span className="act-ic"><Icon name={icon} /></span><span className="opt-txt"><strong className="opt-title">{title}</strong><span>{text}</span></span><span className="radio"><Icon name="check" /></span></button>)}</div>
+      <div className="fgrid pairs">
+        <Field label={now[4]} value={f.where ?? ''} maxLength={40} placeholder="Optional" onChange={(e) => setF({ ...f, where: e.target.value })} />
+        <Field label="Due back" type="date" min={today()} value={f.back ?? ''} onChange={(e) => setF({ ...f, back: e.target.value })} />
+      </div>
     </Modal>
   );
 }

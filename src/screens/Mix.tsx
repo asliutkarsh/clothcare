@@ -24,7 +24,7 @@ export default function Mix() {
   const weather = useWeather(d.settings.place);
   const use = d.settings.weatherEdits;
   const sky: Sky = use && weather ? { temp: weather.temp, rain: (weather.days[today()]?.rain ?? 0) >= 50 } : {};
-  const pieces = (ids: string[]) => ids.map((id) => d.piece.get(id)).filter((p) => p && !p.archived) as Piece[];
+  const pieces = (ids: string[]) => ids.map((id) => d.piece.get(id)).filter((p) => p && !p.archived && !p.away) as Piece[];
   const deal = (t?: Turn): Turn => ({ locked: [], want: [], skip: [], ...t, ids: mix(d, { ...sky, keep: t && pieces(t.locked), want: t?.want, skip: t?.skip, seen: seen() }).map((p) => p.id) });
   const [{ turns, at }, setState] = useState(() => (last && pieces(last.turns[last.at].ids).length ? last : { turns: [deal()], at: 0 }));
   function seen() { return (last?.turns ?? []).map((t) => lookKey(pieces(t.ids))); }
@@ -52,7 +52,7 @@ export default function Mix() {
     show({ ...now, want: [...rest.want, slot], skip: rest.skip, ids: mix(d, { ...sky, keep: look, want: [slot], skip: others }).map((p) => p.id) });
   };
 
-  const count = (slot: Slot) => d.pieces.filter((p) => p.status !== 'dirty' && slotOf(p) === slot).length;
+  const count = (slot: Slot) => d.home.filter((p) => p.status !== 'dirty' && slotOf(p) === slot).length;
   const saved = d.outfits.find((o) => !o.draft && o.pieceIds.length === look.length && lookKey(pieces(o.pieceIds)) === lookKey(look));
   const what = saved ? { outfitId: saved.id } : { pieceIds: look.map((p) => p.id) };
   const name = saved?.name ?? 'Shuffled look';
@@ -120,7 +120,7 @@ function reasons(look: Piece[], d: Data, { temp, rain }: Sky, saved?: string): [
 }
 
 function Nothing({ d }: { d: Data }) {
-  const dirty = d.pieces.filter((p) => p.status === 'dirty').length;
+  const dirty = d.home.filter((p) => p.status === 'dirty').length;
   if (dirty) return <Empty icon="wash" title="Too much is in the wash" action={<Button arrow to="/laundry">Open laundry</Button>}>A look needs a clean top and bottoms, or a dress. {plural(dirty, 'piece')} {dirty === 1 ? 'is' : 'are'} waiting for a wash.</Empty>;
   return <Empty icon="shuffle" title="Not enough to shuffle yet" action={<Button arrow to="/wardrobe/new">Add a piece</Button>}>Add a top and bottoms, or a dress, and shuffle builds looks from them.</Empty>;
 }

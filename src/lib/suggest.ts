@@ -15,7 +15,7 @@ export function todayLook(d: Data, temp?: number): TodayLook | undefined {
   if (entry) return { kind: entry.kind, entry, outfit: d.outfit.get(entry.outfitId ?? ''), pieces: lookPieces(entry.pieceIds, d) };
   const score = (o: Outfit) => {
     const pieces = lookPieces(o.pieceIds, d);
-    if (o.draft || !pieces.length || pieces.some((p) => p.status === 'dirty' || p.archived)) return -1;
+    if (o.draft || !pieces.length || pieces.some((p) => p.status === 'dirty' || p.archived || p.away)) return -1;
     const last = d.looks.get(o.id)?.last;
     let s = Math.min(60, last ? daysBetween(last, today()) : 45) + (o.favourite ? 15 : 0) - pieces.filter((p) => p.status === 'press').length * 8;
     if (temp !== undefined && d.settings.weatherEdits) s += temp < 13 === warm(pieces) || (temp >= 13 && temp < 19) ? 40 : 0;
@@ -45,6 +45,7 @@ export function planWeek(d: Data, days: Day[], forecast?: Forecast, not: Record<
       const pieces = lookPieces(o.pieceIds, d), gap = daysBetween(today(), day);
       if (not[day]?.includes(o.id) || near(6).some((e) => e.outfitId === o.id)) return -1;
       if (gap < 2 && pieces.some((p) => p.status === 'dirty')) return -1;
+      if (pieces.some((p) => p.away && !(p.away.back && p.away.back <= day))) return -1;
       const last = d.looks.get(o.id)?.last;
       let s = 100 + Math.min(50, last ? daysBetween(last, day) : 35) + (o.favourite ? 10 : 0);
       s -= pieces.filter((p) => washedAfterWear(p.category) && near(2).some((e) => e.pieceIds.includes(p.id))).length * 30;

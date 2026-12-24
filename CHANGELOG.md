@@ -4,6 +4,20 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+### Added
+
+- **Add many at once.** Choose up to 60 photos and each becomes a piece. Sort them in a tap, clean every background together, and leave the names to the app if you like.
+- **Colours from photos.** The colour is filled in for you when the photo makes it clear, and you can always change it.
+- **Wishlist.** Put something here before you buy it to see what you own that's like it, what it goes with and what each wear would cost. What you decide against is added up as money not spent.
+- **Lent, in repair or stored.** Note who has a piece or where it is. Suggestions and the laundry leave it out until it's back, and you're told when it's due.
+- **Daily reminder** in the Android app: what's planned and whether it's clean. It's off until you switch it on in Settings.
+
+### Changed
+
+- Pieces that are away no longer count as unworn.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added
@@ -38,7 +52,8 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 - The first version, as a website and an Android app: wardrobe, outfits, calendar, laundry, trips with packing lists, insights with cost per wear, weather, and backups with an optional passphrase.
 
-[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/asliutkarsh/clothcare/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/asliutkarsh/clothcare/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/asliutkarsh/clothcare/compare/4f88df0...v0.2.0
 [0.1.0]: https://github.com/asliutkarsh/clothcare/tree/4f88df0

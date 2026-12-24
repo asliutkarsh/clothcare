@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useNavigationType, useViewTransitionState } from 'react-router';
 import { today } from '../data/days';
 import { health } from '../data/stats';
-import { inDays, initials, plural } from '../lib/format';
+import { awayText, inDays, initials, plural } from '../lib/format';
 import { useAccount } from '../lib/account';
 import { useData, useWide } from '../lib/store';
 import { syncText } from './account';
@@ -12,7 +12,7 @@ import { Button, Icon, useBack, type IconName } from './ui';
 
 const nav: { to: string; icon: IconName; label: string; count?: 'pieces' | 'waiting' }[] = [
   { to: '/', icon: 'home', label: 'Today' }, { to: '/wardrobe', icon: 'shirt', label: 'Wardrobe', count: 'pieces' }, { to: '/outfits', icon: 'sparkles', label: 'Outfits' }, { to: '/shuffle', icon: 'shuffle', label: 'Shuffle' },
-  { to: '/calendar', icon: 'calendar', label: 'Calendar' }, { to: '/laundry', icon: 'wash', label: 'Laundry', count: 'waiting' }, { to: '/insights', icon: 'chart', label: 'Insights' }, { to: '/trips', icon: 'plane', label: 'Trips' },
+  { to: '/calendar', icon: 'calendar', label: 'Calendar' }, { to: '/laundry', icon: 'wash', label: 'Laundry', count: 'waiting' }, { to: '/insights', icon: 'chart', label: 'Insights' }, { to: '/trips', icon: 'plane', label: 'Trips' }, { to: '/wishlist', icon: 'bag', label: 'Wishlist' },
 ];
 
 export const Brand = () => (
@@ -25,7 +25,7 @@ export const Avatar = ({ name }: { name: string }) => <span className="avatar" d
 
 function Sidebar() {
   const d = useData();
-  const counts = { pieces: d.pieces.length, waiting: d.pieces.filter((p) => p.status !== 'clean').length };
+  const counts = { pieces: d.pieces.length, waiting: d.home.filter((p) => p.status !== 'clean').length };
   const h = health(d.pieces, d.wears, today());
   const { name } = d.settings;
   const account = useAccount();
@@ -45,8 +45,8 @@ function Sidebar() {
 
 function useNotices() {
   const d = useData();
-  const dirty = d.pieces.filter((p) => p.status === 'dirty').length;
-  const press = d.pieces.filter((p) => p.status === 'press').length;
+  const dirty = d.home.filter((p) => p.status === 'dirty').length;
+  const press = d.home.filter((p) => p.status === 'press').length;
   const trip = d.trips.find((t) => t.end >= today());
   const left = trip?.packing.filter((p) => !p.packed).length ?? 0;
   const idle = d.settings.nudges ? health(d.pieces, d.wears, today()).unworn : [];
@@ -54,6 +54,7 @@ function useNotices() {
   if (dirty) out.push({ icon: 'wash', title: `${plural(dirty, 'piece')} to wash`, text: press ? `${press} more to press` : 'Open the laundry room', to: '/laundry' });
   else if (press) out.push({ icon: 'iron', title: `${plural(press, 'piece')} to press`, text: 'Open the laundry room', to: '/laundry' });
   if (trip) out.push({ icon: 'luggage', title: `${trip.name || trip.city}: ${inDays(trip.start).toLowerCase()}`, text: left ? `${plural(left, 'thing')} left to pack` : 'Open the trip', to: `/trips/${trip.id}` });
+  for (const p of d.pieces) if (p.away?.back && p.away.back <= today()) out.push({ icon: 'undo', title: `${p.name} is due back`, text: awayText(p.away), to: `/wardrobe/${p.id}` });
   if (idle.length && d.entries.length) out.push({ icon: 'shirt', title: `${plural(idle.length, 'piece')} not worn this past year`, text: 'Plan one, or let it go', to: '/let-go' });
   return out;
 }
@@ -95,7 +96,7 @@ function TopBar() {
 function TabBar() {
   const d = useData();
   const { pathname } = useLocation();
-  const waiting = d.pieces.filter((p) => p.status !== 'clean').length;
+  const waiting = d.home.filter((p) => p.status !== 'clean').length;
   const tabs: [string, IconName, string][] = [['/', 'home', 'Today'], ['/wardrobe', 'shirt', 'Wardrobe'], ['/calendar', 'calendar', 'Calendar'], ['/laundry', 'wash', 'Laundry'], ['/more', 'more', 'More']];
   const at = tabs.find(([to]) => to !== '/' && pathname.startsWith(to))?.[0] ?? (pathname === '/' ? '/' : '/more');
   return (

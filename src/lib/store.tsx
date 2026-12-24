@@ -4,10 +4,16 @@ import { db, getSettings } from '../data/db';
 import { today, weekOf } from '../data/days';
 import { wearsByPiece, type Wear } from '../data/stats';
 import { syncSoon } from './account';
+import { remindSoon } from './reminder';
 import type { Day, Entry, Load, Outfit, Piece, Settings, Trip } from '../data/types';
 
 export interface Data {
+  /** Everything owned. */
   pieces: Piece[];
+  /** What is here to wear or wash: owned, and not lent out, in repair or stored. */
+  home: Piece[];
+  /** Things to maybe buy, the longest wanted first. */
+  wishes: Piece[];
   outfits: Outfit[];
   /** Oldest day first. */
   entries: Entry[];
@@ -51,9 +57,11 @@ function shape(raw: Awaited<ReturnType<typeof read>>, day: Day): Data {
     byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
     if (e.kind === 'worn' && e.outfitId) looks.set(e.outfitId, { count: (looks.get(e.outfitId)?.count ?? 0) + 1, last: e.day });
   }
+  const pieces = raw.pieces.filter((p) => !p.archived);
   return {
-    ...raw, byDay, looks,
-    pieces: raw.pieces.filter((p) => !p.archived),
+    ...raw, byDay, looks, pieces,
+    home: pieces.filter((p) => !p.away),
+    wishes: raw.pieces.filter((p) => p.wish).sort((a, b) => a.wish!.on.localeCompare(b.wish!.on) || a.createdAt - b.createdAt),
     piece: new Map(raw.pieces.map((p) => [p.id, p])),
     outfit: new Map(raw.outfits.map((o) => [o.id, o])),
     wears: wearsByPiece(raw.entries),
@@ -67,6 +75,7 @@ export function DataProvider({ children, loading }: { children: ReactNode; loadi
   const raw = useLiveQuery(read, []);
   useEffect(() => { if (raw) syncSoon(); }, [raw]);
   const data = useMemo(() => raw && shape(raw, day), [raw, day]);
+  useEffect(() => { if (data) remindSoon(data); }, [data]);
   return data ? <Ctx value={data}>{children}</Ctx> : loading;
 }
 

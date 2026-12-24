@@ -1,17 +1,18 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { essentials, logWear, packPieces, planLook, removeEntry, saveTrip, setCare } from '../data/actions';
+import { essentials, logWear, packPieces, planLook, removeEntry, saveTrip, setAway, setCare } from '../data/actions';
 import { exportBackup, readBackup, restoreBackup, type Backup } from '../data/backup';
 import { addDays, daysBetween, toDay, today } from '../data/days';
 import { saveSettings } from '../data/db';
 import type { Day, Outfit, Piece, Place, Trip } from '../data/types';
-import { agoText, careLabel, dayMonth, dayMonthYear, money, nearDay, plural, weekday } from '../lib/format';
+import { agoText, awayText, dayMonth, dayMonthYear, money, nearDay, plural, stateOf, weekday } from '../lib/format';
 import { useAccount } from '../lib/account';
 import { native, saveFile } from '../lib/native';
 import { lookPieces, useData } from '../lib/store';
 import { lockText, unlockText, isLocked } from '../lib/lock';
 import { useWeather, type Forecast } from '../lib/weather';
 import { Modal, useDialogs } from './dialog';
+import { AwayDialog } from './extras';
 import { Pill } from './motion';
 import { PlaceField } from './place';
 import { Badge, Button, Chip, Empty, Field, Icon, LookPic, Pic, Toggle, outfitCost, pieceMeta } from './ui';
@@ -35,6 +36,7 @@ export function useWear() {
       close();
       toast(`${name} planned for ${nearDay(day)}.`, () => removeEntry(id));
     }),
+    back: (p: Piece) => attempt(async () => { const undo = await setAway(p.id); close(); toast(`${p.name} is back.`, undo); }),
     wash: (ids: string[]) => attempt(async () => {
       const before = ids.map((id) => d.piece.get(id)).filter((p) => p !== undefined);
       await setCare(ids, 'dirty');
@@ -77,7 +79,7 @@ export function LookDialog({ day: first = today(), mode, outfitId, onPick }: { d
   const [picked, setPicked] = useState<string>();
   const choice = options.find((o) => o.id === (picked ?? outfitId)) ?? options[0];
   const wearing = mode === 'wear';
-  const press = choice ? lookPieces(choice.pieceIds, d).filter((p) => p.status !== 'clean') : [];
+  const press = choice ? lookPieces(choice.pieceIds, d).filter((p) => p.away || p.status !== 'clean') : [];
   const save = () => {
     if (!choice) return;
     if (onPick) return onPick(choice.id);
@@ -86,7 +88,7 @@ export function LookDialog({ day: first = today(), mode, outfitId, onPick }: { d
   return (
     <Modal kicker={wearing ? 'Log outfit' : 'Plan a look'} title={wearing ? (day === today() ? 'What are you' : 'What did you') : 'What will you'} accent={wearing ? (day === today() ? 'wearing?' : 'wear?') : 'wear?'}
       sub={wearing ? 'Worn pieces update their wear count, cost per wear and care status.' : 'It shows on your calendar, ready for the day.'}
-      foot={<><span className="mfoot-note">{press.length ? `${press[0].name}${press.length > 1 ? ` and ${press.length - 1} more` : ''}: ${careLabel[press[0].status].toLowerCase()}` : ''}</span><Button arrow disabled={!choice} onClick={save}>{choice ? `${wearing ? 'Log' : 'Plan'} ${choice.name}` : 'Choose a look'}</Button></>}>
+      foot={<><span className="mfoot-note">{press.length ? `${press[0].name}${press.length > 1 ? ` and ${press.length - 1} more` : ''}: ${stateOf(press[0]).label.toLowerCase()}` : ''}</span><Button arrow disabled={!choice} onClick={save}>{choice ? `${wearing ? 'Log' : 'Plan'} ${choice.name}` : 'Choose a look'}</Button></>}>
       {!onPick && (
         <label className="daterow"><span className="dl"><Icon name="calendar" />{nearDay(day)} · {dayMonth(day)}</span><span className="date-change">Change day</span>
           <input type="date" value={day} max={wearing ? today() : undefined} min={wearing ? undefined : today()} aria-label="Day" onChange={(e) => { if (e.target.value) setDay(e.target.value); }} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* opens by itself */ } }} />
@@ -127,17 +129,18 @@ export function DayDialog({ look, name }: { look: Look; name: string }) {
 export function QuickActions({ piece }: { piece: Piece }) {
   const go = useNavigate();
   const { open } = useDialogs();
-  const { wear, wash } = useWear();
+  const { wear, wash, back } = useWear();
   const d = useData();
   const act = (icon: Parameters<typeof Icon>[0]['name'], title: string, text: string, onClick: () => unknown, primary = false) => (
     <button type="button" className={`act${primary ? ' primary' : ''}`} onClick={() => void onClick()}><span className="act-ic"><Icon name={icon} /></span><span className="act-txt"><strong>{title}</strong><span>{text}</span></span><span className="chev"><Icon name="right" /></span></button>
   );
   return (
-    <Modal kicker="Quick actions" title={piece.name} sub={`${careLabel[piece.status]} · ${pieceMeta(piece, d)}`}>
+    <Modal kicker="Quick actions" title={piece.name} sub={`${stateOf(piece).label} · ${pieceMeta(piece, d)}`}>
       <div className="acts">
         {act('check', 'Mark worn today', 'Adds one wear and updates cost per wear', () => wear({ pieceIds: [piece.id] }, piece.name), true)}
         {act('calendar', 'Plan for a day', 'Put it on your calendar', () => open(<DayDialog look={{ pieceIds: [piece.id] }} name={piece.name} />))}
-        {piece.status !== 'dirty' && act('wash', 'Send to laundry', 'Moves it to the wash', () => wash([piece.id]))}
+        {piece.away ? act('undo', 'It’s back', awayText(piece.away), () => back(piece)) : act('luggage', 'It’s away', 'Lent out, in repair or stored', () => open(<AwayDialog piece={piece} />))}
+        {!piece.away && piece.status !== 'dirty' && act('wash', 'Send to laundry', 'Moves it to the wash', () => wash([piece.id]))}
         {act('sparkles', 'Style it', 'Start a new look with this piece', () => go(`/outfits/new?pieces=${piece.id}`))}
         {act('open', 'Open full details', 'Care notes, wear history and cost per wear', () => go(`/wardrobe/${piece.id}`))}
       </div>
@@ -174,7 +177,7 @@ export const PickGrid = ({ pieces, picked, onToggle }: { pieces: Piece[]; picked
   <div className="pgrid">
     {pieces.map((p) => {
       const on = picked.includes(p.id);
-      return <button key={p.id} type="button" className={`pick${on ? ' on' : ''}`} aria-pressed={on} onClick={() => onToggle(p.id)}><span className="pick-img"><Pic piece={p} /><span className="pick-badge"><Icon name={on ? 'check' : 'plus'} /></span></span><span className="pick-name">{p.name}</span><span className="pick-sub">{p.category} · {careLabel[p.status]}</span></button>;
+      return <button key={p.id} type="button" className={`pick${on ? ' on' : ''}`} aria-pressed={on} onClick={() => onToggle(p.id)}><span className="pick-img"><Pic piece={p} /><span className="pick-badge"><Icon name={on ? 'check' : 'plus'} /></span></span><span className="pick-name">{p.name}</span><span className="pick-sub">{p.category} · {stateOf(p).label}</span></button>;
     })}
   </div>
 );

@@ -2,19 +2,19 @@ import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttr
 import { motion } from 'motion/react';
 import { Link, useNavigate, useViewTransitionState } from 'react-router';
 import {
-  Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bell, CalendarDays, CalendarPlus, Camera, ChartColumn, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Cloud, CloudFog, CloudRain, CloudSnow, CloudSun, Download, Droplet, Ellipsis, FileDown, FileJson, FileUp, HandHeart, House, ImagePlus, Info, LayoutGrid, Leaf, List, Lock, LockOpen, Luggage, MapPin, Moon, Pencil, Plane, Play, Plus, RefreshCw, Repeat, Search, Settings, Share2, ShieldCheck, Shirt, Shuffle, SlidersHorizontal, Sparkles, Sun, Tag as TagIcon, Trash2, Undo2, Upload, User, WandSparkles, WashingMachine, X, type LucideIcon,
+  Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bell, CalendarDays, CalendarPlus, Camera, ChartColumn, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Cloud, CloudFog, CloudRain, CloudSnow, CloudSun, Download, Droplet, Ellipsis, FileDown, FileJson, FileUp, HandHeart, House, ImagePlus, Info, LayoutGrid, Leaf, List, Lock, LockOpen, Luggage, MapPin, Moon, Pencil, Plane, Play, Plus, RefreshCw, Repeat, Scissors, Search, Settings, Share2, ShieldCheck, Shirt, ShoppingBag, Shuffle, SlidersHorizontal, Sparkles, Sun, Tag as TagIcon, Trash2, Undo2, Upload, User, WandSparkles, WashingMachine, X, type LucideIcon,
 } from 'lucide-react';
 import { drawing, usePhoto } from '../lib/photos';
 import type { Care, Outfit, Piece } from '../data/types';
 import { costPerWear, lookCost } from '../data/stats';
-import { agoText, careLabel, describe, money, nearDay, plural } from '../lib/format';
+import { agoText, describe, money, nearDay, plural, stateOf } from '../lib/format';
 import { lookPieces, nextPlan, useData, type Data } from '../lib/store';
 import { card, Count, ease, MotionLink, Pill, Pop, useEntering } from './motion';
 
 export { Bar } from './motion';
 
 const icons = {
-  archive: Archive, back: ArrowLeft, arrow: ArrowRight, open: ArrowUpRight, bell: Bell, calendar: CalendarDays, plan: CalendarPlus, camera: Camera, chart: ChartColumn, check: Check, checks: CheckCheck, down: ChevronDown, left: ChevronLeft, right: ChevronRight, done: CircleCheck, clock: Clock, cloud: Cloud, fog: CloudFog, rain: CloudRain, snow: CloudSnow, 'cloud-sun': CloudSun, droplet: Droplet, more: Ellipsis, export: FileDown, json: FileJson, import: FileUp, home: House, photo: ImagePlus, info: Info, grid: LayoutGrid, leaf: Leaf, list: List, luggage: Luggage, pin: MapPin, moon: Moon, edit: Pencil, plane: Plane, plus: Plus, repeat: Repeat, search: Search, settings: Settings, share: Share2, shield: ShieldCheck, shirt: Shirt, filter: SlidersHorizontal, sparkles: Sparkles, sun: Sun, tag: TagIcon, trash: Trash2, undo: Undo2, shuffle: Shuffle, lock: Lock, unlock: LockOpen, wand: WandSparkles, play: Play, give: HandHeart, download: Download, upload: Upload, user: User, sync: RefreshCw, wash: WashingMachine, x: X,
+  archive: Archive, back: ArrowLeft, arrow: ArrowRight, open: ArrowUpRight, bell: Bell, calendar: CalendarDays, plan: CalendarPlus, camera: Camera, chart: ChartColumn, check: Check, checks: CheckCheck, down: ChevronDown, left: ChevronLeft, right: ChevronRight, done: CircleCheck, clock: Clock, cloud: Cloud, fog: CloudFog, rain: CloudRain, snow: CloudSnow, 'cloud-sun': CloudSun, droplet: Droplet, more: Ellipsis, export: FileDown, json: FileJson, import: FileUp, home: House, photo: ImagePlus, info: Info, grid: LayoutGrid, leaf: Leaf, list: List, luggage: Luggage, pin: MapPin, moon: Moon, edit: Pencil, plane: Plane, plus: Plus, repeat: Repeat, search: Search, settings: Settings, share: Share2, shield: ShieldCheck, shirt: Shirt, filter: SlidersHorizontal, sparkles: Sparkles, sun: Sun, tag: TagIcon, trash: Trash2, undo: Undo2, shuffle: Shuffle, lock: Lock, unlock: LockOpen, wand: WandSparkles, play: Play, give: HandHeart, download: Download, upload: Upload, user: User, bag: ShoppingBag, scissors: Scissors, sync: RefreshCw, wash: WashingMachine, x: X,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof icons | 'heart' | 'iron';
 
@@ -151,13 +151,14 @@ export function PieceCard({ piece, selected, onSelect, onHold, index, count, ref
   const hold = useLongPress(() => onHold?.());
   const to = `/wardrobe/${piece.id}`;
   const leaving = useViewTransitionState(to);
+  const state = stateOf(piece);
   const inner = (
-    <article className="item-card" data-status={piece.status} data-fav={piece.favourite} data-selected={!!selected}>
+    <article className="item-card" data-status={state.status} data-fav={piece.favourite} data-selected={!!selected}>
       <div className="item-media" style={leaving ? flies : undefined}>
         <Pic piece={piece} />
         {selected && <span className="item-check"><Icon name="check" /></span>}
         {piece.favourite && <span className="item-fav"><Icon name="heart" filled /></span>}
-        <span className="item-status"><span className="item-status-dot" /><span>{careLabel[piece.status]}</span></span>
+        <span className="item-status"><span className="item-status-dot" /><span>{state.label}</span></span>
       </div>
       <div className="item-info"><h3 className="item-name">{piece.name}</h3><p className="item-sub">{pieceMeta(piece, d)}</p></div>
     </article>
@@ -212,13 +213,13 @@ export function OutfitRow({ outfit, badge, meta }: { outfit: Outfit; badge?: { k
 
 export function LookPieceRow({ piece, index, sub, meta }: { piece: Piece; index: number; sub?: string; meta?: string }) {
   const d = useData();
-  const n = d.wears.get(piece.id)?.count ?? 0;
+  const n = d.wears.get(piece.id)?.count ?? 0, state = stateOf(piece);
   return (
     <Link className="card-link" to={`/wardrobe/${piece.id}`}>
-      <div className="lprow" data-status={piece.status}>
+      <div className="lprow" data-status={state.status}>
         <span className="lp-idx">{index}</span><Pic piece={piece} />
         <div className="lp-body"><strong>{piece.name}</strong><span>{sub ?? describe(piece)}</span></div>
-        <span className="lp-meta"><i /><span>{meta ?? `${careLabel[piece.status]}${n ? ` · Worn ${n}×` : ''}`}</span></span>
+        <span className="lp-meta"><i /><span>{meta ?? `${state.label}${n ? ` · Worn ${n}×` : ''}`}</span></span>
       </div>
     </Link>
   );

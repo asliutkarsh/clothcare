@@ -28,6 +28,11 @@ export async function readPhoto(file: Blob): Promise<NewPhoto> {
   }
 }
 
+/** The pictures among some files. Phones don't always say what an HEIC file is. */
+export const pictures = (files: Iterable<File> | null) => [...(files ?? [])].filter((x) => x.type.startsWith('image/') || /\.(heic|heif)$/i.test(x.name));
+export type Shot = NewPhoto & { url: string };
+export const toShot = (p: NewPhoto): Shot => ({ ...p, url: URL.createObjectURL(new Blob([p.data], { type: p.type })) });
+
 const urls = new Map<string, string>();
 const waiting = new Set<(id: string) => void>();
 /** Call when a photo turns up after its piece, as they do while syncing. */

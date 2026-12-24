@@ -1,6 +1,6 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useDragControls, useIsPresent } from 'motion/react';
-import { useLocation } from 'react-router';
+import { useBlocker, useLocation } from 'react-router';
 import { useWide } from '../lib/store';
 import { ease } from './motion';
 import { Button, Icon, IconButton } from './ui';
@@ -84,6 +84,18 @@ export function DialogHost({ children }: { children: ReactNode }) {
       </div>
     </Ctx>
   );
+}
+
+/** Asks before leaving a form that hasn't been saved. Call what it returns just before leaving on purpose. */
+export function useGuard(dirty: boolean) {
+  const { confirm } = useDialogs();
+  const done = useRef(false);
+  const blocker = useBlocker(() => dirty && !done.current);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    void confirm({ title: 'Leave without saving?', body: 'What you’ve added here will be lost.', action: 'Leave', danger: true }).then((ok) => (ok ? blocker.proceed() : blocker.reset()));
+  }, [blocker.state]);
+  return () => { done.current = true; };
 }
 
 export function Modal({ kicker, title, accent, sub, children, foot, size = 'md' }: { kicker?: string; title: string; accent?: string; sub?: string; children?: ReactNode; foot?: ReactNode; size?: 'sm' | 'md' | 'lg' }) {

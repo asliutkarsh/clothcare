@@ -209,7 +209,8 @@ test('renaming categories moves their pieces, even when two swap names', async (
 test('the sample wardrobe loads once and clears without losing preferences', async () => {
   await saveSettings({ name: 'Ada', currency: 'EUR' });
   await loadSample(); await loadSample();
-  expect(await db.pieces.count()).toBe(24);
+  expect(await db.pieces.filter((p) => !p.wish).count()).toBe(24);
+  expect(await db.pieces.filter((p) => !!p.wish).count()).toBe(3);
   const ids = new Set(await db.pieces.toCollection().primaryKeys());
   expect((await db.entries.toArray()).every((e) => e.pieceIds.every((p) => ids.has(p)))).toBe(true);
   await clearSample();

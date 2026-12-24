@@ -5,6 +5,7 @@ const parts: [string, string[]][] = [
   ['Without an account', ['Your clothes, photos, outfits, calendar and trips stay on your device. Nobody else can see them, and that includes the people who make ClothCare.', 'Clearing the site’s data or removing the app deletes them, so save a backup now and then.']],
   ['With an account', ['Your wardrobe is also kept in your account, so your other devices can show it. That covers everything you enter, your photos, and the email address you sign in with.', 'It is stored by Supabase in Ireland, encrypted on the way there and on their disks. Only someone signed in as you can open it through ClothCare. Whoever runs the service could technically read it, so don’t keep anything secret in your notes.', 'It isn’t sold, shared or used for advertising.']],
   ['The weather', ['If you set a town, its name and position go to Open-Meteo to get a forecast. Nothing about your wardrobe goes with them.']],
+  ['Photos and reminders', ['Backgrounds are cleaned and colours are read on your device. Photos aren’t sent anywhere for that.', 'The Android app’s daily reminder is written and scheduled on your phone, and only if you switch it on.']],
   ['No tracking', ['ClothCare has no ads and no analytics.']],
   ['Taking it with you, or deleting it', ['“Save a backup” in Settings gives you everything in one file.', '“Delete everything” empties your wardrobe here and in your account. “Delete account” removes the account itself, with every record and photo in it, straight away.']],
 ];

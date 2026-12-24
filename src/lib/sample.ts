@@ -1,7 +1,7 @@
 import { clearEverything } from '../data/actions';
 import { db, getSettings, saveSettings, stamp } from '../data/db';
 import { addDays, fromDay, today } from '../data/days';
-import type { Care, Entry, Load, Outfit, PackItem, Piece, Trip } from '../data/types';
+import type { Away, Care, Entry, Load, Outfit, PackItem, Piece, Trip } from '../data/types';
 
 type Seed = [key: string, name: string, category: string, colour: string, price: number, size: string, fabric: string, care: string, tags: string, status?: Care];
 const pieces: Seed[] = [
@@ -81,6 +81,12 @@ export async function loadSample() {
   const sun = { ...row(199), name: 'Striped Sundress', category: 'Dresses', colour: 'Yellow', price: 75, size: 'S', fabric: 'Cotton poplin', tags: ['summer'], status: 'clean' as Care, favourite: false, needsPress: false, archived: true, photoIds: [], gone: { how: 'sold' as const, on: addDays(now, -34), got: 30, looks: [] } };
   ps.push(sun);
   for (const ago of [195, 188, 181, 172, 166, 161, 155, 149, 144]) es.push({ ...row(ago), day: addDays(now, -ago), kind: 'worn', pieceIds: [sun.id] });
+
+  // Two things being thought about, and one that was decided against.
+  const wish = (ago: number, name: string, category: string, colour: string, price: number, passed?: number): Piece => ({ ...row(ago), name, category, colour, price, tags: [], status: 'clean', favourite: false, needsPress: false, archived: true, photoIds: [], wish: { on: addDays(now, -ago), passed: passed === undefined ? undefined : addDays(now, -passed) } });
+  ps.push(wish(19, 'Camel Wool Coat', 'Outerwear', 'Sand', 290), wish(6, 'Linen Shirt', 'Tops', 'White', 72), wish(40, 'Canvas Sneakers', 'Shoes', 'Cream', 85, 12));
+  // And one at the tailor.
+  Object.assign(ps.find((p) => p.name === 'Bias Midi Skirt')!, { away: { how: 'repair', since: addDays(now, -4), where: 'the tailor', back: addDays(now, 3) } satisfies Away });
 
   await db.transaction('rw', [db.pieces, db.outfits, db.entries, db.loads, db.trips, db.settings], async () => {
     // Only ever fills an empty wardrobe.
