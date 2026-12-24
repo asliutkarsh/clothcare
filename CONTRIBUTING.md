@@ -2,7 +2,7 @@
 
 ## Branches
 
-`main` is always ready to release. It only takes commits that have passed both CI checks, "Website" and "Android app", and nobody can force-push to it or delete it.
+`main` is always ready to release. It only takes commits that have passed both CI checks, "Website" and "Android app", and nobody can force-push to it or delete it. Those rules are in `.github/rulesets/main.json`, ready to import under Settings → Rules → Rulesets.
 
 1. Branch from `main`. Name it after the kind of change: `feature/…`, `fix/…` or `chore/…`.
 2. Commit in small steps, with messages that say what the commit does: "Add a filter for season".
@@ -29,20 +29,17 @@ Keep the minor and patch numbers below 100, because Android's version code is bu
 ## Releasing
 
 1. On a branch, rename "Unreleased" in `CHANGELOG.md` to the new version and date, with a new empty "Unreleased" above it.
-2. Raise the version, then merge the branch into `main`:
+2. Raise the version on the same branch:
 
    ```bash
    npm version minor --no-git-tag-version
    ```
 
-3. Tag that commit on `main` and push the tag:
+3. Merge the branch into `main`.
 
-   ```bash
-   git tag v0.3.0
-   git push origin v0.3.0
-   ```
+That's all. The Release workflow sees the new version, tests the code, builds the APK, checks its signature and version, tags the commit and publishes the APK under [Releases](https://github.com/asliutkarsh/clothcare/releases) with the notes from the changelog. Don't tag by hand.
 
-The Release workflow then tests the code, builds the APK, checks its signature and version, and publishes it under [Releases](https://github.com/asliutkarsh/clothcare/releases) with the notes from the changelog.
+If it fails, fix the cause and choose "Re-run all jobs", or start it again from the Actions tab.
 
 The website is published separately. Its download button serves the APK from the address in `.env.production`, so put the new APK there too.
 

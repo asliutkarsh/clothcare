@@ -1,6 +1,6 @@
 # Security
 
-Please don't open a public issue for a security problem. Use [Report a vulnerability](https://github.com/asliutkarsh/clothcare/security/advisories/new) instead, which only the maintainer can see.
+Please don't open a public issue for a security problem. Use [Report a vulnerability](https://github.com/asliutkarsh/clothcare/security/advisories/new) instead, which only the maintainer can see. If that page isn't available, open an issue that says you have a security report, without the details.
 
 Fixes go into the latest version, so check that you have it first. The version is at the bottom of Settings.
 

@@ -1,14 +1,11 @@
 name: Release
 
-# Pushing a tag such as v1.2.3 builds the signed APK from that code and publishes it under Releases.
+# When a new version number in package.json reaches main, this builds the signed APK from that code,
+# tags the commit and publishes the APK under Releases. For a version that is already out, it does nothing.
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: An existing tag to build, such as v1.2.3
-        required: true
 
 permissions: {}
 
@@ -17,7 +14,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
   # The public fingerprint of the signing key. An APK signed with any other key can't update the app on people's phones.
   CERTIFICATE: 527b6bab19b16638cf78aa2fd4de2fdd174b7ce4362bc5a72bc806c31837c8ad
 
@@ -26,25 +22,48 @@ defaults:
     shell: bash
 
 jobs:
+  version:
+    name: Look for a new version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.look.outputs.version }}
+      new: ${{ steps.look.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          out=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName')
+          if grep -qxF "v$version" <<< "$out"; then new=false; echo "::notice::$version is already out."; else new=true; echo "::notice::$version is new."; fi
+          printf 'version=%s\nnew=%s\n' "$version" "$new" >> "$GITHUB_OUTPUT"
+
   apk:
     name: Build and publish the APK
+    needs: version
+    if: needs.version.outputs.new == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
 
-      - name: Check the version and find its notes
+      - name: Find the notes for this version
         run: |
-          version=$(node -p "require('./package.json').version")
-          if [ "$TAG" != "v$version" ]; then echo "::error::The tag is $TAG but package.json says $version."; exit 1; fi
-          awk -v head="## [$version]" 'index($0, head) == 1 { on = 1; next } /^## \[/ || /^\[/ { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then echo "::error::CHANGELOG.md has no notes for $version."; exit 1; fi
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          awk -v head="## [$VERSION]" 'index($0, head) == 1 { on = 1; next } /^## \[/ || /^\[/ { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then echo "::error::CHANGELOG.md has no notes for $VERSION."; exit 1; fi
 
       - name: Load the signing key
         env:
@@ -93,7 +112,7 @@ jobs:
             printf '\n## Install\n\nDownload `ClothCare-%s.apk` on an Android phone (Android 7 or newer) and open it. Android asks once to allow installs from your browser. It installs over an older version and keeps your clothes.\n' "$VERSION"
             printf '\nSHA-256: `%s`\n' "$(sha256sum "$APK" | cut -d' ' -f1)"
           } >> "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --verify-tag --title "ClothCare $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ClothCare $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
 
       - name: Remove the signing key
         if: always()

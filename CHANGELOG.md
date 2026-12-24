@@ -28,5 +28,5 @@ What changed in each version, for the people who use ClothCare. The format follo
 - The first version, as a website and an Android app: wardrobe, outfits, calendar, laundry, trips with packing lists, insights with cost per wear, weather, and backups with an optional passphrase.
 
 [Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/asliutkarsh/clothcare/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/asliutkarsh/clothcare/releases/tag/v0.1.0
+[0.2.0]: https://github.com/asliutkarsh/clothcare/compare/4f88df0...v0.2.0
+[0.1.0]: https://github.com/asliutkarsh/clothcare/tree/4f88df0
