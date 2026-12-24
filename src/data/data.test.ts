@@ -127,7 +127,10 @@ test('stats count worn looks only', async () => {
   expect(costPerWear(60, 2)).toBe(30);
   expect(costPerWear(60, 0)).toBe(60);
   expect(costPerWear(undefined, 3)).toBeUndefined();
-  expect(health(await db.pieces.toArray(), wears, addDays(D, 2)).percent).toBe(50);
+  // A piece added today hasn't had the chance to be worn yet, so it isn't held against anyone.
+  expect(health(await db.pieces.toArray(), wears, D).unworn).toHaveLength(0);
+  const old = (await db.pieces.toArray()).map((p) => ({ ...p, createdAt: 0 }));
+  expect(health(old, wears, addDays(D, 2)).percent).toBe(50);
   expect(health([], wears, D).percent).toBe(100);
 });
 
@@ -206,7 +209,7 @@ test('renaming categories moves their pieces, even when two swap names', async (
 test('the sample wardrobe loads once and clears without losing preferences', async () => {
   await saveSettings({ name: 'Ada', currency: 'EUR' });
   await loadSample(); await loadSample();
-  expect(await db.pieces.count()).toBe(23);
+  expect(await db.pieces.count()).toBe(24);
   const ids = new Set(await db.pieces.toCollection().primaryKeys());
   expect((await db.entries.toArray()).every((e) => e.pieceIds.every((p) => ids.has(p)))).toBe(true);
   await clearSample();

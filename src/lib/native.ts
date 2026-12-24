@@ -16,8 +16,11 @@ export function handleBackButton() {
   });
 }
 
-export function applyTheme(theme: 'light' | 'dark' | 'system') {
-  try { localStorage.setItem('theme', theme); } catch { /* private mode: the choice lasts for this visit */ }
+type Theme = 'light' | 'dark' | 'system';
+export const savedTheme = () => { try { return localStorage.getItem('theme') as Theme | null ?? 'system'; } catch { return 'system'; } };
+/** `keep` is off for a page that is always drawn one way. */
+export function applyTheme(theme: Theme, keep = true) {
+  if (keep) try { localStorage.setItem('theme', theme); } catch { /* private mode: the choice lasts for this visit */ }
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#151612' : '#F1EDE4');
@@ -28,24 +31,31 @@ const cancelled = (e: unknown) => /cancel|abort/i.test(String((e as Error)?.name
 
 /** Saves a file: a download on the web, the share sheet on Android. Returns false if the person backed out. */
 export async function saveFile(name: string, text: string) {
-  if (!native) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-    return true;
-  }
+  if (!native) { download(name, new Blob([text], { type: 'application/json' })); return true; }
   const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
   try { await Share.share({ title: name, files: [uri], dialogTitle: 'Save your backup' }); return true; } catch (e) { if (cancelled(e)) return false; throw e; }
 }
 
-/** Opens the share sheet, or copies the text where there is none. */
-export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled'> {
+const toBase64 = (blob: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+
+/** Whether this device can hand a picture to another app. Elsewhere it can only be saved. */
+export const canSharePictures = native || (typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
+
+/** Passes a picture to the share sheet. */
+export async function sharePicture(name: string, title: string, blob: Blob): Promise<boolean> {
   try {
-    if (native) await Share.share({ title, text });
-    else if (navigator.share) await navigator.share({ title, text });
-    else { await navigator.clipboard.writeText(text); return 'copied'; }
-    return 'shared';
-  } catch (e) { if (cancelled(e)) return 'cancelled'; throw e; }
+    if (native) {
+      const { uri } = await Filesystem.writeFile({ path: name, data: await toBase64(blob), directory: Directory.Cache });
+      await Share.share({ title, files: [uri], dialogTitle: title });
+    } else await navigator.share({ title, files: [new File([blob], name, { type: blob.type })] });
+    return true;
+  } catch (e) { if (cancelled(e)) return false; throw e; }
+}
+
+export function download(name: string, blob: Blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }

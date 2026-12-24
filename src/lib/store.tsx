@@ -37,29 +37,34 @@ function useToday() {
   return day;
 }
 
+const read = async () => ({
+  pieces: await db.pieces.toArray(), outfits: await db.outfits.toArray(), entries: await db.entries.orderBy('day').toArray(),
+  loads: await db.loads.orderBy('finishedAt').toArray(), trips: await db.trips.orderBy('start').toArray(), settings: await getSettings(),
+});
+
+/** Everything the screens read, worked out from the stored rows. */
+function shape(raw: Awaited<ReturnType<typeof read>>, day: Day): Data {
+  const byDay = new Map<Day, Entry[]>();
+  const looks = new Map<string, Wear>();
+  for (const e of raw.entries) {
+    byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
+    if (e.kind === 'worn' && e.outfitId) looks.set(e.outfitId, { count: (looks.get(e.outfitId)?.count ?? 0) + 1, last: e.day });
+  }
+  return {
+    ...raw, byDay, looks,
+    pieces: raw.pieces.filter((p) => !p.archived),
+    piece: new Map(raw.pieces.map((p) => [p.id, p])),
+    outfit: new Map(raw.outfits.map((o) => [o.id, o])),
+    wears: wearsByPiece(raw.entries),
+    week: weekOf(day, raw.settings.weekStartsMonday),
+  };
+}
+export const readData = async (day = today()) => shape(await read(), day);
+
 export function DataProvider({ children, loading }: { children: ReactNode; loading: ReactNode }) {
   const day = useToday();
-  const raw = useLiveQuery(async () => ({
-    pieces: await db.pieces.toArray(), outfits: await db.outfits.toArray(), entries: await db.entries.orderBy('day').toArray(),
-    loads: await db.loads.orderBy('finishedAt').toArray(), trips: await db.trips.orderBy('start').toArray(), settings: await getSettings(),
-  }), []);
-  const data = useMemo<Data | null>(() => {
-    if (!raw) return null;
-    const byDay = new Map<Day, Entry[]>();
-    const looks = new Map<string, Wear>();
-    for (const e of raw.entries) {
-      byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
-      if (e.kind === 'worn' && e.outfitId) looks.set(e.outfitId, { count: (looks.get(e.outfitId)?.count ?? 0) + 1, last: e.day });
-    }
-    return {
-      ...raw, byDay, looks,
-      pieces: raw.pieces.filter((p) => !p.archived),
-      piece: new Map(raw.pieces.map((p) => [p.id, p])),
-      outfit: new Map(raw.outfits.map((o) => [o.id, o])),
-      wears: wearsByPiece(raw.entries),
-      week: weekOf(day, raw.settings.weekStartsMonday),
-    };
-  }, [raw, day]);
+  const raw = useLiveQuery(read, []);
+  const data = useMemo(() => raw && shape(raw, day), [raw, day]);
   return data ? <Ctx value={data}>{children}</Ctx> : loading;
 }
 

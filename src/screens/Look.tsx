@@ -2,11 +2,12 @@ import { Link, useParams } from 'react-router';
 import { deleteOutfit, saveOutfit, setCare } from '../data/actions';
 import { lookCost } from '../data/stats';
 import { DayDialog, useWear } from '../components/dialogs';
+import { ShareDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
 import { Page } from '../components/shell';
-import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, LookPieceRow, Metric, MoreLink, outfitBadge, Tags, useBack } from '../components/ui';
+import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, LookPieceRow, Metric, Money, MoreLink, outfitBadge, Tags, useBack } from '../components/ui';
 import { dayMonth, dayMonthYear, money, plural } from '../lib/format';
-import { shareText } from '../lib/native';
+import { lookPoster } from '../lib/poster';
 import { lookPieces, nextPlan, useData, useWide } from '../lib/store';
 
 export default function Look() {
@@ -30,7 +31,7 @@ export default function Look() {
   const worn = d.entries.filter((e) => e.kind === 'worn' && e.outfitId === id).toReversed();
   const wearIt = () => void wear({ outfitId: id }, o.name);
   const planIt = () => open(<DayDialog look={{ outfitId: id }} name={o.name} />);
-  const share = () => attempt(async () => { const r = await shareText(o.name, `${o.name}: ${pieces.map((p) => p.name).join(', ')}.`); if (r === 'copied') toast('Copied. Paste it anywhere.'); });
+  const share = () => open(<ShareDialog title={o.name} file={o.name} make={() => lookPoster(o.name, [o.occasion, w && `Worn ${w.count}×`].filter(Boolean).join(' · '), pieces)} />);
   const remove = async () => { if (await confirm({ title: `Delete ${o.name}?`, body: 'Its plans go too. The pieces and the days you wore it stay.', action: 'Delete', danger: true }) && await attempt(() => deleteOutfit(id))) { back(); toast(`${o.name} deleted.`); } };
   const heart = <IconButton icon="heart" tone={wide ? 'outline' : 'ghost'} filled={o.favourite} label={o.favourite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void attempt(() => saveOutfit({ ...o, favourite: !o.favourite }))} />;
   return (
@@ -38,12 +39,12 @@ export default function Look() {
       foot={<><Button size="lg" tone="outline" onClick={planIt}>Plan a day</Button><Button size="lg" disabled={!pieces.length} onClick={wearIt}>Wear today</Button></>}>
       {wide && <div className="odet-top"><button type="button" className="backlink" onClick={back}><Icon name="back" />Back to outfits</button><div className="odet-nav">{heart}<Button tone="outline" onClick={planIt}>Plan for a day</Button><Button tone="outline" to={`/outfits/${id}/edit`}>Edit look</Button><Button disabled={!pieces.length} onClick={wearIt}>Wear today</Button></div></div>}
       <div className="odet-body">
-        <div className="look-img"><LookPic pieces={pieces} label={o.name} /><div className="look-top">{badge.label ? <Badge tone="paper">{plan ? `Planned · ${badge.label}` : badge.label}</Badge> : <span />}<IconButton icon="share" label="Share the list of pieces" onClick={() => void share()} /></div></div>
+        <div className="look-img" style={{ viewTransitionName: 'hero' }}><LookPic pieces={pieces} label={o.name} /><div className="look-top">{badge.label ? <Badge tone="paper">{plan ? `Planned · ${badge.label}` : badge.label}</Badge> : <span />}{pieces.length > 0 && <IconButton icon="share" label="Share as a picture" onClick={share} />}</div></div>
         <div className="info">
           {wide && <div className="eyebrow-row"><span className="kicker">Saved outfit{o.occasion && ` · ${o.occasion}`}</span></div>}
           <h1>{o.name}.</h1>
           {!wide && o.occasion && <p className="tagline">{o.occasion}</p>}
-          <div className="metrics"><Metric value={w?.count ?? 0} label="Times worn" /><Metric value={money(cost, cur)} label="Cost per wear" />{wide && <Metric value={pieces.length} label="Pieces" />}<Metric value={w?.last ? dayMonth(w.last) : '—'} label="Last worn" /></div>
+          <div className="metrics"><Metric value={w?.count ?? 0} label="Times worn" /><Metric value={<Money value={cost} currency={cur} />} label="Cost per wear" />{wide && <Metric value={pieces.length} label="Pieces" />}<Metric value={w?.last ? dayMonth(w.last) : '—'} label="Last worn" /></div>
           {waiting.length > 0 && <div className="care" data-status={waiting[0].status}><span className="care-ic"><Icon name={waiting[0].status === 'press' ? 'iron' : 'wash'} /></span><div className="care-body"><strong>{waiting.length > 1 ? `${plural(waiting.length, 'piece')} not ready yet` : `${waiting[0].name} ${waiting[0].status === 'press' ? 'needs pressing' : 'needs a wash'}`}</strong><span>{waiting.length > 1 ? waiting.map((p) => p.name).join(', ') : 'Sort it before you head out.'}</span></div><button type="button" className="care-link" onClick={() => void attempt(async () => { await setCare(waiting.map((p) => p.id), 'clean'); toast('Marked clean.', () => Promise.all(waiting.map((p) => setCare([p.id], p.status)))); })}>Mark clean <Icon name="check" /></button></div>}
           <Tags tags={o.tags} />
           <div className="pieces-head"><h2 className="pieces-title">The pieces<small>{plural(pieces.length, 'item')}{total > 0 && ` · ${money(total, cur)}${priced.length < pieces.length ? ' so far' : ' total'}`}</small></h2>{wide && <MoreLink to="/wardrobe">Open wardrobe</MoreLink>}</div>

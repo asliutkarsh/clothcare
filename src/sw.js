@@ -7,7 +7,7 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((keys) =
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('.apk')) return;
   // Pages: newest first, the saved copy when offline. Built files never change, so the saved copy is always right.
   if (e.request.mode === 'navigate') e.respondWith(fetch(e.request).then((r) => (r.ok ? r : caches.match('/', { ignoreVary: true }).then((c) => c ?? r)), () => caches.match('/', { ignoreVary: true })));
   else e.respondWith(caches.match(e.request, { ignoreSearch: true, ignoreVary: true }).then((r) => r ?? fetch(e.request)));

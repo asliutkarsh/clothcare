@@ -9,6 +9,15 @@ export interface Row {
   updatedAt: number;
 }
 
+export interface Gone {
+  how: 'sold' | 'donated' | 'given' | 'worn';
+  on: Day;
+  /** What it sold for. */
+  got?: number;
+  /** Looks it was part of, so bringing it back can put it back. */
+  looks: string[];
+}
+
 export interface Piece extends Row {
   name: string;
   category: string;
@@ -23,7 +32,9 @@ export interface Piece extends Row {
   tags: string[];
   /** Goes to "press" instead of "clean" when a wash finishes. */
   needsPress: boolean;
+  /** Let go: out of the wardrobe, still part of its history. */
   archived: boolean;
+  gone?: Gone;
   /** Up to four, the first is the cover. */
   photoIds: string[];
 }

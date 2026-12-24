@@ -5,8 +5,9 @@ import { costPerWear } from '../data/stats';
 import type { Care, Piece } from '../data/types';
 import { Modal, useDialogs } from '../components/dialog';
 import { matches, QuickActions, SearchBox, useWear } from '../components/dialogs';
+import { Cards, Pill } from '../components/motion';
 import { Page } from '../components/shell';
-import { Button, CareDot, Chip, Empty, Head, Icon, IconButton, Pic, PieceCard, Select, Toggle, useLongPress } from '../components/ui';
+import { Button, CareDot, Chip, Chips, Empty, Head, Icon, IconButton, Pic, PieceCard, Select, Toggle, useLongPress } from '../components/ui';
 import { Link } from 'react-router';
 import { careLabel, dayMonthYear, describe, money, plural } from '../lib/format';
 import { useData, useWide, type Data } from '../lib/store';
@@ -64,10 +65,10 @@ export default function Wardrobe() {
       )}
       {d.pieces.length > 0 && <div className="toolbar">
         <Find value={q.get('q') ?? ''} onChange={(v) => set('q', v)} label={`Search ${plural(d.pieces.length, 'piece')}`} />
-        <div className="chips"><Chip on={!chosen.length} count={d.pieces.length} onClick={() => set('cat', null)}>All</Chip>{cats.map((c) => <Chip key={c} on={chosen.includes(c)} count={n((p) => p.category === c)} onClick={() => set('cat', chosen.length === 1 && chosen[0] === c ? null : c)}>{c}</Chip>)}</div>
+        <Chips><Chip pill="cats" on={!chosen.length} count={d.pieces.length} onClick={() => set('cat', null)}>All</Chip>{cats.map((c) => <Chip key={c} pill={chosen.length > 1 ? undefined : 'cats'} on={chosen.includes(c)} count={n((p) => p.category === c)} onClick={() => set('cat', chosen.length === 1 && chosen[0] === c ? null : c)}>{c}</Chip>)}</Chips>
         {wide && <>
           <button type="button" className={`chip fav${q.has('fav') ? ' on' : ''}`} aria-pressed={q.has('fav')} onClick={() => set('fav', q.has('fav') ? null : '1')}><Icon name="heart" />Favourites</button>
-          <div className="viewtoggle" role="group" aria-label="View"><button type="button" className={`vt${view === 'grid' ? ' on' : ''}`} aria-pressed={view === 'grid'} aria-label="Grid" onClick={() => show('grid')}><Icon name="grid" /></button><button type="button" className={`vt${view === 'list' ? ' on' : ''}`} aria-pressed={view === 'list'} aria-label="List" onClick={() => show('list')}><Icon name="list" /></button></div>
+          <div className="viewtoggle" role="group" aria-label="View"><button type="button" className={`vt${view === 'grid' ? ' on' : ''}`} aria-pressed={view === 'grid'} aria-label="Grid" onClick={() => show('grid')}>{view === 'grid' && <Pill id="view" />}<Icon name="grid" /></button><button type="button" className={`vt${view === 'list' ? ' on' : ''}`} aria-pressed={view === 'list'} aria-label="List" onClick={() => show('list')}>{view === 'list' && <Pill id="view" />}<Icon name="list" /></button></div>
           <button type="button" className="filter-btn" onClick={() => open(<Filters />)}><Icon name="filter" />Filters {filters > 0 && <i />}</button>
         </>}
       </div>}
@@ -75,8 +76,9 @@ export default function Wardrobe() {
         : !pieces.length ? <Empty icon="search" title="Nothing matches" action={<Button tone="outline" onClick={() => setQ({}, { replace: true })}>Clear filters</Button>}>Try another word, or fewer filters.</Empty>
           : wide && view === 'list' && !picked ? (
             <div className="tablecard"><div className="thead"><span>Piece</span><span>Care</span><span>Wears</span><span>Cost / wear</span><span>Last worn</span><span /></div><div className="tbody">{pieces.map((p) => <Row key={p.id} piece={p} />)}</div><div className="tfoot"><span>{pieces.length === d.pieces.length ? plural(pieces.length, 'piece') : `${pieces.length} of ${plural(d.pieces.length, 'piece')}`}</span></div></div>
-          ) : <div className="wgrid">{pieces.map((p) => <PieceCard key={p.id} piece={p} selected={picked?.includes(p.id)} onSelect={picked && (() => toggle(p.id))} onHold={() => open(<QuickActions piece={p} />)} />)}</div>}
+          ) : <Cards className="wgrid" count={pieces.length}>{pieces.map((p, i) => <PieceCard key={p.id} index={i} count={pieces.length} piece={p} selected={picked?.includes(p.id)} onSelect={picked && (() => toggle(p.id))} onHold={() => open(<QuickActions piece={p} />)} />)}</Cards>}
       {!wide && !picked && pieces.length > 0 && <p className="hint-line">Touch and hold a piece for quick actions. <button type="button" onClick={() => setPicked([])}>Select several</button></p>}
+      {!picked && [...d.piece.values()].some((p) => p.gone) && <Link className="more gonelink" to="/let-go">See what you’ve let go <Icon name="arrow" /></Link>}
       {wide && picked && <div className="bulk">{bulk()}</div>}
     </Page>
   );

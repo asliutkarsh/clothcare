@@ -11,6 +11,7 @@ import { lookPieces, useData } from '../lib/store';
 import { lockText, unlockText, isLocked } from '../lib/lock';
 import { useWeather, type Forecast } from '../lib/weather';
 import { Modal, useDialogs } from './dialog';
+import { Pill } from './motion';
 import { PlaceField } from './place';
 import { Badge, Button, Chip, Empty, Field, Icon, LookPic, Pic, Toggle, outfitCost, pieceMeta } from './ui';
 
@@ -252,8 +253,8 @@ export function BackupDialog({ start = 'export' }: { start?: 'export' | 'import'
       foot={tab === 'export' ? <><span className="mfoot-note">{d.settings.lastBackup ? `Last backup ${agoText(toDay(new Date(d.settings.lastBackup)))}` : 'No backup yet'}</span><Button arrow disabled={busy} onClick={() => void save()}>{busy ? 'Preparing…' : 'Save backup'}</Button></>
         : found ? <><span className="mfoot-note">This replaces what’s on this device</span><Button tone="danger" disabled={busy} onClick={() => void restore()}>{busy ? 'Restoring…' : 'Replace and restore'}</Button></> : undefined}>
       <div className="tabs2" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'export'} className={tab === 'export' ? 'on' : ''} onClick={() => { setTab('export'); setPhrase(''); }}><Icon name="export" />Export</button>
-        <button type="button" role="tab" aria-selected={tab === 'import'} className={tab === 'import' ? 'on' : ''} onClick={() => { setTab('import'); setPhrase(''); }}><Icon name="import" />Import</button>
+        <button type="button" role="tab" aria-selected={tab === 'export'} className={tab === 'export' ? 'on' : ''} onClick={() => { setTab('export'); setPhrase(''); }}>{tab === 'export' && <Pill id="backup" tone="surface" />}<Icon name="export" />Export</button>
+        <button type="button" role="tab" aria-selected={tab === 'import'} className={tab === 'import' ? 'on' : ''} onClick={() => { setTab('import'); setPhrase(''); }}>{tab === 'import' && <Pill id="backup" tone="surface" />}<Icon name="import" />Import</button>
       </div>
       {tab === 'export' ? <>
         <div className="filecard"><span className="fic"><Icon name="json" /></span><div className="ftxt"><strong>clothcare-{today()}.json</strong><span>{plural(d.piece.size, 'piece')} · {plural(d.outfits.length, 'look')} · {plural(d.trips.length, 'trip')} · {plural(d.entries.filter((e) => e.kind === 'worn').length, 'logged look')}</span></div><Badge tone="clean">Ready</Badge></div>

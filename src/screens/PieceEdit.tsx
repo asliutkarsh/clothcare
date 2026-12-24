@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
 import { addPiece, MAX_PHOTOS, updatePiece, type NewPhoto, type PieceInput } from '../data/actions';
 import { today } from '../data/days';
+import { db } from '../data/db';
 import { useDialogs } from '../components/dialog';
+import { CleanDialog } from '../components/extras';
 import { Page } from '../components/shell';
 import { Badge, Button, Field, Head, Icon, Pic, Select, Toggle, useBack } from '../components/ui';
-import { cleanTag, plural } from '../lib/format';
+import { cleanTag, plural, readPrice } from '../lib/format';
 import { colours, readPhoto } from '../lib/photos';
 import { useData, useWide } from '../lib/store';
 
@@ -23,7 +25,7 @@ function Form({ id }: { id?: string }) {
   const wide = useWide();
   const go = useNavigate();
   const [q] = useSearchParams();
-  const { attempt, toast, confirm } = useDialogs();
+  const { attempt, toast, confirm, open } = useDialogs();
   const old = id ? d.piece.get(id) : undefined;
   const back = useBack(id ? `/wardrobe/${id}` : '/wardrobe');
   const [f, setF] = useState(() => ({
@@ -66,7 +68,13 @@ function Form({ id }: { id?: string }) {
     return () => document.removeEventListener('paste', paste);
   });
 
-  const price = f.price.trim() ? Number(f.price.replace(/[^\d.,-]/g, '').replace(/,(?=\d{1,2}$)/, '.').replaceAll(',', '')) : undefined;
+  const clean = (s: Shot) => attempt(async () => {
+    const row = typeof s === 'string' ? await db.photos.get(s) : s;
+    if (!row) throw new Error('This photo isn’t on this device.');
+    open(<CleanDialog photo={new Blob([row.data], { type: row.type })} onDone={(p) => { setDirty(true); setShots((v) => v.map((x) => (x === s ? { ...p, url: URL.createObjectURL(new Blob([p.data], { type: p.type })) } : x))); }} />);
+  });
+
+  const price = readPrice(f.price);
   const errors = { name: f.name.trim() ? '' : 'Give it a name.', category: f.category ? '' : 'Choose a category.', price: price === undefined || (price >= 0 && Number.isFinite(price)) ? '' : 'Use a number, like 45 or 45.50.' };
   const addTag = (t: string) => { const c = cleanTag(t); if (c && !f.tags.includes(c)) set('tags', [...f.tags, c]); setTag(''); };
   const save = (again: boolean) => attempt(async () => {
@@ -111,6 +119,7 @@ function Form({ id }: { id?: string }) {
           <div className="pc-head"><span className="mono">Photos · <b>{shots.length} of {MAX_PHOTOS}</b></span><Badge tone="butter">Optional</Badge></div>
           {shots.length > 0 && <div className="shots">{shots.map((s, i) => <figure key={typeof s === 'string' ? s : s.url}>{typeof s === 'string' ? <Pic piece={old!} photoId={s} alt={`Photo ${i + 1}`} /> : <img src={s.url} alt={`Photo ${i + 1}`} />}
             {i === 0 ? <figcaption>Cover</figcaption> : <button type="button" className="mk-cover" onClick={() => { setDirty(true); setShots((v) => [s, ...v.filter((x) => x !== s)]); }}>Make cover</button>}
+            <button type="button" className="wand" aria-label={`Clean the background of photo ${i + 1}`} title="Clean background" onClick={() => void clean(s)}><Icon name="wand" /></button>
             <button type="button" className="rm" aria-label={`Remove photo ${i + 1}`} onClick={() => { setDirty(true); setShots((v) => v.filter((x) => x !== s)); }}><Icon name="x" /></button></figure>)}</div>}
           {shots.length < MAX_PHOTOS && <div className="dropzone" data-small={shots.length > 0} onDragOver={(e) => { e.preventDefault(); e.currentTarget.dataset.over = 'true'; }} onDragLeave={(e) => { delete e.currentTarget.dataset.over; }} onDrop={(e) => { e.preventDefault(); delete e.currentTarget.dataset.over; void add(e.dataTransfer.files); }}>
             {!shots.length && <><span className="dz-ic"><Icon name={wide ? 'photo' : 'camera'} /></span><h3>{wide ? 'Drop photos here' : 'Start with a photo'}</h3><p>{wide ? 'JPG, PNG or WebP. A plain background and daylight look best.' : 'Lay it flat or hang it up, in daylight if you can.'}</p></>}

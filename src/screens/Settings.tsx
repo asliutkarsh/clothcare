@@ -9,6 +9,7 @@ import { PlaceField } from '../components/place';
 import { Avatar, Page } from '../components/shell';
 import { Badge, Button, Field, Head, Icon, IconButton, Select, Toggle } from '../components/ui';
 import { dayMonthYear, plural } from '../lib/format';
+import { apk } from '../lib/front';
 import { toDay } from '../data/days';
 import { applyTheme } from '../lib/native';
 import { useData, useWide } from '../lib/store';
@@ -75,7 +76,7 @@ export default function Settings() {
             <p className="data-desc">Your wardrobe is stored here and nowhere else, so clearing this {wide ? 'browser’s site data' : 'app’s data'} removes it. Save a backup now and then, or to move to another device.</p>
             <div className="data-actions"><Button tone="ink" onClick={() => open(<BackupDialog start="export" />)}>Save a backup</Button><Button tone="outline" onClick={() => open(<BackupDialog start="import" />)}>Import a backup</Button></div>
             <div className="data-note"><Icon name="shield" /><span><b>Last backup:</b> {s.lastBackup ? dayMonthYear(toDay(new Date(s.lastBackup))) : 'none yet'}</span></div>
-            <div className="scard-foot"><span className="mono">Version {__VERSION__}</span><button type="button" className="danger-link" onClick={() => void wipe()}>Delete everything</button></div>
+            <div className="scard-foot"><span className="mono">Version {__VERSION__}</span>{apk && <a className="sec-link" href={apk} download>Get the Android app</a>}<button type="button" className="danger-link" onClick={() => void wipe()}>Delete everything</button></div>
           </section>
         </div>
       </div>

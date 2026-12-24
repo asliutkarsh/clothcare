@@ -4,8 +4,9 @@ import { addDays, daysBetween, toDay, today } from '../data/days';
 import { costPerWear, health } from '../data/stats';
 import type { Entry, Piece } from '../data/types';
 import { Modal, useDialogs } from '../components/dialog';
+import { Count, Rise, Rising } from '../components/motion';
 import { Page } from '../components/shell';
-import { Bar, Button, Chip, Empty, Head, IconButton, MoreLink, Pic, Toggle } from '../components/ui';
+import { Bar, Button, Chip, Chips, Empty, Head, IconButton, Money, MoreLink, Pic, Toggle } from '../components/ui';
 import { Link } from 'react-router';
 import { dayMonth, money, plural, range } from '../lib/format';
 import { useData, useWide, type Data } from '../lib/store';
@@ -51,19 +52,20 @@ export default function Insights() {
   return (
     <Page slug="insights" title="Insights">
       <Head kicker={`Insights · ${plural(d.pieces.length, 'piece')} tracked`} title="Your wardrobe," accent={wide ? 'in numbers.' : 'counted.'} sub={wide ? 'What you wear, what it costs and how it’s cared for.' : undefined}>
+        {inside.length > 0 && (wide ? <Button tone="ink" to={`/recap?period=${key}`}>Play recap</Button> : <IconButton icon="play" tone="ink" label="Play recap" to={`/recap?period=${key}`} />)}
         {wide ? <Button tone="outline" onClick={() => open(<Customize />)}>Customize</Button> : <IconButton icon="filter" label="Choose cards" onClick={() => open(<Customize />)} />}
       </Head>
       {!worn.length ? <Empty icon="chart" title="No wears logged yet" action={<Button arrow to="/">Go to today</Button>}>Log what you wear for a week and this page starts to fill in.</Empty> : <>
-        <div className="chips" role="group" aria-label="Period">{periods.map(([k, label]) => <Chip key={k} on={k === key} onClick={() => setQ(k === '30' ? {} : { period: k }, { replace: true })}>{label}</Chip>)}</div>
+        <Chips role="group" aria-label="Period">{periods.map(([k, label]) => <Chip key={k} pill="period" on={k === key} onClick={() => setQ(k === '30' ? {} : { period: k }, { replace: true })}>{label}</Chip>)}</Chips>
         <div className="kpis">
-          <Stat tone="paper" label="Wears" value={total.toLocaleString('en')} note={change} />
-          <Stat tone="ink" label="Average cost per wear" value={money(avg, cur)} note={avg === undefined ? 'Add prices to see this' : 'All priced pieces, all time'} />
-          <Stat tone="clean" label="Wardrobe in use" value={`${h.percent}%`} note={h.unworn.length ? `${plural(h.unworn.length, 'piece')} unworn in 12 months` : 'All worn in 12 months'} />
-          <Stat tone="butter" label="Washing water" value={`${water.toLocaleString('en')} L`} note={`${plural(loads.length, 'load')}, about 12 L a piece`} />
+          <Stat tone="paper" label="Wears" value={<Count value={total} />} note={change} />
+          <Stat tone="ink" label="Average cost per wear" value={<Money value={avg} currency={cur} />} note={avg === undefined ? 'Add prices to see this' : 'All priced pieces, all time'} />
+          <Stat tone="clean" label="Wardrobe in use" value={<><Count value={h.percent} />%</>} note={h.unworn.length ? `${plural(h.unworn.length, 'piece')} unworn in 12 months` : 'Nothing left hanging'} />
+          <Stat tone="butter" label="Washing water" value={<><Count value={water} /> L</>} note={`${plural(loads.length, 'load')}, about 12 L a piece`} />
         </div>
         <div className="cards">
           {show('weeks') && <section className="card wide"><div className="card-head"><div><span className="mono">Wear frequency</span><h2 className="ctitle">Wears per week</h2></div></div>
-            <div className="barchart" role="img" aria-label={`Pieces worn each week: ${weeks.map((w) => `${range(w.from, w.to)}, ${w.n}`).join('; ')}`}>{weeks.map((w, i) => <div key={w.from} className={`barcol${i === 11 ? ' nowcol' : ''}`} title={`${range(w.from, w.to)}: ${plural(w.n, 'wear')}`}><span className="barval">{w.n}</span><span className={`bar ${i === 11 ? 'now' : 'ink'}`} style={{ height: `${(w.n / peak) * 74}%` }} /><span className="barlbl">{i === 11 ? 'Now' : wide || i % 3 === 0 ? dayMonth(w.from) : ''}</span></div>)}</div>
+            <Rising className="barchart" role="img" aria-label={`Pieces worn each week: ${weeks.map((w) => `${range(w.from, w.to)}, ${w.n}`).join('; ')}`}>{weeks.map((w, i) => <div key={w.from} className={`barcol${i === 11 ? ' nowcol' : ''}`} title={`${range(w.from, w.to)}: ${plural(w.n, 'wear')}`}><span className="barval">{w.n}</span><Rise className={`bar ${i === 11 ? 'now' : 'ink'}`} to={`${(w.n / peak) * 74}%`} /><span className="barlbl">{i === 11 ? 'Now' : wide || i % 3 === 0 ? dayMonth(w.from) : ''}</span></div>)}</Rising>
             <p className="chart-note">Each bar counts every piece worn. This week is in blue{left > 0 && `, with ${plural(left, 'day')} to go`}.</p></section>}
           {show('mix') && <section className="card"><div className="card-head"><div><span className="mono">Wardrobe mix</span><h2 className="ctitle">What you own</h2></div><span className="mono">{plural(d.pieces.length, 'piece')}</span></div>
             <div className="mix">{cats.map(([c, n]) => <Link key={c} to={`/wardrobe?cat=${encodeURIComponent(c)}`} className="mixrow"><span>{c}</span><span className="mixbar"><Bar value={(n / cats[0][1]) * 100} /></span><b>{n}<small>{Math.round((n / d.pieces.length) * 100)}%</small></b></Link>)}</div></section>}
@@ -73,16 +75,16 @@ export default function Insights() {
             {costs.length ? <div className="watch-list">{costs.map(({ p, n, c }) => <Link key={p.id} className="wrow2" to={`/wardrobe/${p.id}`}><div className="wrow2-top"><span className="wrow2-name">{p.name}</span><span className="wrow2-val">{money(c, cur)} · {n ? plural(n, 'wear') : 'not worn'}</span></div><div className="wrow2-bar"><Bar value={(c / costs[0].c) * 100} /></div></Link>)}</div> : <p className="chart-note">Add what you paid to see which pieces need more wear.</p>}
             <div className="card-foot"><span>Average <b>{money(avg, cur)}</b></span><MoreLink to="/wardrobe?sort=cost">All pieces</MoreLink></div></section>}
           {show('care') && <section className="card impact"><div className="card-head"><div><span className="mono">Care and use · {name}</span><h2 className="ctitle">A wardrobe that <em>works for you.</em></h2></div></div>
-            <div className="impact-big"><b>{count.size}</b><span>of {plural(d.pieces.length, 'piece')} worn</span></div>
+            <div className="impact-big"><b><Count value={count.size} /></b><span>of {plural(d.pieces.length, 'piece')} worn</span></div>
             <div className="impact-rows"><div className="irow"><span>Looks logged</span><b>{inside.length}</b></div><div className="irow"><span>Loads washed</span><b>{loads.length}</b></div><div className="irow"><span>Pieces washed</span><b>{loads.reduce((a, l) => a + l.pieceIds.length, 0)}</b></div><div className="irow"><span>Not worn in 12 months</span><b>{h.unworn.length}</b></div></div>
-            {h.unworn.length > 0 && <div className="impact-foot"><p>Plan one this week, or pass it on.</p><Link className="impact-link" to="/wardrobe?sort=forgotten">See them</Link></div>}</section>}
+            {h.unworn.length > 0 && <div className="impact-foot"><p>Plan one this week, or pass it on.</p><Link className="impact-link" to="/let-go">See them</Link></div>}</section>}
         </div>
       </>}
     </Page>
   );
 }
 
-const Stat = ({ tone, label, value, note }: { tone: string; label: string; value: string; note: string }) => <article className="stat" data-tone={tone}><span className="stat-label">{label}</span><span className="stat-value">{value}</span><span className="stat-note">{note}</span></article>;
+const Stat = ({ tone, label, value, note }: { tone: string; label: string; value: React.ReactNode; note: string }) => <article className="stat" data-tone={tone}><span className="stat-label">{label}</span><span className="stat-value">{value}</span><span className="stat-note">{note}</span></article>;
 
 function Customize() {
   const { settings } = useData();

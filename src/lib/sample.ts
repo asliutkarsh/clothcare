@@ -77,6 +77,11 @@ export async function loadSample() {
     trip(-52, 3, { name: 'Autumn in Porto', city: 'Porto', place: { name: 'Porto', lat: 41.15, lon: -8.61 }, packing: pack(['trench', 'jeans', 'boots', 'slip', 'blazer'], ['Phone charger', 'Toiletries'], 7) }, []),
   ];
 
+  // One piece that has already moved on, so its history has something in it.
+  const sun = { ...row(199), name: 'Striped Sundress', category: 'Dresses', colour: 'Yellow', price: 75, size: 'S', fabric: 'Cotton poplin', tags: ['summer'], status: 'clean' as Care, favourite: false, needsPress: false, archived: true, photoIds: [], gone: { how: 'sold' as const, on: addDays(now, -34), got: 30, looks: [] } };
+  ps.push(sun);
+  for (const ago of [195, 188, 181, 172, 166, 161, 155, 149, 144]) es.push({ ...row(ago), day: addDays(now, -ago), kind: 'worn', pieceIds: [sun.id] });
+
   await db.transaction('rw', [db.pieces, db.outfits, db.entries, db.loads, db.trips, db.settings], async () => {
     // Only ever fills an empty wardrobe.
     if (await db.pieces.count()) return;

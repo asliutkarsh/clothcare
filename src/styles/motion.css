@@ -1,0 +1,69 @@
+/* Movement. Anything set by script lives in components/motion.tsx. */
+
+/* The sliding highlight. Its owner drops its own fill and keeps the text colour. */
+.sb-item,.mt-ic,.chip.slides,.s-wardrobe .vt,.ttabs button,.tabs2 button { position:relative; isolation:isolate; transition:color .18s ease; }
+.pill { position:absolute; inset:-1px; z-index:-1; border-radius:inherit; background:var(--color-ink); }
+.vt .pill,.ttabs .pill,.tabs2 .pill,.mt-ic .pill { inset:0; }
+.pill[data-tone='surface'] { background:var(--color-surface); box-shadow:0 1px 3px rgba(18,19,15,.12); }
+.sb-item.on,.sb-item.on:hover,.mtab.on .mt-ic,.chip.slides.on,.s-wardrobe .chip.slides.on,.s-wardrobe .vt.on,.tabs2 button.on,.ttabs[data-active='days'] [data-t='days'],.ttabs[data-active='packing'] [data-t='packing'] { background:none; box-shadow:none; }
+.sb-item.on,.sb-item.on:hover { border-color:transparent; }
+
+/* Presses */
+.btn,.icon-btn,.chip,.act,.mrow,.pick,.opt { transition:transform .16s cubic-bezier(.2,.8,.3,1),background-color .18s ease,border-color .18s ease,color .18s ease; }
+.btn:active,.icon-btn:active,.chip:active { transform:scale(.955); }
+.mrow:active,.opt:active,.pick:active { transform:scale(.985); }
+.btn-arrow { transition:transform .22s cubic-bezier(.2,.8,.3,1); }
+@media (hover:hover) { .btn:hover .btn-arrow,.sec-link:hover .ic { transform:translateX(3px); } .sec-link .ic { transition:transform .22s cubic-bezier(.2,.8,.3,1); } }
+.item-media,.ocard-media,.orow { transition:transform .2s cubic-bezier(.2,.8,.3,1); }
+.card-link:active :is(.item-media,.ocard-media,.orow) { transform:scale(.975); }
+.toggle-thumb { transition:transform .32s cubic-bezier(.3,1.5,.5,1) !important; }
+.pop { display:inline-flex; }
+
+/* Ticks */
+@keyframes pop { from { transform:scale(.3); opacity:0; } 60% { transform:scale(1.18); opacity:1; } }
+.chkmark,.lcheck-on,.item-check,.pick.on .pick-badge,.opt.on .radio .ic { animation:pop .26s cubic-bezier(.2,.8,.3,1); }
+.chklabel { transition:color .2s ease,opacity .2s ease; }
+
+/* Dialogs and messages */
+dialog.modal { animation:none !important; }
+@keyframes shade { from { opacity:0; } }
+dialog.modal::backdrop { animation:shade .2s ease; transition:opacity .16s ease; }
+dialog.modal[data-leaving='true'] { pointer-events:none; }
+dialog.modal[data-leaving='true']::backdrop { opacity:0; }
+.toasts { inset:auto auto 28px 50%; color:inherit; pointer-events:none; }
+.toast { animation:none; pointer-events:auto; width:100%; }
+.notes { transform-origin:92% 0; }
+@media (max-width:899px) {
+  .toasts { inset:auto auto calc(92px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))) 50%; }
+  .m-head { position:relative; padding-top:26px; touch-action:none; cursor:grab; }
+  .m-head::before { content:''; position:absolute; top:9px; left:50%; width:38px; height:4px; margin-left:-19px; border-radius:4px; background:var(--color-line-strong); }
+  /* Covers the gap when a sheet is pulled up past its edge. */
+  dialog.modal { overflow:visible; } dialog.modal::after { content:''; position:absolute; top:100%; left:0; right:0; height:60px; background:var(--color-surface); }
+  .modal-in { overflow:hidden; border-radius:inherit; }
+}
+
+/* A card's picture growing into the next screen */
+::view-transition-group(hero) { animation-duration:.38s; animation-timing-function:cubic-bezier(.2,.8,.3,1); }
+::view-transition-image-pair(hero) { overflow:hidden; border-radius:26px; }
+::view-transition-old(hero),::view-transition-new(hero) { width:100%; height:100%; object-fit:cover; animation-duration:.26s; }
+::view-transition-old(root),::view-transition-new(root) { animation-duration:.24s; }
+
+/* Calendar */
+.daysbox { position:relative; overflow:clip; overflow-clip-margin:4px; }
+.s-calendar .entryrow + .entryrow .dayentry { margin-top:16px; padding-top:6px; border-top:1px solid var(--color-line); }
+
+/* Today's look, logged */
+.stamp { position:absolute; right:22px; bottom:22px; z-index:3; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 15px 8px; border:2.5px solid var(--color-chalk); border-radius:12px; background:rgba(35,72,216,.9); color:#fff; box-shadow:0 10px 26px rgba(18,19,15,.3); outline:1px dashed rgba(255,255,255,.55); outline-offset:-7px; }
+.stamp b { font-family:var(--font-display); font-size:21px; font-weight:800; line-height:1; letter-spacing:.02em; text-transform:uppercase; }
+.stamp small { font-family:var(--font-mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; line-height:1; }
+
+/* A finished wash */
+.bubbles { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
+.bubbles i { position:absolute; bottom:0; border-radius:50%; border:1.5px solid rgba(255,255,255,.85); background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.9),rgba(255,255,255,.18) 42%,rgba(160,185,255,.28)); }
+.s-washed .hero-stat { z-index:3; }
+
+@media (prefers-reduced-motion:reduce) {
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*) { animation:none !important; }
+  dialog.modal::backdrop { animation:none; transition:none; }
+  .bubbles { display:none; }
+}

@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router';
+import { Cards } from '../components/motion';
 import { Page } from '../components/shell';
 import { NoLooks } from '../components/dialogs';
-import { Button, Chip, Empty, Head, Icon, IconButton, outfitCost, OutfitCard } from '../components/ui';
+import { Button, Chip, Chips, Empty, Head, Icon, IconButton, outfitCost, OutfitCard } from '../components/ui';
 import { plural } from '../lib/format';
 import { nextPlan, useData, useWide } from '../lib/store';
 import type { Outfit } from '../data/types';
@@ -23,14 +24,14 @@ export default function Outfits() {
   return (
     <Page slug="outfits" title="Outfits">
       <Head kicker={`${plural(saved, 'look')} · ${planned} planned`} title={wide ? 'Outfits,' : 'Ready'} accent={wide ? 'ready when you are.' : 'when you are.'} sub={wide ? 'Saved combinations and planned looks, all built from pieces you already own.' : undefined}>
-        {wide ? <><Button tone="outline" to="/calendar">Open calendar</Button><Button arrow to="/outfits/new">Create outfit</Button></> : <IconButton icon="plus" tone="ink" label="Create outfit" to="/outfits/new" />}
+        {wide ? <><Button tone="outline" to="/shuffle">Shuffle</Button><Button arrow to="/outfits/new">Create outfit</Button></> : <><IconButton icon="shuffle" label="Shuffle a look" to="/shuffle" /><IconButton icon="plus" tone="ink" label="Create outfit" to="/outfits/new" /></>}
       </Head>
       {!d.outfits.length ? <NoLooks /> : <>
         <div className="otabs">
-          <div className="chips">{tabs.map(([k, label, f]) => { const n = d.outfits.filter(f).length; return (n > 0 || k === 'all' || k === tab) && <Chip key={k} on={k === tab} count={n} onClick={() => set('show', k, 'all')}>{label}</Chip>; })}</div>
+          <Chips>{tabs.map(([k, label, f]) => { const n = d.outfits.filter(f).length; return (n > 0 || k === 'all' || k === tab) && <Chip key={k} pill="looks" on={k === tab} count={n} onClick={() => set('show', k, 'all')}>{label}</Chip>; })}</Chips>
           <label className="sort"><span>Sort:</span><select value={sort} onChange={(e) => set('sort', e.target.value, 'recent')}><option value="recent">Recently worn</option><option value="new">Newest first</option><option value="name">Name</option><option value="cost">Lowest cost per wear</option></select><Icon name="down" /></label>
         </div>
-        {shown.length ? <div className="ogrid">{shown.map((o) => <OutfitCard key={o.id} outfit={o} />)}</div> : <Empty icon="sparkles" title="None here yet" action={<Button tone="outline" onClick={() => set('show', 'all', 'all')}>Show all</Button>} />}
+        {shown.length ? <Cards className="ogrid" count={shown.length}>{shown.map((o, i) => <OutfitCard key={o.id} index={i} count={shown.length} outfit={o} />)}</Cards> : <Empty icon="sparkles" title="None here yet" action={<Button tone="outline" onClick={() => set('show', 'all', 'all')}>Show all</Button>} />}
       </>}
     </Page>
   );

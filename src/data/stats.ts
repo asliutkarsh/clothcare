@@ -1,4 +1,4 @@
-import { addDays } from './days';
+import { addDays, fromDay } from './days';
 import type { Day, Entry, Piece } from './types';
 
 export interface Wear { count: number; last?: Day }
@@ -25,10 +25,11 @@ export function lookCost(pieces: Piece[], wears: Map<string, Wear>): number | un
   return costs.length ? costs.reduce((a, b) => a + b, 0) : undefined;
 }
 
-/** Share of the active wardrobe worn in the past year, and the pieces that were not. */
+/** Share of the active wardrobe worn in the past year, and the pieces that were not. Pieces added in the last 60 days get time to be worn first. */
 export function health(pieces: Piece[], wears: Map<string, Wear>, now: Day) {
   const since = addDays(now, -365);
   const active = pieces.filter((p) => !p.archived);
-  const unworn = active.filter((p) => (wears.get(p.id)?.last ?? '') < since);
+  const fresh = fromDay(addDays(now, -60)).getTime();
+  const unworn = active.filter((p) => (wears.get(p.id)?.last ?? '') < since && p.createdAt < fresh);
   return { percent: active.length ? Math.round((1 - unworn.length / active.length) * 100) : 100, unworn };
 }

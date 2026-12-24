@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
 import { logWear, planLook, saveOutfit } from '../data/actions';
 import { lookCost } from '../data/stats';
 import { useDialogs } from '../components/dialog';
 import { matches, PickGrid, planForTrip, SearchBox } from '../components/dialogs';
+import { ease, spring } from '../components/motion';
 import { Page } from '../components/shell';
-import { Button, Chip, Empty, Field, Head, Icon, Metric, Pic, Select, useBack } from '../components/ui';
+import { Button, Chip, Chips, Empty, Field, Head, Icon, Metric, Pic, Select, useBack } from '../components/ui';
 import { cleanTag, money, nearDay, plural } from '../lib/format';
 import { lookPieces, useData, useWide } from '../lib/store';
 
@@ -86,12 +88,13 @@ function Form({ id }: { id?: string }) {
         <section className="canvas-card">
           <div className="canvas-head"><div className="canvas-head-left"><span className="mono">The table · <b>{plural(pieces.length, 'piece')}</b></span></div>{pieces.length > 0 && <button type="button" className="clear-btn" onClick={() => { setDirty(true); setSwap(undefined); setIds([]); }}><Icon name="trash" />Clear</button>}</div>
           <div className="stage" data-n={Math.min(pieces.length, 6)}>
-            {pieces.map((p, i) => (
-              <div key={p.id} className={`piece${swap === p.id ? ' swapping' : ''}`} draggable={wide} onDragStart={(e) => e.dataTransfer.setData('text/plain', p.id)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const from = e.dataTransfer.getData('text/plain'); if (ids.includes(from)) move(from, p.id); }}>
+            <AnimatePresence mode="popLayout" initial={false}>{pieces.map((p, i) => (
+              <motion.div key={p.id} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.14 } }} transition={{ duration: 0.24, ease, layout: spring }}
+                className={`piece${swap === p.id ? ' swapping' : ''}`} draggable={wide} onDragStartCapture={(e) => e.dataTransfer.setData('text/plain', p.id)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const from = e.dataTransfer.getData('text/plain'); if (ids.includes(from)) move(from, p.id); }}>
                 <button type="button" className="piece-pick" aria-label={`Swap ${p.name}`} aria-pressed={swap === p.id} onClick={() => startSwap(p.id)}><Pic piece={p} /></button>
                 <span className="num">{String(i + 1).padStart(2, '0')} · {p.category}</span><button type="button" className="rm" aria-label={`Remove ${p.name}`} onClick={() => drop(p.id)}><Icon name="x" /></button><div className="piece-name"><span>{swap === p.id ? 'Choose a swap' : p.name}</span></div>
-              </div>
-            ))}
+              </motion.div>
+            ))}</AnimatePresence>
             {!pieces.length && <div className="stage-empty"><Icon name="shirt" /><strong>The table is empty</strong><span>Choose pieces {wide ? 'on the right' : 'below'} to start.</span></div>}
           </div>
           <div className="canvas-foot"><span className="mono">{pieces.length ? wide ? 'Tap a piece to swap it · drag to reorder' : 'Tap a piece to swap it' : ''}</span>{cost !== undefined && <span className="mono"><b>{money(cost, d.settings.currency)} / wear</b></span>}</div>
@@ -104,7 +107,7 @@ function Form({ id }: { id?: string }) {
           <section className="pickcard" ref={picker}>
             <div className="sec-head"><h2 className="sec-title">{swap ? `Swap ${d.piece.get(swap)?.name}` : 'Add from wardrobe'}</h2>{swap ? <button type="button" className="linkish" onClick={() => setSwap(undefined)}>Cancel swap</button> : <span className="mono">{plural(d.pieces.length, 'piece')}</span>}</div>
             <SearchBox value={query} onChange={setQuery} label="Search by name or tag" />
-            <div className="chips"><Chip on={!cat} onClick={() => setCat('')}>All</Chip>{cats.map((c) => <Chip key={c} on={cat === c} onClick={() => setCat(cat === c ? '' : c)}>{c}</Chip>)}</div>
+            <Chips><Chip pill="pick" on={!cat} onClick={() => setCat('')}>All</Chip>{cats.map((c) => <Chip key={c} pill="pick" on={cat === c} onClick={() => setCat(cat === c ? '' : c)}>{c}</Chip>)}</Chips>
             {list.length ? <PickGrid pieces={swap ? list.filter((p) => !ids.includes(p.id)) : list} picked={ids} onToggle={toggle} /> : <p className="msub">{d.pieces.length ? 'Nothing matches that.' : 'Add some pieces to your wardrobe first.'}</p>}
           </section>
           {!wide && (!old || old.draft) && <Button tone="ghost" onClick={() => void save(true)}>Save as a draft</Button>}

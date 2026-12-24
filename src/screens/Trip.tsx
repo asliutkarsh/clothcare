@@ -5,8 +5,9 @@ import { fromDay, today } from '../data/days';
 import type { Day, PackItem } from '../data/types';
 import { Modal, useDialogs } from '../components/dialog';
 import { LookDialog, PiecePicker, planForTrip, TripDialog } from '../components/dialogs';
+import { Pill, Pop, Row, Rows } from '../components/motion';
 import { Page } from '../components/shell';
-import { Badge, Bar, Button, Chip, Empty, Field, Head, Icon, IconButton, LookPic, MoreLink, useBack } from '../components/ui';
+import { Badge, Bar, Button, Chip, Chips, Empty, Field, Head, Icon, IconButton, LookPic, MoreLink, useBack } from '../components/ui';
 import { dayMonth, inDays, lookName, plural, range, weekday, weekdayLong } from '../lib/format';
 import { lookPieces, useData, useWide } from '../lib/store';
 import { skyIcon, skyWord, useWeather } from '../lib/weather';
@@ -61,13 +62,13 @@ export default function TripScreen() {
   );
   const pack = (
     <aside className="pack">
-      <div className="sec-head"><span className="mono">Packing list</span>{t.packing.length > 0 && <Badge tone={done === t.packing.length ? 'clean' : 'neutral'} dot>{done === t.packing.length ? 'All packed' : `${t.packing.length - done} to go`}</Badge>}</div>
+      <div className="sec-head"><span className="mono">Packing list</span>{t.packing.length > 0 && <Pop on={done === t.packing.length}><Badge tone={done === t.packing.length ? 'clean' : 'neutral'} dot>{done === t.packing.length ? 'All packed' : `${t.packing.length - done} to go`}</Badge></Pop>}</div>
       <h2>{t.packing.length ? <>Everything, <em>{plural(t.packing.length, 'thing')}.</em></> : <>Nothing on the list <em>yet.</em></>}</h2>
       {t.packing.length > 0 && <div className="pack-progress"><div className="pack-top"><span><b>{done} of {t.packing.length}</b> packed</span></div><div className="pack-bar"><Bar value={(done / t.packing.length) * 100} /></div></div>}
-      {groups.length > 1 && <div className="chips"><Chip on={kind === 'All'} count={t.packing.length} onClick={() => setKind('All')}>All</Chip>{groups.map(({ g, items }) => <Chip key={g} on={kind === g} count={items.length} onClick={() => setKind(g)}>{g}</Chip>)}</div>}
-      <div className="pack-list">{groups.filter(({ g }) => kind === 'All' || kind === g || !groups.some((x) => x.g === kind)).map(({ g, items }) => <div key={g}><div className="pgroup">{g}</div>{items.map((p) => (
-        <div className="chkrow" data-checked={p.packed} key={p.id}><button type="button" className="chk" role="checkbox" aria-checked={p.packed} onClick={() => void tick(p)}><span className="chkbox">{p.packed && <span className="chkmark"><Icon name="check" /></span>}</span><span className="chkbody"><span className="chklabel">{p.label}</span>{p.detail && <span className="chkdetail">{p.detail}</span>}</span></button><button type="button" className="chkx" aria-label={`Remove ${p.label}`} onClick={() => void drop(p)}><Icon name="x" /></button></div>
-      ))}</div>)}</div>
+      {groups.length > 1 && <Chips><Chip pill="pack" on={kind === 'All'} count={t.packing.length} onClick={() => setKind('All')}>All</Chip>{groups.map(({ g, items }) => <Chip key={g} pill="pack" on={kind === g} count={items.length} onClick={() => setKind(g)}>{g}</Chip>)}</Chips>}
+      <div className="pack-list">{groups.filter(({ g }) => kind === 'All' || kind === g || !groups.some((x) => x.g === kind)).map(({ g, items }) => <div key={g}><div className="pgroup">{g}</div><Rows>{items.map((p) => (
+        <Row key={p.id}><div className="chkrow" data-checked={p.packed}><button type="button" className="chk" role="checkbox" aria-checked={p.packed} onClick={() => void tick(p)}><span className="chkbox">{p.packed && <span className="chkmark"><Icon name="check" /></span>}</span><span className="chkbody"><span className="chklabel">{p.label}</span>{p.detail && <span className="chkdetail">{p.detail}</span>}</span></button><button type="button" className="chkx" aria-label={`Remove ${p.label}`} onClick={() => void drop(p)}><Icon name="x" /></button></div></Row>
+      ))}</Rows></div>)}</div>
       <form className="pack-add" onSubmit={(e) => { e.preventDefault(); add(); }}><input value={extra} maxLength={60} placeholder="Add something else" aria-label="Add something else" enterKeyHint="done" onChange={(e) => setExtra(e.target.value)} /><IconButton icon="plus" size="sm" label="Add" type="submit" /></form>
       {wide && <div className="pack-foot"><span className="mono">From your wardrobe</span><Button size="sm" tone="outline" onClick={fromWardrobe}>Add pieces</Button></div>}
     </aside>
@@ -77,7 +78,7 @@ export default function TripScreen() {
     <Page slug="trip" title={t.name || t.city} back={{ to: '/trips', label: 'Trips' }} actions={<IconButton icon="edit" tone="ghost" label="Edit trip" onClick={edit} />}
       foot={tab === 'packing' ? <Button size="lg" onClick={fromWardrobe}>Add from wardrobe</Button> : open1 ? <Button size="lg" onClick={() => choose(open1)}>Choose a look for {weekday(open1)}</Button> : <Button size="lg" onClick={() => setQ({ show: 'packing' }, { replace: true })}>Open packing list</Button>}>
       <Head kicker={wide ? `Trip · ${t.city} · ${inDays(t.start)}` : t.city} title={t.name || t.city} sub={`${range(t.start, t.end)}, ${looks} of ${plural(t.days.length, 'day')} planned`}>{wide && <><Button tone="outline" onClick={edit}>Edit trip</Button>{open1 ? <Button arrow onClick={() => choose(open1)}>Choose a look</Button> : <Button arrow tone="outline" onClick={() => void go('/outfits/new')}>Build a look</Button>}</>}</Head>
-      {wide ? <div className="content">{days}{pack}</div> : <><div className="ttabs" role="tablist" data-active={tab}>{(['days', 'packing'] as const).map((k) => <button key={k} type="button" role="tab" data-t={k} aria-selected={tab === k} onClick={() => setQ(k === 'days' ? {} : { show: k }, { replace: true })}>{k === 'days' ? 'Days' : 'Packing'}</button>)}</div>{tab === 'days' ? days : pack}</>}
+      {wide ? <div className="content">{days}{pack}</div> : <><div className="ttabs" role="tablist" data-active={tab}>{(['days', 'packing'] as const).map((k) => <button key={k} type="button" role="tab" data-t={k} aria-selected={tab === k} onClick={() => setQ(k === 'days' ? {} : { show: k }, { replace: true })}>{tab === k && <Pill id="trip" />}{k === 'days' ? 'Days' : 'Packing'}</button>)}</div>{tab === 'days' ? days : pack}</>}
       <SectionEnd onDelete={() => void remove()} />
     </Page>
   );

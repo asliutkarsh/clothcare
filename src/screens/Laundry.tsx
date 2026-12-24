@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { Link, useSearchParams } from 'react-router';
 import { finishWash, setCare } from '../data/actions';
 import type { Piece } from '../data/types';
 import { useDialogs } from '../components/dialog';
 import { LookDialog } from '../components/dialogs';
+import { Count, Row, Rows } from '../components/motion';
 import { Page } from '../components/shell';
 import { Badge, Button, Empty, Head, Icon, LaundryRow, LookPic, MoreLink, type IconName } from '../components/ui';
 import { addDays, toDay, today } from '../data/days';
@@ -35,15 +37,15 @@ export default function Laundry() {
       <Head kicker={wide ? `Laundry room · ${dirty.length} to wash · ${press.length} to press · ${clean.length} ready` : `${dirty.length} to wash · ${press.length} to press`} title="The wash," accent="sorted." sub={wide ? 'Choose what goes in, follow each piece’s care notes, and mark it done when it’s dry.' : undefined}>
         {!wide && <Badge tone={dirty.length || press.length ? 'dirty' : 'clean'} dot>{dirty.length + press.length ? `${dirty.length + press.length} waiting` : 'All clean'}</Badge>}
       </Head>
-      {!wide && <div className="msum"><Link className="tile t-clean" to="/wardrobe?care=clean"><span className="tl">Clean</span><span className="tv">{clean.length}</span></Link><Link className="tile t-press" to="/wardrobe?care=press"><span className="tl">To press</span><span className="tv">{press.length}</span></Link><Link className="tile t-dirty" to="/wardrobe?care=dirty"><span className="tl">To wash</span><span className="tv">{dirty.length}</span></Link></div>}
+      {!wide && <div className="msum"><Link className="tile t-clean" to="/wardrobe?care=clean"><span className="tl">Clean</span><span className="tv"><Count value={clean.length} /></span></Link><Link className="tile t-press" to="/wardrobe?care=press"><span className="tl">To press</span><span className="tv"><Count value={press.length} /></span></Link><Link className="tile t-dirty" to="/wardrobe?care=dirty"><span className="tl">To wash</span><span className="tv"><Count value={dirty.length} /></span></Link></div>}
       <div className="lanes">
         {laneBox('dirty', 'wash', 'In the wash', dirty.length, dirty.length ? 'Untick anything that isn’t going in this time.' : 'Nothing waiting.',
-          <div className="lane-list">{dirty.map((p) => <LaundryRow key={p.id} piece={p} checked={!off.includes(p.id)} onToggle={() => setOff((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} />)}</div>,
+          <div className="lane-list"><Rows>{dirty.map((p) => <Row key={p.id}><LaundryRow piece={p} checked={!off.includes(p.id)} onToggle={() => setOff((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} /></Row>)}</Rows></div>,
           dirty.length > 0 && <><span className="mono">About {chosen.length * 12} L of water</span><Button arrow size={wide ? 'sm' : 'md'} disabled={!chosen.length} onClick={() => void wash()}>{chosen.length ? `Washed ${plural(chosen.length, 'piece')}` : 'Choose pieces'}</Button></>)}
         {laneBox('press', 'iron', 'Needs pressing', press.length, press.length ? 'Clean but creased. Tap a piece when it’s done.' : 'Nothing to iron.',
-          <div className="lane-list">{press.map((p) => <LaundryRow key={p.id} piece={p} onToggle={() => void pressed([p])} />)}</div>,
+          <div className="lane-list"><Rows>{press.map((p) => <Row key={p.id}><LaundryRow piece={p} onToggle={() => void pressed([p])} /></Row>)}</Rows></div>,
           press.length > 1 && <><span className="mono">{plural(press.length, 'piece')}</span><Button arrow size={wide ? 'sm' : 'md'} tone="outline" onClick={() => void pressed(press)}>Pressed all {press.length}</Button></>)}
-        {wide && laneBox('clean', 'shirt', 'Clean and ready', clean.length, 'Ready for the week ahead.', <div className="lane-list">{top.map((p) => <LaundryRow key={p.id} piece={p} />)}{clean.length > top.length && <div className="lane-more"><Icon name="checks" />{clean.length - top.length} more in the wardrobe</div>}</div>, <><span className="mono">{clean.length} of {d.pieces.length}</span><MoreLink to="/wardrobe?care=clean">Open wardrobe</MoreLink></>)}
+        {wide && laneBox('clean', 'shirt', 'Clean and ready', clean.length, 'Ready for the week ahead.', <div className="lane-list"><Rows>{top.map((p) => <Row key={p.id}><LaundryRow piece={p} /></Row>)}</Rows>{clean.length > top.length && <div className="lane-more"><Icon name="checks" />{clean.length - top.length} more in the wardrobe</div>}</div>, <><span className="mono">{clean.length} of {d.pieces.length}</span><MoreLink to="/wardrobe?care=clean">Open wardrobe</MoreLink></>)}
       </div>
     </Page>
   );
@@ -60,7 +62,7 @@ function Washed({ ids, litres }: { ids: string[]; litres: number }) {
   return (
     <Page slug="washed" title="Laundry done" back={{ to: '/laundry', label: 'Laundry' }} foot={<><Button size="lg" tone="outline" to="/laundry">Laundry</Button><Button size="lg" to="/">Back to today</Button></>}>
       <Head kicker="Laundry room · Done" title="Laundry day," accent="handled." />
-      <section className="hero"><div className="hero-copy"><span className="kicker">{waiting ? `${waiting} still waiting` : 'All caught up'}</span><h2>Fresh, folded, <em>back in rotation.</em></h2><p>{plural(pieces.length, 'piece')} washed. {press.length ? `${plural(press.length, 'piece')} ${press.length === 1 ? 'needs' : 'need'} pressing before ${press.length === 1 ? 'it’s' : 'they’re'} ready.` : 'Everything in this load is ready to wear.'}</p><div className="hero-actions"><Button onClick={() => open(<LookDialog mode="plan" day={addDays(today(), 1)} />)}>Plan tomorrow’s look</Button><Link className="hero-link" to="/wardrobe?care=clean">See what’s clean <Icon name="arrow" /></Link></div></div><div className="hero-media strip"><LookPic pieces={pieces} /><span className="hero-stat"><i />{ready} of {d.pieces.length} ready to wear</span></div></section>
+      <section className="hero"><div className="hero-copy"><span className="kicker">{waiting ? `${waiting} still waiting` : 'All caught up'}</span><h2>Fresh, folded, <em>back in rotation.</em></h2><p>{plural(pieces.length, 'piece')} washed. {press.length ? `${plural(press.length, 'piece')} ${press.length === 1 ? 'needs' : 'need'} pressing before ${press.length === 1 ? 'it’s' : 'they’re'} ready.` : 'Everything in this load is ready to wear.'}</p><div className="hero-actions"><Button onClick={() => open(<LookDialog mode="plan" day={addDays(today(), 1)} />)}>Plan tomorrow’s look</Button><Link className="hero-link" to="/wardrobe?care=clean">See what’s clean <Icon name="arrow" /></Link></div></div><div className="hero-media strip"><LookPic pieces={pieces} /><Bubbles /><span className="hero-stat"><i />{ready} of {d.pieces.length} ready to wear</span></div></section>
       <div className="done-grid">
         {fresh.length > 0 && <section className="dcard"><div className="sec-head"><h2 className="sec-title">Washed and fresh<small>{plural(fresh.length, 'piece')}</small></h2><Badge tone="clean" dot>Clean</Badge></div><div className="dlist">{fresh.map((p) => <LaundryRow key={p.id} piece={p} />)}</div></section>}
         {press.length > 0 && <section className="dcard"><div className="sec-head"><h2 className="sec-title">To press<small>{plural(press.length, 'piece')}</small></h2><Badge tone="press" dot>Press</Badge></div><div className="dlist">{press.map((p) => <LaundryRow key={p.id} piece={p} />)}</div><div className="dfoot"><span className="mono">Best done in one go</span><Button size="sm" tone="outline" onClick={() => void pressed()}>Pressed them</Button></div></section>}
@@ -72,3 +74,9 @@ function Washed({ ids, litres }: { ids: string[]; litres: number }) {
     </Page>
   );
 }
+
+/** A few soap bubbles for a finished load. */
+const Bubbles = () => <span className="bubbles" aria-hidden>{Array.from({ length: 14 }, (_, i) => {
+  const size = 10 + ((i * 37) % 30);
+  return <motion.i key={i} style={{ left: `${(i * 53) % 96}%`, width: size, height: size }} initial={{ y: 40, opacity: 0, scale: 0.4 }} animate={{ y: -260 - ((i * 29) % 90), x: [0, i % 2 ? 14 : -14, 0], opacity: [0, 0.9, 0.9, 0], scale: 1 }} transition={{ duration: 2.2 + ((i * 17) % 12) / 10, delay: (i % 7) * 0.13, ease: 'easeOut' }} />;
+})}</span>;

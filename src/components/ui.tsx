@@ -1,16 +1,20 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { motion } from 'motion/react';
+import { Link, useNavigate, useViewTransitionState } from 'react-router';
 import {
-  Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bell, CalendarDays, CalendarPlus, Camera, ChartColumn, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Cloud, CloudFog, CloudRain, CloudSnow, CloudSun, Droplet, Ellipsis, FileDown, FileJson, FileUp, House, ImagePlus, Info, LayoutGrid, Leaf, List, Luggage, MapPin, Moon, Pencil, Plane, Plus, Repeat, Search, Settings, Share2, ShieldCheck, Shirt, SlidersHorizontal, Sparkles, Sun, Tag as TagIcon, Trash2, Undo2, Upload, User, WashingMachine, X, type LucideIcon,
+  Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bell, CalendarDays, CalendarPlus, Camera, ChartColumn, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Cloud, CloudFog, CloudRain, CloudSnow, CloudSun, Download, Droplet, Ellipsis, FileDown, FileJson, FileUp, HandHeart, House, ImagePlus, Info, LayoutGrid, Leaf, List, Lock, LockOpen, Luggage, MapPin, Moon, Pencil, Plane, Play, Plus, Repeat, Search, Settings, Share2, ShieldCheck, Shirt, Shuffle, SlidersHorizontal, Sparkles, Sun, Tag as TagIcon, Trash2, Undo2, Upload, User, WandSparkles, WashingMachine, X, type LucideIcon,
 } from 'lucide-react';
 import { drawing, usePhoto } from '../lib/photos';
 import type { Care, Outfit, Piece } from '../data/types';
 import { costPerWear, lookCost } from '../data/stats';
 import { agoText, careLabel, describe, money, nearDay, plural } from '../lib/format';
 import { lookPieces, nextPlan, useData, type Data } from '../lib/store';
+import { card, Count, ease, MotionLink, Pill, Pop, useEntering } from './motion';
+
+export { Bar } from './motion';
 
 const icons = {
-  archive: Archive, back: ArrowLeft, arrow: ArrowRight, open: ArrowUpRight, bell: Bell, calendar: CalendarDays, plan: CalendarPlus, camera: Camera, chart: ChartColumn, check: Check, checks: CheckCheck, down: ChevronDown, left: ChevronLeft, right: ChevronRight, done: CircleCheck, clock: Clock, cloud: Cloud, fog: CloudFog, rain: CloudRain, snow: CloudSnow, 'cloud-sun': CloudSun, droplet: Droplet, more: Ellipsis, export: FileDown, json: FileJson, import: FileUp, home: House, photo: ImagePlus, info: Info, grid: LayoutGrid, leaf: Leaf, list: List, luggage: Luggage, pin: MapPin, moon: Moon, edit: Pencil, plane: Plane, plus: Plus, repeat: Repeat, search: Search, settings: Settings, share: Share2, shield: ShieldCheck, shirt: Shirt, filter: SlidersHorizontal, sparkles: Sparkles, sun: Sun, tag: TagIcon, trash: Trash2, undo: Undo2, upload: Upload, user: User, wash: WashingMachine, x: X,
+  archive: Archive, back: ArrowLeft, arrow: ArrowRight, open: ArrowUpRight, bell: Bell, calendar: CalendarDays, plan: CalendarPlus, camera: Camera, chart: ChartColumn, check: Check, checks: CheckCheck, down: ChevronDown, left: ChevronLeft, right: ChevronRight, done: CircleCheck, clock: Clock, cloud: Cloud, fog: CloudFog, rain: CloudRain, snow: CloudSnow, 'cloud-sun': CloudSun, droplet: Droplet, more: Ellipsis, export: FileDown, json: FileJson, import: FileUp, home: House, photo: ImagePlus, info: Info, grid: LayoutGrid, leaf: Leaf, list: List, luggage: Luggage, pin: MapPin, moon: Moon, edit: Pencil, plane: Plane, plus: Plus, repeat: Repeat, search: Search, settings: Settings, share: Share2, shield: ShieldCheck, shirt: Shirt, filter: SlidersHorizontal, sparkles: Sparkles, sun: Sun, tag: TagIcon, trash: Trash2, undo: Undo2, shuffle: Shuffle, lock: Lock, unlock: LockOpen, wand: WandSparkles, play: Play, give: HandHeart, download: Download, upload: Upload, user: User, wash: WashingMachine, x: X,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof icons | 'heart' | 'iron';
 
@@ -32,7 +36,7 @@ export function Button({ tone = 'solid', size = 'md', arrow, to, children, ...re
 interface IconBtnProps { icon: IconName; label: string; tone?: 'outline' | 'ghost' | 'ink' | 'soft'; size?: 'sm' | 'md' | 'lg'; filled?: boolean; to?: string }
 export function IconButton({ icon, label, tone = 'outline', size = 'md', filled, to, ...rest }: IconBtnProps & ButtonHTMLAttributes<HTMLButtonElement>) {
   const props = { className: 'icon-btn', 'data-tone': tone, 'data-size': size, 'aria-label': label, title: label };
-  return to ? <Link {...props} to={to}><Icon name={icon} /></Link> : <button type="button" {...props} {...rest}><Icon name={icon} filled={filled} /></button>;
+  return to ? <Link {...props} to={to}><Icon name={icon} /></Link> : <button type="button" {...props} {...rest}>{filled === undefined ? <Icon name={icon} /> : <Pop on={filled}><Icon name={icon} filled={filled} /></Pop>}</button>;
 }
 
 export const Badge = ({ tone = 'neutral', dot = false, children }: { tone?: 'neutral' | 'accent' | 'clean' | 'press' | 'dirty' | 'butter' | 'paper'; dot?: boolean; children: ReactNode }) =>
@@ -40,18 +44,21 @@ export const Badge = ({ tone = 'neutral', dot = false, children }: { tone?: 'neu
 
 export const Tags = ({ tags }: { tags: string[] }) => tags.length ? <div className="tags">{tags.map((t, i) => <Link key={t} className="tag" data-tone={i ? 'neutral' : 'accent'} to={`/wardrobe?tag=${encodeURIComponent(t)}`}>#{t}</Link>)}</div> : null;
 
-export const Chip = ({ on, count, children, ...rest }: { on?: boolean; count?: number } & ButtonHTMLAttributes<HTMLButtonElement>) =>
-  <button type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={!!on} {...rest}>{children}{count !== undefined && <b>{count}</b>}</button>;
+/** `pill` names a group where only one chip can be on, so the highlight slides between them. */
+export const Chip = ({ on, count, pill, children, ...rest }: { on?: boolean; count?: number; pill?: string } & ButtonHTMLAttributes<HTMLButtonElement>) =>
+  <button type="button" className={`chip${on ? ' on' : ''}${pill ? ' slides' : ''}`} aria-pressed={!!on} {...rest}>{pill && on && <Pill id={pill} />}{children}{count !== undefined && <b>{count}</b>}</button>;
 
 export const Toggle = ({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) =>
   <button className="toggle" type="button" role="switch" data-state={on ? 'on' : 'off'} aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><span className="toggle-thumb" /></button>;
 
-export function Field({ label, hint, error, suffix, ...rest }: { label: string; hint?: string; error?: string; suffix?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
+export const Chips = ({ children, ...rest }: { children: ReactNode; role?: string; 'aria-label'?: string }) => <motion.div layoutScroll className="chips" {...rest}>{children}</motion.div>;
+
+export function Field({ label, hint, error, suffix, autoFocus, ...rest }: { label: string; hint?: string; error?: string; suffix?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
     <label className="field" data-error={!!error}>
       <span className="field-label">{label}</span>
-      <span className="field-box"><input className="field-input" aria-describedby={id} aria-invalid={!!error} autoComplete="off" {...rest} />{suffix}</span>
+      <span className="field-box"><input className="field-input" aria-describedby={id} aria-invalid={!!error} autoComplete="off" autoFocus={autoFocus} data-focus={autoFocus || undefined} {...rest} />{suffix}</span>
       {(error || hint) && <span className="field-hint" id={id}>{error || hint}</span>}
     </label>
   );
@@ -80,11 +87,12 @@ export function Pic({ piece, photoId, alt = '', className }: { piece: Pick<Piece
 }
 
 /** Up to four pieces of a look in one picture. */
-export function LookPic({ pieces, className = '', label }: { pieces: Piece[]; className?: string; label?: string }) {
+export function LookPic({ pieces, className = '', label, lively }: { pieces: Piece[]; className?: string; label?: string; lively?: boolean }) {
   const some = pieces.slice(0, 4);
+  const entering = useEntering();
   return (
     <span className={`collage ${className}`} data-n={some.length} role={label ? 'img' : undefined} aria-label={label}>
-      {some.length ? some.map((p) => <span key={p.id}><Pic piece={p} /></span>) : <Icon name="sparkles" />}
+      {some.length ? some.map((p, i) => lively ? <motion.span key={p.id} initial={entering ? { opacity: 0, scale: 1.12 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, ease, delay: 0.06 + i * 0.07 }}><Pic piece={p} /></motion.span> : <span key={p.id}><Pic piece={p} /></span>) : <Icon name="sparkles" />}
     </span>
   );
 }
@@ -108,8 +116,6 @@ export function useBack(fallback: string) {
 export const Empty = ({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) => (
   <div className="empty"><span className="empty-ic"><Icon name={icon} /></span><h2>{title}</h2>{children && <p>{children}</p>}{action && <div className="empty-act">{action}</div>}</div>
 );
-
-export const Bar = ({ value }: { value: number }) => <i style={{ width: `${Math.max(0, Math.min(100, value))}%` } as CSSProperties} />;
 
 /** A press-and-hold that leaves normal taps alone. */
 export function useLongPress(onHold: () => void) {
@@ -137,12 +143,17 @@ export const pieceMeta = (p: Piece, d: Data) => {
   return [n ? `Worn ${n}×` : 'Not worn yet', cost !== undefined && `${money(cost, d.settings.currency)}/wear`].filter(Boolean).join(' · ');
 };
 
-export function PieceCard({ piece, selected, onSelect, onHold }: { piece: Piece; selected?: boolean; onSelect?: () => void; onHold?: () => void }) {
+/** A card's picture flies to the top of its own screen when it is opened. Only one element may carry this name at a time. */
+const flies = { viewTransitionName: 'hero' };
+
+export function PieceCard({ piece, selected, onSelect, onHold, index, count, ref }: { piece: Piece; selected?: boolean; onSelect?: () => void; onHold?: () => void; index?: number; count?: number; ref?: Ref<HTMLElement> }) {
   const d = useData();
   const hold = useLongPress(() => onHold?.());
+  const to = `/wardrobe/${piece.id}`;
+  const leaving = useViewTransitionState(to);
   const inner = (
     <article className="item-card" data-status={piece.status} data-fav={piece.favourite} data-selected={!!selected}>
-      <div className="item-media">
+      <div className="item-media" style={leaving ? flies : undefined}>
         <Pic piece={piece} />
         {selected && <span className="item-check"><Icon name="check" /></span>}
         {piece.favourite && <span className="item-fav"><Icon name="heart" filled /></span>}
@@ -151,8 +162,8 @@ export function PieceCard({ piece, selected, onSelect, onHold }: { piece: Piece;
       <div className="item-info"><h3 className="item-name">{piece.name}</h3><p className="item-sub">{pieceMeta(piece, d)}</p></div>
     </article>
   );
-  return onSelect ? <button type="button" className="card-link" aria-pressed={!!selected} onClick={onSelect}>{inner}</button>
-    : <Link className="card-link" to={`/wardrobe/${piece.id}`} draggable={false} {...(onHold ? hold : {})}>{inner}</Link>;
+  return onSelect ? <motion.button ref={ref as Ref<HTMLButtonElement>} {...card(index, count)} type="button" className="card-link" aria-pressed={!!selected} onClick={onSelect}>{inner}</motion.button>
+    : <MotionLink ref={ref as Ref<HTMLAnchorElement>} {...card(index, count)} className="card-link" to={to} viewTransition draggable={false} {...(onHold ? hold : {})}>{inner}</MotionLink>;
 }
 
 export function outfitBadge(o: Outfit, d: Data): { kind: string; label: string } {
@@ -165,18 +176,20 @@ export function outfitBadge(o: Outfit, d: Data): { kind: string; label: string }
 }
 export const outfitCost = (o: { pieceIds: string[] }, d: Data) => lookCost(lookPieces(o.pieceIds, d), d.wears);
 
-export function OutfitCard({ outfit }: { outfit: Outfit }) {
+export function OutfitCard({ outfit, index, count, ref }: { outfit: Outfit; index?: number; count?: number; ref?: Ref<HTMLAnchorElement> }) {
   const d = useData();
+  const to = outfit.draft ? `/outfits/${outfit.id}/edit` : `/outfits/${outfit.id}`;
+  const leaving = useViewTransitionState(to) && !outfit.draft;
   const pieces = lookPieces(outfit.pieceIds, d);
   const badge = outfitBadge(outfit, d);
   const cost = outfitCost(outfit, d);
   return (
-    <Link className="card-link" to={outfit.draft ? `/outfits/${outfit.id}/edit` : `/outfits/${outfit.id}`}>
+    <MotionLink ref={ref} {...card(index, count)} className="card-link" to={to} viewTransition={!outfit.draft}>
       <article className="ocard" data-badge={badge.kind}>
-        <div className="ocard-media"><LookPic pieces={pieces} />{badge.label && <span className="ocard-badge"><span>{badge.label}</span></span>}<span className="ocard-go"><Icon name="open" /></span></div>
+        <div className="ocard-media" style={leaving ? flies : undefined}><LookPic pieces={pieces} />{badge.label && <span className="ocard-badge"><span>{badge.label}</span></span>}<span className="ocard-go"><Icon name="open" /></span></div>
         <div className="ocard-info"><h3 className="ocard-title">{outfit.name || 'Untitled look'}</h3><p className="ocard-meta"><span>{plural(pieces.length, 'piece')}</span>{cost !== undefined && <><span>·</span><span>{money(cost, d.settings.currency)} / wear</span></>}</p></div>
       </article>
-    </Link>
+    </MotionLink>
   );
 }
 
@@ -228,5 +241,7 @@ export const MenuRow = ({ icon, label, detail, meta, trail, to, onClick }: { ico
   return to ? <Link className="mrow" to={to}>{inner}</Link> : onClick ? <button type="button" className="mrow" onClick={onClick}>{inner}</button> : <div className="mrow">{inner}</div>;
 };
 
-export const Metric = ({ value, label }: { value: ReactNode; label: string }) => <div className="metric"><b>{value}</b><span>{label}</span></div>;
+export const Metric = ({ value, label, format }: { value: ReactNode; label: string; format?: (n: number) => string }) => <div className="metric"><b>{typeof value === 'number' ? <Count value={value} format={format} /> : value}</b><span>{label}</span></div>;
+/** An amount of money that counts to its value, or a dash when there isn't one. */
+export const Money = ({ value, currency }: { value: number | undefined; currency: string }) => value === undefined ? <>{money(value, currency)}</> : <Count value={value} format={(n) => money(n >= 100 && Number.isInteger(value) ? Math.round(n) : n, currency)} />;
 export const CareDot = ({ status }: { status: Care }) => <i className={`c-${status}`} />;

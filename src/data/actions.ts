@@ -1,6 +1,6 @@
 import { db, getSettings, saveSettings, stamp } from './db';
-import type { Care, Day, Entry, Outfit, PackItem, Photo, Piece, Trip } from './types';
-import { addDays, daysBetween } from './days';
+import type { Care, Day, Entry, Gone, Outfit, PackItem, Photo, Piece, Trip } from './types';
+import { addDays, daysBetween, today } from './days';
 
 const touch = () => ({ updatedAt: Date.now() });
 const LITRES_PER_PIECE = 12;
@@ -55,6 +55,37 @@ export async function deletePiece(id: string) {
     });
   });
 }
+
+/** Takes a piece out of the wardrobe, looks and coming plans while its wears stay counted. Returns a way to undo all of it. */
+export async function letGo(id: string, how: Gone['how'], got?: number): Promise<() => Promise<void>> {
+  return db.transaction('rw', db.pieces, db.outfits, db.entries, db.trips, async () => {
+    const piece = await db.pieces.get(id);
+    if (!piece) throw new Error('This piece no longer exists.');
+    const now = today();
+    const outfits = await db.outfits.filter((o) => o.pieceIds.includes(id)).toArray();
+    const plans = await db.entries.where('pieceIds').equals(id).and((e) => e.kind === 'planned' && e.day >= now).toArray();
+    const trips = await db.trips.filter((t) => t.end >= now && t.packing.some((p) => p.pieceId === id)).toArray();
+    const without = <T extends { pieceIds: string[] }>(row: T) => ({ ...row, pieceIds: row.pieceIds.filter((p) => p !== id), ...touch() });
+    await db.pieces.put({ ...piece, archived: true, gone: { how, on: now, got: how === 'sold' ? got : undefined, looks: outfits.map((o) => o.id) }, ...touch() });
+    await db.outfits.bulkPut(outfits.map(without));
+    await db.entries.bulkPut(plans.map(without).filter((e) => e.pieceIds.length));
+    await db.entries.bulkDelete(plans.filter((e) => e.pieceIds.length < 2).map((e) => e.id));
+    await db.trips.bulkPut(trips.map((t) => ({ ...t, packing: t.packing.filter((p) => p.pieceId !== id), ...touch() })));
+    return () => db.transaction('rw', db.pieces, db.outfits, db.entries, db.trips, async () => {
+      await Promise.all([db.pieces.put(piece), db.outfits.bulkPut(outfits), db.entries.bulkPut(plans), db.trips.bulkPut(trips)]);
+    });
+  });
+}
+
+/** Returns a piece to the wardrobe and to the looks it left. */
+export const bringBack = (id: string) =>
+  db.transaction('rw', db.pieces, db.outfits, async () => {
+    const piece = await db.pieces.get(id);
+    if (!piece?.archived) return;
+    const { gone, ...rest } = piece;
+    await db.pieces.put({ ...rest, archived: false, ...touch() });
+    await db.outfits.where('id').anyOf(gone?.looks ?? []).and((o) => !o.pieceIds.includes(id)).modify((o) => { Object.assign(o, { pieceIds: [...o.pieceIds, id] }, touch()); });
+  });
 
 export const setCare = (ids: string[], status: Care) =>
   db.pieces.where('id').anyOf(ids).modify({ status, ...touch() });

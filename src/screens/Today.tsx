@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { Link } from 'react-router';
 import { updatePiece, saveOutfit } from '../data/actions';
 import { fromDay, today } from '../data/days';
 import { lookCost } from '../data/stats';
 import { LookDialog, useWear } from '../components/dialogs';
+import { WeekDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
+import { useEntering } from '../components/motion';
 import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, MoreLink, OutfitRow, SectionTitle } from '../components/ui';
 import { dayMonth, inDays, lookName, money, nearDay, plural, range, weekday, weekdayLong } from '../lib/format';
@@ -78,9 +81,9 @@ export default function Today() {
         <div className="col">
           {look ? (
             <section className="hero">
-              <div className="hero-media"><LookPic pieces={look.pieces} label={name} />{weather && <span className="hero-index">{weather.temp}°C · {skyWord(weather.code)}</span>}</div>
+              <div className="hero-media"><LookPic lively pieces={look.pieces} label={name} />{look.kind === 'worn' && <Stamp day={now} />}{weather && <span className="hero-index">{weather.temp}°C · {skyWord(weather.code)}</span>}</div>
               <div className="hero-body">
-                <div className="hero-top"><span className="kicker">Today’s edit</span>{look.outfit && <IconButton icon="heart" size="sm" filled={look.outfit.favourite} label={look.outfit.favourite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void attempt(() => saveOutfit({ ...look.outfit!, favourite: !look.outfit!.favourite }))} />}</div>
+                <div className="hero-top"><span className="kicker">Today’s edit</span><span className="hero-acts"><IconButton icon="shuffle" size="sm" label="Shuffle a new look" to="/shuffle" />{look.outfit && <IconButton icon="heart" size="sm" filled={look.outfit.favourite} label={look.outfit.favourite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void attempt(() => saveOutfit({ ...look.outfit!, favourite: !look.outfit!.favourite }))} />}</span></div>
                 <h2>{name}.</h2>
                 <p>{[status, wears && `worn ${wears.count}×, last ${dayMonth(wears.last!)}`, cost !== undefined && `${money(cost, d.settings.currency)} per wear`].filter(Boolean).join(' · ')}</p>
                 {press && look.kind !== 'worn' && <button type="button" className="hero-care" onClick={() => void attempt(() => updatePiece(press.id, { status: 'clean' }))}><Icon name={press.status === 'press' ? 'iron' : 'wash'} /><span>{press.name} {press.status === 'press' ? 'needs pressing' : 'needs a wash'}</span><b>Done</b></button>}
@@ -94,7 +97,7 @@ export default function Today() {
               </div>
             </section>
           ) : (
-            <section className="nolook"><Empty icon="sparkles" title={d.outfits.length ? 'No look is ready to wear' : 'Build your first look'} action={<><Button arrow to="/outfits/new">Build a look</Button>{dirty > 0 && <Button tone="outline" to="/laundry">Open laundry</Button>}</>}>{d.outfits.length ? 'The pieces in your saved looks are waiting for a wash.' : 'Put a few pieces together and they’ll be suggested here when they suit the day.'}</Empty></section>
+            <section className="nolook"><Empty icon="sparkles" title={d.outfits.length ? 'No look is ready to wear' : 'Build your first look'} action={<><Button arrow to="/shuffle">Shuffle a look</Button><Button tone="outline" to="/outfits/new">Build a look</Button>{dirty > 0 && <Button tone="outline" to="/laundry">Open laundry</Button>}</>}>{d.outfits.length ? 'The pieces in your saved looks are waiting for a wash.' : 'Put a few pieces together and they’ll be suggested here when they suit the day.'}</Empty></section>
           )}
           {again.length > 0 && <section className="repeat"><SectionTitle note="Saved and loved" action={<MoreLink to="/outfits">All outfits</MoreLink>}>Wear again</SectionTitle><div className="repeat-list">{again.map((o) => <OutfitRow key={o.id} outfit={o} />)}</div></section>}
         </div>
@@ -108,7 +111,7 @@ export default function Today() {
                 </Link>
               ))}
             </div>
-            <div className="week-foot"><div className="week-legend"><span><i className="dot-worn" />{count('worn')} worn</span><span><i className="dot-plan" />{count('plan')} planned</span><span><i className="dot-open" />{count('open')} open</span></div></div>
+            <div className="week-foot"><div className="week-legend"><span><i className="dot-worn" />{count('worn')} worn</span><span><i className="dot-plan" />{count('plan')} planned</span><span><i className="dot-open" />{count('open')} open</span></div>{d.outfits.some((o) => !o.draft) && <button type="button" className="sec-link week-plan" onClick={() => open(<WeekDialog />)}>Plan my week <Icon name="arrow" /></button>}</div>
           </section>
           <section className="laundry" data-calm={!dirty && !toPress}>
             <div className="laundry-top"><span className="laundry-ic"><Icon name="wash" /></span><Badge tone={dirty ? 'dirty' : toPress ? 'press' : 'clean'} dot>{dirty ? 'To wash' : toPress ? 'To press' : 'All clean'}</Badge></div>
@@ -130,6 +133,12 @@ export default function Today() {
     </Page>
   );
 }
+
+/** Lands on the picture when today's look is logged. */
+const Stamp = ({ day }: { day: string }) => {
+  const entering = useEntering();
+  return <motion.span className="stamp" aria-hidden initial={entering ? { opacity: 0, scale: 2.1, rotate: -22 } : false} animate={{ opacity: 1, scale: 1, rotate: -9 }} transition={{ type: 'spring', stiffness: 420, damping: 19, delay: 0.12 }}><b>Worn</b><small>{dayMonth(day)}</small></motion.span>;
+};
 
 function SampleNote() {
   const { confirm, attempt } = useDialogs();

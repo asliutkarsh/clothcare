@@ -31,6 +31,9 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocal
 export const money = (n: number | undefined, currency: string) =>
   n === undefined ? '—' : new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: n >= 100 && Number.isInteger(n) ? 0 : undefined }).format(n);
 
+/** Reads what someone typed as a price: "45", "£1,200.50", "45,50". Undefined when empty, NaN when it isn't a number. */
+export const readPrice = (text: string) => (text.trim() ? Number(text.replace(/[^\d.,-]/g, '').replace(/,(?=\d{1,2}$)/, '.').replaceAll(',', '') || NaN) : undefined);
+
 export const careLabel = { clean: 'Clean', press: 'Needs pressing', dirty: 'Dirty' } as const;
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'You'.slice(0, 1);
 export const describe = (p: Piece) => [p.category, p.size && `Size ${p.size}`, p.colour].filter(Boolean).join(' · ');
