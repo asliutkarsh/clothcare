@@ -2,13 +2,15 @@ import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, Navigate, useNavigate, useParams, type NavigateFunction } from 'react-router';
 import { addWish, buyWish, deletePiece, passWish, updatePiece } from '../data/actions';
+import { saveSettings } from '../data/db';
 import { daysBetween, today } from '../data/days';
+import { spentIn } from '../data/stats';
 import type { Piece } from '../data/types';
 import { Modal, useDialogs } from '../components/dialog';
 import { Page } from '../components/shell';
-import { Row, Rows } from '../components/motion';
+import { Bar, Row, Rows } from '../components/motion';
 import { Badge, Button, Empty, Field, Head, Icon, IconButton, LookPic, Pic, SectionTitle, Select, useBack, type IconName } from '../components/ui';
-import { dayMonth, dayMonthYear, money, plural, readPrice } from '../lib/format';
+import { dayMonth, dayMonthYear, money, monthName, plural, readPrice } from '../lib/format';
 import { colours, pictures, readPhoto, toShot, type Shot } from '../lib/photos';
 import { useData, useWide, type Data } from '../lib/store';
 import { readColour } from '../lib/tone';
@@ -29,6 +31,42 @@ function answer(v: Verdict, p: Pick<Piece, 'category' | 'colour'>): { icon: Icon
   }
 }
 
+const monthSpend = (d: Data) => spentIn(today().slice(0, 7), d.piece.values());
+
+/** What this month has cost so far, against what they meant to spend. */
+function Budget() {
+  const d = useData();
+  const { open } = useDialogs();
+  const { budget, currency } = d.settings, spent = monthSpend(d);
+  const change = () => open(<BudgetForm />);
+  if (!budget) return <button type="button" className="more" onClick={change}>Set a monthly budget <Icon name="arrow" /></button>;
+  const left = budget - spent;
+  return (
+    <button type="button" className="budget" data-over={left < 0} onClick={change}>
+      <span><strong>{left < 0 ? `${money(-left, currency)} over` : `${money(left, currency)} left`}</strong><small>{spent ? money(spent, currency) : 'Nothing'} of {money(budget, currency)} spent in {monthName(today())}</small></span>
+      <span className="budget-bar"><Bar value={Math.min(100, (spent / budget) * 100)} /></span>
+    </button>
+  );
+}
+
+function BudgetForm() {
+  const { settings: s } = useData();
+  const { attempt, close, toast } = useDialogs();
+  const [text, setText] = useState(s.budget?.toString() ?? '');
+  const save = () => attempt(async () => {
+    const budget = readPrice(text);
+    if (budget !== undefined && !(budget >= 0 && Number.isFinite(budget))) throw new Error('Use a number, like 150.');
+    await saveSettings({ budget: budget || undefined });
+    close();
+    toast(budget ? `Your budget is ${money(budget, s.currency)} a month.` : 'No budget set.');
+  });
+  return (
+    <Modal size="sm" title="Clothes budget" sub="Counts what you bought this month, from the price and date on each piece." foot={<div className="mfoot-acts"><Button tone="ghost" onClick={close}>Cancel</Button><Button type="submit" form="budget">Save</Button></div>}>
+      <form id="budget" onSubmit={(e) => { e.preventDefault(); void save(); }}><Field label={`A month (${s.currency})`} value={text} inputMode="decimal" autoFocus placeholder="0" hint="Leave it empty for no budget." onChange={(e) => setText(e.target.value)} /></form>
+    </Modal>
+  );
+}
+
 export default function Wishlist() {
   const d = useData();
   const { open, attempt, toast } = useDialogs();
@@ -43,6 +81,7 @@ export default function Wishlist() {
       <Head kicker={wants.length ? [plural(wants.length, 'wish', 'wishes'), total ? money(total, cur) : ''].filter(Boolean).join(' · ') : 'Wishlist'} title="Want it," accent="or need it?" sub="Put it here before you buy it. See what you own that’s like it, what it goes with, and what each wear would cost.">
         {wide && wants.length > 0 && <Button onClick={add}>Add a wish</Button>}
       </Head>
+      <Budget />
       {wants.length ? <div className="wishes">{wants.map((p) => { const a = answer(weighUp(p, d), p); return (
         <Link key={p.id} className="wishcard" to={`/wishlist/${p.id}`}>
           <span className="wish-pic"><Pic piece={p} /></span>
@@ -89,6 +128,7 @@ function Wish({ p, d, wide, go }: { p: Piece; d: Data; wide: boolean; go: Naviga
   const [wears, setWears] = useState(guess);
   const each = p.price === undefined ? undefined : p.price / wears;
   const even = p.price !== undefined && v.usual ? Math.ceil(p.price / v.usual) : undefined;
+  const over = d.settings.budget && p.price ? monthSpend(d) + p.price - d.settings.budget : 0;
   const edit = () => open(<WishForm wish={p} />);
   const buy = () => void attempt(async () => { const undo = await buyWish(p.id); toast(`${p.name} is in your wardrobe.`, undo); });
   const pass = () => void attempt(async () => { await passWish(p.id, true); void go('/wishlist', { replace: true }); toast(p.price ? `${money(p.price, cur)} not spent.` : `${p.name} is off the list.`, () => passWish(p.id, false)); });
@@ -118,6 +158,7 @@ function Wish({ p, d, wide, go }: { p: Piece; d: Data; wide: boolean; go: Naviga
             {each === undefined ? <button type="button" className="more" onClick={edit}>Add a price to see it <Icon name="arrow" /></button> : <>
               <div className="wcost"><b>{money(each, cur)}</b><span>a wear, after {wears === 1 ? 'one wear' : `${wears} wears`} in the first year</span></div>
               <label className="strength"><span>1</span><input type="range" min="1" max="100" value={wears} aria-label="Wears in the first year" aria-valuetext={`${wears} wears, ${money(each, cur)} each`} onChange={(e) => setWears(Number(e.target.value))} /><span>100</span></label>
+              {over > 0 && !passed && <p className="wnote over"><Icon name="info" />Buying it now puts you {money(over, cur)} over this month’s budget.</p>}
               <p className="wnote">{v.rate === undefined ? 'Log what you wear for six weeks and this will start from your own habits.' : v.rate === 0 ? `You haven’t worn ${alike.length ? 'the ones like it' : `your ${p.category.toLowerCase()}`} this past year.` : `${alike.length ? 'The ones like it get' : `Your ${p.category.toLowerCase()} get`} about ${plural(v.rate, 'wear')} a year each.`}{even !== undefined && ` Your ${p.category.toLowerCase()} usually cost ${money(v.usual, cur)} a wear, and this gets there after ${plural(even, 'wear')}.`}</p>
             </>}
           </section>

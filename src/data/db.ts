@@ -1,12 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Account, Entry, Load, Outfit, Photo, Piece, Row, Settings, Synced, Trip } from './types';
+import { defaults } from './rules';
+import type { Account, Entry, Load, Outfit, Photo, Piece, Settings, Synced, Trip } from './types';
 
-export const defaults: Settings = {
-  id: 'me', name: '', email: '', currency: 'USD', theme: 'system',
-  weekStartsMonday: true, autoCare: true, weatherEdits: true, nudges: true,
-  categories: ['Outerwear', 'Tops', 'Bottoms', 'Dresses', 'Shoes', 'Accessories'],
-  hiddenInsights: [], sample: false, updatedAt: 0,
-};
+export { defaults, stamp } from './rules';
 
 export const db = new Dexie('clothcare') as Dexie & {
   pieces: EntityTable<Piece, 'id'>;
@@ -33,11 +29,6 @@ db.version(2).stores({ meta: 'key', synced: 'key, kind' });
 
 /** What belongs to the person. The other tables only keep track of syncing, and have to outlive a restore or a wipe so the account hears about it. */
 export const wardrobe = () => db.tables.filter((t) => t.name !== 'meta' && t.name !== 'synced');
-
-export const stamp = (): Row => {
-  const now = Date.now();
-  return { id: crypto.randomUUID(), createdAt: now, updatedAt: now };
-};
 
 export const getSettings = async (): Promise<Settings> => ({ ...defaults, ...(await db.settings.get('me')) });
 

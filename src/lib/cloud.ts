@@ -13,9 +13,10 @@ export class Offline extends Error { constructor() { super('Your account can’t
 /** The sign-in no longer holds, for example after the password was changed elsewhere. */
 export class SignedOut extends Error { constructor() { super('Sign in again to carry on syncing.'); } }
 
+const make = (storageKey: string, persistSession: boolean) => import('@supabase/auth-js').then(({ GoTrueClient }) => new GoTrueClient({ url: `${url}/auth/v1`, headers: { apikey }, storageKey, persistSession, detectSessionInUrl: false }));
 let client: Promise<GoTrueClient> | undefined;
 /** Loaded when it is first needed, to keep it out of the way of opening the app. */
-const auth = () => (client ??= import('@supabase/auth-js').then(({ GoTrueClient }) => new GoTrueClient({ url: `${url}/auth/v1`, headers: { apikey }, storageKey: 'clothcare-account', detectSessionInUrl: false }), (e) => { client = undefined; throw navigator.onLine ? e : new Offline(); }));
+const auth = () => (client ??= make('clothcare-account', true).catch((e) => { client = undefined; throw navigator.onLine ? e : new Offline(); }));
 
 const said: Record<string, string> = {
   invalid_credentials: 'That email and password don’t match.',
@@ -112,4 +113,46 @@ export async function deleteAccount(me: string) {
   }
   await fine(await call('/rest/v1/rpc/delete_account', { method: 'POST', json: {} }));
   await signOut();
+}
+
+/** Assistants that may use an account. The project signs them in itself, and the database decides what they can reach. */
+export interface App { id: string; name: string; since: string }
+export async function apps(): Promise<App[]> {
+  const { data, error } = await (await auth()).oauth.listGrants();
+  if (error) throw explain(error);
+  return data.map((g) => ({ id: g.client.id, name: g.client.name || 'An app', since: g.granted_at }));
+}
+/** Takes effect at once: the app's sessions end with it. */
+export async function disconnect(id: string) {
+  const { error } = await (await auth()).oauth.revokeGrant({ clientId: id });
+  if (error) throw explain(error);
+}
+
+/** Someone who signs in only to answer a request. It is kept apart from the wardrobe on this device, and forgotten when the page closes. */
+let visitor: GoTrueClient | undefined;
+const answering = async () => visitor ?? auth();
+export async function visit(email: string, password: string) {
+  const c = await make('clothcare-visit', false).catch((e) => { throw navigator.onLine ? e : new Offline(); });
+  const { error } = await c.signInWithPassword({ email: email.trim(), password });
+  if (error) throw explain(error);
+  visitor = c;
+}
+export type Request = { kind: 'signed-out' } | { kind: 'gone' } | { kind: 'agreed'; to: string } | { kind: 'ask'; app: string; back: string; email: string };
+/** What an app is asking for. `agreed` means the answer was yes before, so there's nothing to ask. */
+export async function readRequest(id: string): Promise<Request> {
+  const c = await answering();
+  if (!(await c.getSession()).data.session) return { kind: 'signed-out' };
+  const { data, error } = await c.oauth.getAuthorizationDetails(id);
+  if (error) {
+    if (error.name === 'AuthRetryableFetchError') throw new Offline();
+    if (error.status === 401 || error.status === 403) return { kind: 'signed-out' };
+    return { kind: 'gone' };
+  }
+  return 'redirect_url' in data ? { kind: 'agreed', to: data.redirect_url } : { kind: 'ask', app: data.client.name || 'An app', back: data.redirect_uri, email: data.user.email };
+}
+export async function answerRequest(id: string, yes: boolean): Promise<string> {
+  const { oauth } = await answering();
+  const { data, error } = await (yes ? oauth.approveAuthorization(id, { skipBrowserRedirect: true }) : oauth.denyAuthorization(id, { skipBrowserRedirect: true }));
+  if (error) throw error.name === 'AuthRetryableFetchError' ? new Offline() : new Error('This request has run out. Go back to the app and connect again.');
+  return data.redirect_url;
 }

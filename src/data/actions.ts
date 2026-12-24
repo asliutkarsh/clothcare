@@ -1,24 +1,20 @@
 import { db, getSettings, saveSettings, stamp, wardrobe } from './db';
-import type { Away, Care, Day, Entry, Gone, Outfit, PackItem, Photo, Piece, Trip } from './types';
-import { addDays, daysBetween, today } from './days';
+import { afterWash, newLoad, newPiece, packed, sameLook, toOutfit, toTrip, washedAfterWear, type OutfitInput, type PieceInput, type TripInput } from './rules';
+import type { Away, Care, Day, Gone, PackItem, Photo } from './types';
+import { today } from './days';
 
 const touch = () => ({ updatedAt: Date.now() });
-const LITRES_PER_PIECE = 12;
 
 export const MAX_PHOTOS = 4;
 export type NewPhoto = Pick<Photo, 'type' | 'data'>;
-export type PieceInput = Pick<Piece, 'name' | 'category'> & Partial<Omit<Piece, 'id' | 'createdAt' | 'updatedAt' | 'photoIds'>>;
+export { washedAfterWear, type PieceInput } from './rules';
 
 const storePhotos = (photos: (string | NewPhoto)[]) =>
   Promise.all(photos.slice(0, MAX_PHOTOS).map((p) => (typeof p === 'string' ? p : db.photos.add({ ...stamp(), ...p }))));
 
 export async function addPiece(input: PieceInput, photos: NewPhoto[] = []): Promise<string> {
-  const name = input.name.trim();
-  if (!name || !input.category) throw new Error('A piece needs a name and a category.');
-  return db.transaction('rw', db.pieces, db.photos, async () => db.pieces.add({
-    status: 'clean', favourite: false, tags: [], needsPress: false, archived: false,
-    ...input, ...stamp(), name, photoIds: await storePhotos(photos),
-  }));
+  const piece = newPiece(input);
+  return db.transaction('rw', db.pieces, db.photos, async () => db.pieces.add({ ...piece, photoIds: await storePhotos(photos) }));
 }
 
 /** Adds several pieces: all of them, or none if one can't be saved. */
@@ -124,17 +120,8 @@ export const passWish = (id: string, passed: boolean) =>
 export const setCare = (ids: string[], status: Care) =>
   db.pieces.where('id').anyOf(ids).modify({ status, ...touch() });
 
-export async function saveOutfit(input: Pick<Outfit, 'name' | 'pieceIds'> & Partial<Outfit>): Promise<string> {
-  const name = input.name.trim();
-  if (!input.draft && (!name || !input.pieceIds.length)) throw new Error('An outfit needs a name and at least one piece.');
-  return db.transaction('rw', db.outfits, async () => {
-    const old = input.id ? await db.outfits.get(input.id) : undefined;
-    const base = old ?? stamp();
-    return db.outfits.put({
-      tags: [], favourite: false, draft: false, ...base, ...input, id: input.id ?? base.id, name,
-      pieceIds: [...new Set(input.pieceIds)], ...touch(),
-    });
-  });
+export async function saveOutfit(input: OutfitInput): Promise<string> {
+  return db.transaction('rw', db.outfits, async () => db.outfits.put(toOutfit(input, input.id ? await db.outfits.get(input.id) : undefined)));
 }
 
 export async function deleteOutfit(id: string) {
@@ -153,10 +140,6 @@ async function resolve(look: Look) {
   return { outfitId: outfit.id, pieceIds: outfit.pieceIds };
 }
 
-const sameLook = (e: Entry, l: { outfitId?: string; pieceIds: string[] }) =>
-  l.outfitId ? e.outfitId === l.outfitId
-    : !e.outfitId && e.pieceIds.length === l.pieceIds.length && l.pieceIds.every((p) => e.pieceIds.includes(p));
-
 export async function planLook(day: Day, look: Look): Promise<string> {
   return db.transaction('rw', db.entries, db.outfits, async () => {
     const l = await resolve(look);
@@ -164,9 +147,6 @@ export async function planLook(day: Day, look: Look): Promise<string> {
     return existing?.id ?? db.entries.add({ ...stamp(), day, kind: 'planned', ...l });
   });
 }
-
-/** Shoes, coats and bags aren't washed after every wear, so logging leaves them as they are. */
-export const washedAfterWear = (category: string) => !/shoe|boot|sneaker|outer|coat|jacket|access|bag|belt|scar|hat|jewel|watch/i.test(category);
 
 /** Logs a look as worn. A matching plan becomes the log; logging the same look twice in a day counts once. */
 export async function logWear(day: Day, look: Look): Promise<string> {
@@ -217,37 +197,17 @@ export async function finishWash(pieceIds: string[]): Promise<string> {
   if (!ids.length) throw new Error('Choose at least one piece to wash.');
   return db.transaction('rw', db.pieces, db.loads, async () => {
     await db.pieces.where('id').anyOf(ids).modify((p) => {
-      Object.assign(p, { status: p.needsPress ? 'press' : 'clean' }, touch());
+      Object.assign(p, { status: afterWash(p) }, touch());
     });
-    return db.loads.add({ ...stamp(), pieceIds: ids, litres: ids.length * LITRES_PER_PIECE, finishedAt: Date.now() });
+    return db.loads.add(newLoad(ids));
   });
 }
 
-const tripDays = (start: Day, end: Day, old: Trip['days'] = []) =>
-  Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => {
-    const day = addDays(start, i);
-    return old.find((d) => d.day === day) ?? { day };
-  });
-
-export type TripInput = Pick<Trip, 'name' | 'city' | 'start' | 'end'> & Partial<Pick<Trip, 'place' | 'packing'>>;
+export { essentials, type TripInput } from './rules';
 
 /** Creates a trip, or changes one while keeping its day notes and packing list. */
 export async function saveTrip(input: TripInput, id?: string): Promise<string> {
-  const nights = daysBetween(input.start, input.end);
-  if (!input.city.trim()) throw new Error('Where are you going?');
-  if (!(nights >= 0)) throw new Error('The trip ends before it starts.');
-  if (nights > 365) throw new Error('Trips can be up to a year long.');
-  return db.transaction('rw', db.trips, async () => {
-    const old = id ? await db.trips.get(id) : undefined;
-    return db.trips.put({ packing: [], ...(old ?? stamp()), ...input, days: tripDays(input.start, input.end, old?.days), ...touch() });
-  });
-}
-
-/** Everyday things to bring, sized to the trip. */
-export function essentials(nights: number, rain: boolean): PackItem[] {
-  const n = Math.min(nights + 1, 8);
-  const list = [`Underwear ×${n}`, `Socks ×${n}`, 'Sleepwear', 'Toiletries', 'Phone charger', 'Passport or ID', ...(rain ? ['Umbrella'] : [])];
-  return list.map((label) => ({ id: crypto.randomUUID(), label, packed: false }));
+  return db.transaction('rw', db.trips, async () => db.trips.put(toTrip(input, id ? await db.trips.get(id) : undefined)));
 }
 
 /** Adds pieces to a packing list, skipping any already on it. */
@@ -258,7 +218,7 @@ export async function packPieces(tripId: string, pieceIds: string[]) {
     const have = new Set(trip.packing.map((p) => p.pieceId));
     const fresh = (await db.pieces.bulkGet([...new Set(pieceIds)])).filter((p) => p && !have.has(p.id));
     if (!fresh.length) return;
-    const items = fresh.map((p) => ({ id: crypto.randomUUID(), label: p!.name, detail: p!.category, pieceId: p!.id, packed: false }));
+    const items = fresh.map((p) => packed(p!));
     await db.trips.update(tripId, { packing: [...trip.packing, ...items], ...touch() });
   });
 }

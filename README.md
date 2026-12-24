@@ -8,6 +8,22 @@ A digital wardrobe: photograph what you own, shuffle and plan looks, keep laundr
 
 Everything is stored on the device and works offline. An account is optional: sign in and the same wardrobe appears on every device, kept in a [Supabase](https://supabase.com) project. The only other outside service is [Open-Meteo](https://open-meteo.com), for the weather, and only once a town is set.
 
+## Use it from Claude
+
+ClothCare is also an MCP server, so an assistant can look through your wardrobe, plan looks and log what you wear. Add this address as a custom connector, then sign in when it asks:
+
+```
+https://clothcare.pages.dev/mcp
+```
+
+In Claude Code:
+
+```bash
+claude mcp add --transport http clothcare https://clothcare.pages.dev/mcp
+```
+
+It needs an account, because that's where the assistant reads from. A connected assistant can't delete clothes or photos, change the password or close the account. The database enforces that, not the assistant. Disconnecting it in the app, under Settings, takes effect at once.
+
 ## Run it
 
 ```bash
@@ -17,8 +33,9 @@ npm run dev
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Data and sync tests |
+| `npm test` | Data, sync and MCP server tests |
 | `npm run build` | Type check, then build the website into `dist/` |
+| `npm run build:mcp` | Bundle the MCP server into `dist-mcp/index.js` |
 | `npm run android:sync` | Build without the front page, then copy the result into the Android project |
 | `cd android && ./gradlew assembleRelease` | Build the APK into `android/app/build/outputs/apk/release/` |
 
@@ -26,6 +43,8 @@ npm run dev
 
 - `src/data` holds the records and every rule about them (wearing, washing, planning, backups).
 - `src/data/sync.ts` keeps a device and an account the same, and explains how conflicts are settled. `src/lib/cloud.ts` is the only file that talks to Supabase, and `supabase/migrations` holds the tables and access rules.
+- `supabase/functions/mcp` is the MCP server: `tools.ts` has the tools, `wardrobe.ts` reads and writes an account with the caller's own token, and `server.ts` checks who is asking. It uses the same rules as the app, from `src/data/rules.ts` and `src/data/shape.ts`.
+- `scripts` publishes the website, the MCP server and the download. `scripts/worker.js` is what serves the website.
 - `src/screens` has one file per screen, `src/components` the shared parts.
 - `src/lib/mix.ts` picks shuffled looks and fills a week, `recap.ts` writes the recap, `cutout.ts` clears plain backgrounds and `poster.ts` draws the pictures people share. `tone.ts` names the colour in a photo, `wish.ts` weighs up something on the wishlist, and `reminder.ts` writes the Android app's daily reminder. All of it runs on the device.
 - `src/landing` is the website's front page. New visitors see it at `/` until they open the app, and it is always at `/welcome`. The Android app leaves it out.
@@ -41,6 +60,8 @@ The app is set up for the ClothCare project on Supabase. To use another one, run
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_KEY=sb_publishable_your_key
 ```
+
+For assistants, turn on the OAuth server and dynamic client registration under Authentication, set the authorization path to `/connect/allow` and the site URL to your website, then run `npm run build:mcp` and `node scripts/publish-mcp.mjs` with `SUPABASE_PROJECT` and `SUPABASE_ACCESS_TOKEN` set. The function reads `CLOTHCARE_KEY` (the publishable key) and `CLOTHCARE_MCP` (the address people use) from its secrets.
 
 The publishable key is meant to be public. What an account can reach is decided by the row level security rules in the migrations.
 

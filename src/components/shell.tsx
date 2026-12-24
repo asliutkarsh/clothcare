@@ -8,6 +8,7 @@ import { useAccount } from '../lib/account';
 import { useData, useWide } from '../lib/store';
 import { syncText } from './account';
 import { Bar, Count, ease, Entering, Pill } from './motion';
+import { Tour } from './tour';
 import { Button, Icon, useBack, type IconName } from './ui';
 
 const nav: { to: string; icon: IconName; label: string; count?: 'pieces' | 'waiting' }[] = [
@@ -66,7 +67,7 @@ function TopBar() {
   const notices = useNotices();
   const [open, setOpen] = useState(false);
   const bell = useRef<HTMLDivElement>(null);
-  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.label ?? (pathname.startsWith('/settings') ? 'Settings' : pathname.startsWith('/let-go') ? 'Let it go' : pathname === '/privacy' ? 'Privacy' : 'Today');
+  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.label ?? (pathname.startsWith('/settings') ? 'Settings' : pathname.startsWith('/let-go') ? 'Let it go' : pathname === '/privacy' ? 'Privacy' : pathname === '/connect' ? 'Assistants' : 'Today');
   useEffect(() => setOpen(false), [key]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -120,6 +121,7 @@ export function Shell() {
       {wide && <Sidebar />}
       <div className="main">{wide && <TopBar />}<main id="main" tabIndex={-1}><Tabs value={setTabs}><Outlet /></Tabs></main></div>
       <AnimatePresence initial={false}>{!wide && tabs && <TabBar />}</AnimatePresence>
+      <Tour />
       {/* A fresh load always has the same key, so it goes by its address instead of taking the last page's position. */}
       <ScrollRestoration getKey={(l) => (l.key === 'default' ? l.pathname + l.search : l.key)} />
     </div>

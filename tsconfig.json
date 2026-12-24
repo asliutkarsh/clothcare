@@ -5,5 +5,5 @@
     "noUnusedLocals": true, "noUnusedParameters": true, "skipLibCheck": true,
     "types": ["vite/client"], "noEmit": true
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "supabase", "vite.config.ts", "vite.mcp.config.ts"]
 }

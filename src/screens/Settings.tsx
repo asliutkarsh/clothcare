@@ -8,16 +8,15 @@ import { BackupDialog } from '../components/dialogs';
 import { Modal, useDialogs } from '../components/dialog';
 import { PlaceField } from '../components/place';
 import { Avatar, Page } from '../components/shell';
-import { Button, Field, Head, Icon, IconButton, Select, Toggle } from '../components/ui';
-import { dayMonthYear, plural } from '../lib/format';
-import { apk } from '../lib/front';
+import { Badge, Button, Field, Head, Icon, IconButton, Select, Toggle } from '../components/ui';
+import { dayMonthYear, plural, currencies } from '../lib/format';
+import { apk, askTour } from '../lib/front';
 import { toDay } from '../data/days';
 import { useAccount, wipeEverything } from '../lib/account';
 import { applyTheme, native } from '../lib/native';
 import { reminderAt, setReminder } from '../lib/reminder';
 import { useData, useWide } from '../lib/store';
 
-const currencies: [string, string][] = [['USD', 'US dollar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'Pound sterling (£)'], ['INR', 'Indian rupee (₹)'], ['AED', 'UAE dirham'], ['AUD', 'Australian dollar'], ['CAD', 'Canadian dollar'], ['CHF', 'Swiss franc'], ['CNY', 'Chinese yuan (¥)'], ['DKK', 'Danish krone'], ['JPY', 'Japanese yen (¥)'], ['KRW', 'South Korean won (₩)'], ['NOK', 'Norwegian krone'], ['NZD', 'New Zealand dollar'], ['PLN', 'Polish złoty'], ['SEK', 'Swedish krona'], ['SGD', 'Singapore dollar'], ['ZAR', 'South African rand'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso']];
 const prefs: ['weekStartsMonday' | 'autoCare' | 'weatherEdits' | 'nudges', string, string][] = [
   ['weekStartsMonday', 'Week starts on Monday', 'Used in the calendar and weekly charts.'],
   ['autoCare', 'Update care status for me', 'Pieces you log as worn go to the wash pile. Shoes, coats and bags don’t.'],
@@ -65,6 +64,11 @@ export default function Settings() {
         </div>
         <div className="scol">
           <AccountCard />
+          <section className="scard">
+            <div className="scard-head"><h3>Claude and other assistants</h3><Badge>New</Badge></div>
+            <p className="data-desc">Ask Claude what to wear, plan your week in a sentence, or check a coat before you buy it.</p>
+            <div className="data-actions"><Button tone="ink" arrow to="/connect">Connect one</Button></div>
+          </section>
           {native && <Reminder />}
           <section className="scard">
             <div className="scard-head"><h3>Appearance</h3></div>
@@ -82,7 +86,7 @@ export default function Settings() {
             <p className="data-desc">{account ? 'A backup is one file with everything in it, handy before a big clear-out or if you ever leave.' : `Your wardrobe is stored here and nowhere else, so clearing this ${wide ? 'browser’s site data' : 'app’s data'} removes it. Save a backup now and then.`}</p>
             <div className="data-actions"><Button tone="ink" onClick={() => open(<BackupDialog start="export" />)}>Save a backup</Button><Button tone="outline" onClick={() => open(<BackupDialog start="import" />)}>Import a backup</Button></div>
             <div className="data-note"><Icon name="shield" /><span><b>Last backup:</b> {s.lastBackup ? dayMonthYear(toDay(new Date(s.lastBackup))) : 'none yet'}</span></div>
-            <div className="scard-foot"><span className="mono">Version {__VERSION__}</span>{apk && <a className="sec-link" href={apk} download>Get the Android app</a>}<button type="button" className="danger-link" onClick={() => void wipe()}>Delete everything</button></div>
+            <div className="scard-foot"><span className="mono">Version {__VERSION__}</span><button type="button" className="sec-link" onClick={() => { askTour(); void go('/'); }}>Show me around</button>{apk && <a className="sec-link" href={apk} download>Get the Android app</a>}<button type="button" className="danger-link" onClick={() => void wipe()}>Delete everything</button></div>
           </section>
         </div>
       </div>

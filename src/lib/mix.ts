@@ -1,6 +1,6 @@
 import { daysBetween, today } from '../data/days';
 import type { Piece } from '../data/types';
-import type { Data } from './store';
+import type { Data } from '../data/shape';
 
 export type Slot = 'layer' | 'top' | 'dress' | 'bottom' | 'shoes' | 'extra';
 export const slotName: Record<Slot, string> = { layer: 'Layer', top: 'Top', dress: 'Dress', bottom: 'Bottoms', shoes: 'Shoes', extra: 'Accessory' };

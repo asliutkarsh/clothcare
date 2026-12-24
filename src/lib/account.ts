@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { clearEverything } from '../data/actions';
-import { db, inSample } from '../data/db';
+import { here } from '../data/days';
+import { db, getSettings, inSample, saveSettings } from '../data/db';
 import { changes, forgetAccount, joinAccount, leaveAccount, Stopped, sync } from '../data/sync';
 import * as cloud from './cloud';
 import { photoArrived } from './photos';
@@ -23,6 +24,8 @@ export function useAccount() {
   return { id: row.id, email: row.email, at: row.at, state: now, reason };
 }
 
+/** The time zone is noted once per visit. Checking more often would have two devices in different places keep changing it. */
+let placed = false;
 let running: Promise<void> | undefined;
 /** Runs one pass, or joins the one that is going. Only one tab does the work at a time. */
 export function syncNow(onlyIfChanged = false): Promise<void> {
@@ -36,6 +39,7 @@ export function syncNow(onlyIfChanged = false): Promise<void> {
       await navigator.locks.request('clothcare-sync', () => sync(cloud.server(account.id), { onPhoto: photoArrived }));
       clearTimeout(slow);
       set('idle');
+      if (!placed && !(await inSample())) { placed = true; if ((await getSettings()).zone !== here()) await saveSettings({ zone: here() }); }
     } catch (e) {
       clearTimeout(slow);
       if (e instanceof Stopped) set('idle');
@@ -121,4 +125,4 @@ export async function wipeEverything() {
   await clearEverything();
   void syncNow();
 }
-export const { changePassword } = cloud;
+export const { changePassword, apps, disconnect } = cloud;

@@ -5,6 +5,7 @@ import { updatePiece, saveOutfit } from '../data/actions';
 import { fromDay, today } from '../data/days';
 import { lookCost } from '../data/stats';
 import { AccountDialog } from '../components/account';
+import { Firsts } from '../components/firsts';
 import { LookDialog, useWear } from '../components/dialogs';
 import { WeekDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
@@ -80,6 +81,7 @@ export default function Today() {
         {weather ? <div className="weather"><span className="wic"><Icon name={skyIcon(weather.code)} /></span><div><b>{weather.temp}°C</b><span>{d.settings.place!.name} · {skyWord(weather.code)}</span></div></div>
           : !d.settings.place && <Link className="weather" to="/settings#place"><span className="wic"><Icon name="cloud-sun" /></span><div><b>Add weather</b><span>Set your town</span></div></Link>}
       </div>
+      <Firsts />
       <div className="grid">
         <div className="col">
           {look ? (

@@ -41,7 +41,16 @@ That's all. The Release workflow sees the new version, tests the code, builds th
 
 If it fails, fix the cause and choose "Re-run all jobs", or start it again from the Actions tab.
 
-The website is published separately. Its download button serves the APK from the address in `.env.production`, so put the new APK there too.
+The website, the MCP server and the APK behind the website's download button are published separately, in this order:
+
+```bash
+# New files in supabase/migrations first, if there are any.
+npm run build:mcp && node scripts/publish-mcp.mjs
+npm run build && node scripts/publish-site.mjs "$(git rev-parse HEAD)"
+node scripts/publish-apk.mjs ClothCare.apk 1.2.3
+```
+
+They need `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_DOWNLOADS` (the KV namespace that holds the APK) and `SUPABASE_ACCESS_TOKEN`.
 
 ### The signing key
 

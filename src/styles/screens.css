@@ -773,5 +773,5 @@ a { color:inherit; text-decoration:none; }
 .s-settings .data-note { display:flex; align-items:center; gap:7px; margin-top:10px; font-size:11px; line-height:1.35; color:var(--color-ink-soft); }
 .s-settings .data-note .ic { font-size:13px; color:var(--color-clean); flex:none; }
 .s-settings .data-note b { color:var(--color-ink); font-weight:500; }
-.s-settings .scard-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding-top:9px; border-top:1px solid var(--color-line); }
+.s-settings .scard-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 16px; margin-top:10px; padding-top:9px; border-top:1px solid var(--color-line); }
 .s-settings .danger-link { border:0; background:none; padding:0; font-family:var(--font-body); font-size:11.5px; color:var(--color-dirty); cursor:pointer; }

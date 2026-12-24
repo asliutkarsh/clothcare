@@ -124,6 +124,10 @@ export interface Settings {
   hiddenInsights: string[];
   /** True while the sample wardrobe is loaded. */
   sample: boolean;
+  /** What they'd like to spend on clothes in a month. */
+  budget?: number;
+  /** Their time zone, so "today" means the same to an assistant asked from anywhere. */
+  zone?: string;
   lastBackup?: number;
   updatedAt: number;
 }

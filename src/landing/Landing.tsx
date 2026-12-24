@@ -20,7 +20,7 @@ const days: [string, ShotName, string, string][] = [['Mon', 'desk', 'Clean Desk'
 const basket: [ShotName, string, string, 'clean' | 'press' | 'dirty'][] = [['cardigan', 'Red Cardigan', 'Tops · Hand wash, dry flat', 'clean'], ['oxford', 'Oxford Shirt', 'Tops · 40°, iron while damp', 'press'], ['denim', 'Straight Jeans', 'Bottoms · 30° inside out', 'dirty']];
 const extras: [string, string, ShotName][] = [
   ['Add the whole pile', 'Choose sixty photos and get sixty pieces. Clear photos have their colour filled in for you, and one tap cleans every background.', 'denim'], ['Wishlist', 'Before you buy it, see what you own that’s like it, what it goes with and what each wear would cost.', 'sneakers'], ['Lent or in repair', 'Note who has it or where it is. Your suggestions leave it out until it’s back.', 'trench'],
-  ['Trips', 'Plan a look for each day away and the packing list writes itself.', 'bag'], ['Let it go', 'See what you haven’t worn in a year. Sell it or give it away, and keep the record of what it cost you.', 'tee'], ['Recap', 'Your month or your year in clothes, told as a short story you can share.', 'coffee'],
+  ['Ask Claude', 'Connect the assistant you already use. Ask what to wear tomorrow, or have it plan your whole week.', 'oxford'], ['Trips', 'Plan a look for each day away and the packing list writes itself.', 'bag'], ['Let it go', 'See what you haven’t worn in a year. Sell it or give it away, and keep the record of what it cost you.', 'tee'], ['Recap', 'Your month or your year in clothes, told as a short story you can share.', 'coffee'],
   ['Clean backgrounds', 'Photographed against a plain wall? Lift the piece off it, so your whole wardrobe matches.', 'cream'], ['On every device', 'Sign in on your phone and the website to share one wardrobe. Changes appear on the other within seconds.', 'jeans'], ['Works offline', 'In a changing room, on a plane, in the laundry basement. Only the forecast needs a signal.', 'folded'],
 ];
 export const reels: ShotName[][] = [['dress', 'jacket', 'trench', 'linen'], ['cardigan', 'oxford', 'cream', 'tee'], ['jeans', 'denim', 'folded'], ['loafers', 'boots', 'sneakers']];
@@ -59,7 +59,7 @@ export default function Landing() {
     return () => { live = false; stage.current?.end(); };
   }, []);
 
-  const enter = (e: MouseEvent) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); passed(); scrollTo(0, 0); void go('/'); };
+  const enter = (e: MouseEvent) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); passed(); scrollTo(0, 0); void go((e.currentTarget as HTMLAnchorElement).getAttribute('href')!); };
   const jump = (e: MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); document.querySelector(e.currentTarget.hash)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   function spin() {
     if (spinning) return;
@@ -76,7 +76,7 @@ export default function Landing() {
       <section className="lhero">
         <header className="lbar"><a href="/" aria-label="ClothCare" onClick={enter}><Brand /></a>
           <nav aria-label="On this page">{[['wardrobe', 'Wardrobe'], ['shuffle', 'Shuffle'], ['week', 'Week'], ['cost', 'Cost per wear'], ['android', 'Android']].map(([id, label]) => <a key={id} href={`#${id}`} onClick={jump}>{label}</a>)}</nav>
-          <Go href="/" tone="ink" size="md" onClick={enter}>Open<span className="wide-only"> ClothCare</span></Go>
+          <span className="lbar-acts"><a className="lsign" href="/start?sign-in" onClick={enter}>Sign in</a><Go href="/" tone="ink" size="md" onClick={enter}>Open<span className="wide-only"> ClothCare</span></Go></span>
         </header>
         <div className="rail" data-rail />
         <div className="hangers">
@@ -87,7 +87,7 @@ export default function Landing() {
         <div className="lhero-copy">
           <h1><span data-line>Wear more</span> <span data-line>of what</span> <em data-line>you own.</em></h1>
           <div data-after><p className="lead">ClothCare keeps every piece you own in one place, builds outfits from what’s clean, and shows what each wear really costs.</p>
-            <div className="lacts"><Go href="/" arrow onClick={enter}>Open ClothCare</Go><Go href="#android" tone="outline" onClick={jump as (e: MouseEvent) => void}><span className="wide-only">Get the </span>Android app</Go></div>
+            <div className="lacts"><Go href="/" arrow onClick={enter}>Start your wardrobe</Go><Go href="#android" tone="outline" onClick={jump as (e: MouseEvent) => void}><span className="wide-only">Get the </span>Android app</Go></div>
             <p className="fine">Free, and no account needed. Sign in only if you want it on several devices.</p></div>
         </div>
       </section>

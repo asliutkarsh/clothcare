@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { changePassword, closeAccount, enterAccount, leave, syncNow, useAccount } from '../lib/account';
 import { useData } from '../lib/store';
@@ -10,13 +10,15 @@ type Account = NonNullable<ReturnType<typeof useAccount>>;
 /** How syncing is going, in a few words. */
 export const syncText = ({ state, at }: Account) => ({ busy: 'Syncing…', offline: 'Offline, syncs later', again: 'Sign in again', stuck: 'Sync paused', idle: at ? 'Synced' : 'Getting ready…' })[state];
 
-export function AccountDialog({ start = 'signUp', email: known = '' }: { start?: 'signUp' | 'signIn'; email?: string }) {
-  const { settings, piece } = useData();
-  const { attempt, close, toast } = useDialogs();
+export type How = 'signUp' | 'signIn';
+/** Signing in or signing up. `enter` does it, and `done` runs once it worked. */
+export function useEntry({ start = 'signUp', known = '', focus = true, enter = enterAccount, done }: { start?: How; known?: string; focus?: boolean; enter?: (how: How, email: string, password: string) => Promise<void>; done: (how: How) => void }) {
+  const { attempt } = useDialogs();
   const [how, setHow] = useState(start);
   const [email, setEmail] = useState(known);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const pill = useId();
   const fresh = how === 'signUp';
   const go = async () => {
     setBusy(true);
@@ -24,21 +26,33 @@ export function AccountDialog({ start = 'signUp', email: known = '' }: { start?:
       if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('Enter your email address.');
       if (fresh && password.length < 8) throw new Error('Use a password of at least 8 characters.');
       if (!password) throw new Error('Enter your password.');
-      await enterAccount(how, email, password);
+      await enter(how, email, password);
     });
     setBusy(false);
-    if (ok) { close(); toast(fresh ? 'Account created. Sign in on your other devices too.' : 'Signed in. Your wardrobe is on its way.'); }
+    if (ok) done(how);
   };
-  const tab = (k: typeof how, label: string) => <button type="button" role="tab" aria-selected={how === k} className={how === k ? 'on' : ''} onClick={() => setHow(k)}>{how === k && <Pill id="account" tone="surface" />}{label}</button>;
-  return (
-    <Modal kicker="Account" title="One wardrobe," accent="every device." sub="Sign in on your phone and on the website to keep them the same. Everything still works without a connection."
-      foot={<><Link className="mfoot-note" to="/privacy">How your data is kept</Link><Button arrow type="submit" form="account" disabled={busy}>{busy ? 'One moment…' : fresh ? 'Create account' : 'Sign in'}</Button></>}>
-      <div className="tabs2" role="tablist">{tab('signUp', 'New account')}{tab('signIn', 'Sign in')}</div>
+  const tab = (k: How, label: string) => <button type="button" role="tab" aria-selected={how === k} className={how === k ? 'on' : ''} onClick={() => setHow(k)}>{how === k && <Pill id={pill} tone="surface" />}{label}</button>;
+  return {
+    busy, label: busy ? 'One moment…' : fresh ? 'Create account' : 'Sign in',
+    form: <>
+      <div className="tabs2" role="tablist" aria-label="Account">{tab('signUp', 'New account')}{tab('signIn', 'Sign in')}</div>
       <form id="account" className="unlock" noValidate onSubmit={(e) => { e.preventDefault(); if (!busy) void go(); }}>
-        <Field label="Email" type="email" name="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} autoFocus={!known} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Field label="Password" type="password" name="password" autoComplete={fresh ? 'new-password' : 'current-password'} autoFocus={!!known} value={password} onChange={(e) => setPassword(e.target.value)}
+        <Field label="Email" type="email" name="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} autoFocus={focus && !known} value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="Password" type="password" name="password" autoComplete={fresh ? 'new-password' : 'current-password'} autoFocus={focus && !!known} value={password} onChange={(e) => setPassword(e.target.value)}
           hint={fresh ? 'At least 8 characters. Keep it safe: a forgotten password can’t be reset by email yet.' : 'Forgot it? You can set a new one in Settings on a device that’s still signed in.'} />
       </form>
+    </>,
+  };
+}
+
+export function AccountDialog({ start, email }: { start?: How; email?: string }) {
+  const { settings, piece } = useData();
+  const { close, toast } = useDialogs();
+  const entry = useEntry({ start, known: email, done: (how) => { close(); toast(how === 'signUp' ? 'Account created. Sign in on your other devices too.' : 'Signed in. Your wardrobe is on its way.'); } });
+  return (
+    <Modal kicker="Account" title="One wardrobe," accent="every device." sub="Sign in on your phone and on the website to keep them the same. Everything still works without a connection."
+      foot={<><Link className="mfoot-note" to="/privacy">How your data is kept</Link><Button arrow type="submit" form="account" disabled={entry.busy}>{entry.label}</Button></>}>
+      {entry.form}
       {settings.sample ? <p className="data-note"><Icon name="info" /><span>The sample wardrobe is cleared first, with anything you added to it.</span></p>
         : piece.size > 0 && <p className="data-note"><Icon name="shield" /><span>What’s on this device is kept and joins your account.</span></p>}
     </Modal>

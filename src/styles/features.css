@@ -1,7 +1,7 @@
 /* Shuffle, plan my week, let it go, share, clean background and the recap. */
 
-:is(.s-mix,.s-letgo,.s-privacy) .page { flex:1; min-height:0; padding:18px 36px 22px 40px; display:flex; flex-direction:column; gap:16px; }
-:is(.s-mix,.s-letgo,.s-privacy) .htitle { margin-top:6px; font-family:var(--font-display); font-size:38px; font-weight:700; letter-spacing:var(--tracking-tight); line-height:1.03; }
+:is(.s-mix,.s-letgo,.s-privacy,.s-connect) .page { flex:1; min-height:0; padding:18px 36px 22px 40px; display:flex; flex-direction:column; gap:16px; }
+:is(.s-mix,.s-letgo,.s-privacy,.s-connect) .htitle { margin-top:6px; font-family:var(--font-display); font-size:38px; font-weight:700; letter-spacing:var(--tracking-tight); line-height:1.03; }
 :is(.s-mix,.s-letgo) .hsub { margin-top:6px; max-width:620px; font-size:13px; line-height:1.45; color:var(--color-ink-soft); }
 :is(.s-mix,.s-letgo) .hactions { display:flex; align-items:center; gap:9px; flex:none; }
 .s-letgo .sec-title { font-family:var(--font-display); font-size:18px; font-weight:700; letter-spacing:var(--tracking-snug); }
@@ -120,7 +120,7 @@ button.more .ic { font-size:15px; }
 .rc-nav { position:absolute; inset:auto 28px 24px auto; display:flex; gap:6px; } .rc-nav button { display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border:1px solid color-mix(in srgb,var(--rc-ink) 34%,transparent); border-radius:50%; background:none; color:inherit; font-size:19px; } .rc-nav button:disabled { opacity:.35; }
 
 @media (max-width:899px) {
-  :is(.s-mix,.s-letgo,.s-privacy) .page { padding:6px 18px 20px; gap:14px; }
+  :is(.s-mix,.s-letgo,.s-privacy,.s-connect) .page { padding:6px 18px 20px; gap:14px; }
   :is(.s-mix,.s-letgo) .htitle { font-size:31px; margin-top:5px; }
   .slots,.slots[data-n] { grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px 10px; } .slot { grid-column:span 3; } .slots[data-n='5'] .slot:nth-child(n+3) { grid-column:span 2; } .slots[data-n='3'] .slot:first-child { grid-column:1/-1; } .slots[data-n='3'] .slot:first-child .slot-pic { aspect-ratio:1/.72; } .slots[data-n='3'] .slot:first-child :is(img,.pic-wait) { object-fit:contain; background:#E3DDCF; }
   .slot-swap { display:none; } .slot-pic { aspect-ratio:1/1.16; border-radius:20px; } .slots[data-n='5'] .slot:nth-child(n+3) .slot-pic { aspect-ratio:1/1.3; }
@@ -175,7 +175,7 @@ a.mfoot-note { text-decoration:underline; text-underline-offset:3px; }
 /* Wishlist */
 .s-wish .page { flex:1; min-height:0; padding:18px 36px 22px 40px; display:flex; flex-direction:column; gap:16px; }
 .s-wish .htitle { margin-top:6px; font-family:var(--font-display); font-size:38px; font-weight:700; letter-spacing:var(--tracking-tight); line-height:1.03; }
-.s-wish .hsub { margin-top:6px; max-width:560px; text-wrap:pretty; font-size:13px; line-height:1.45; color:var(--color-ink-soft); }
+:is(.s-wish,.s-connect) .hsub { margin-top:6px; max-width:560px; text-wrap:pretty; font-size:13px; line-height:1.45; color:var(--color-ink-soft); }
 .s-wish .sec-title { font-family:var(--font-display); font-size:18px; font-weight:700; letter-spacing:var(--tracking-snug); } .s-wish .sec-title small { margin-left:8px; font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:var(--tracking-wide); text-transform:uppercase; color:var(--color-ink-faint); }
 .wishes { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
 .wishcard { display:flex; min-height:158px; border:1px solid var(--color-line); border-radius:var(--radius-xl); background:var(--color-surface); color:inherit; overflow:hidden; transition:border-color .16s ease,transform .16s ease; } .wishcard:hover { border-color:var(--color-line-strong); transform:translateY(-2px); }
@@ -217,3 +217,4 @@ a.mfoot-note { text-decoration:underline; text-underline-offset:3px; }
   .wlooks { display:flex; overflow-x:auto; margin:0 -18px; padding:0 18px; scrollbar-width:none; } .wlooks::-webkit-scrollbar { display:none; } .wlooks figure { flex:0 0 62%; } .wishinfo > .danger-link { align-self:center; min-height:44px; }
   .wishshot { width:104px; }
 }
+@media (max-width:350px) { .s-calendar :has(> .cal-nav) { flex-wrap:wrap; gap:10px; } }

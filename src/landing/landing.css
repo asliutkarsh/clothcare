@@ -20,6 +20,7 @@
 /* First screen */
 .lhero { display:flex; flex-direction:column; min-height:max(620px,min(100svh,1000px)); }
 .lbar { position:relative; z-index:5; display:flex; align-items:center; justify-content:space-between; height:76px; padding-inline:var(--pad); } .lbar > a:first-child { color:inherit; } .lbar .btn[data-size='md'] { min-height:44px; }
+.lbar-acts { display:flex; align-items:center; gap:22px; } .lsign { padding:10px 0; font-size:15px; font-weight:600; color:inherit; } .lsign:hover { color:var(--color-accent); }
 .lbar nav { display:flex; gap:32px; font-size:15px; font-weight:500; color:var(--color-ink-soft); } .lbar nav a { padding:10px 0; color:inherit; } .lbar nav a:hover { color:var(--color-accent); }
 .lhero .rail { top:104px; }
 .hangers { position:absolute; inset:0; z-index:2; pointer-events:none; } .hangers .hanger { position:absolute; pointer-events:auto; }

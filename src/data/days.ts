@@ -3,7 +3,16 @@ import type { Day } from './types';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export const toDay = (d: Date): Day => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const today = (): Day => toDay(new Date());
+let zone: string | undefined;
+/** Works something out as if in another time zone. The job can't wait for anything, because everyone shares this clock. */
+export function inZone<T>(name: string | undefined, job: () => T): T {
+  const was = zone;
+  zone = name;
+  try { return job(); } finally { zone = was; }
+}
+export const today = (): Day => (zone ? new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date()) : toDay(new Date()));
+/** The time zone this device is in. */
+export const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** Noon avoids daylight-saving shifts moving a date by one. */
 export const fromDay = (day: Day): Date => {

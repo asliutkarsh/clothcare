@@ -31,6 +31,8 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocal
 export const money = (n: number | undefined, currency: string) =>
   n === undefined ? '—' : new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: n >= 100 && Number.isInteger(n) ? 0 : undefined }).format(n);
 
+export const currencies: [string, string][] = [['USD', 'US dollar ($)'], ['EUR', 'Euro (€)'], ['GBP', 'Pound sterling (£)'], ['INR', 'Indian rupee (₹)'], ['AED', 'UAE dirham'], ['AUD', 'Australian dollar'], ['CAD', 'Canadian dollar'], ['CHF', 'Swiss franc'], ['CNY', 'Chinese yuan (¥)'], ['DKK', 'Danish krone'], ['JPY', 'Japanese yen (¥)'], ['KRW', 'South Korean won (₩)'], ['NOK', 'Norwegian krone'], ['NZD', 'New Zealand dollar'], ['PLN', 'Polish złoty'], ['SEK', 'Swedish krona'], ['SGD', 'Singapore dollar'], ['ZAR', 'South African rand'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso']];
+
 /** Reads what someone typed as a price: "45", "£1,200.50", "45,50". Undefined when empty, NaN when it isn't a number. */
 export const readPrice = (text: string) => (text.trim() ? Number(text.replace(/[^\d.,-]/g, '').replace(/,(?=\d{1,2}$)/, '.').replaceAll(',', '') || NaN) : undefined);
 

@@ -19,6 +19,9 @@ export function wearsByPiece(entries: Entry[]): Map<string, Wear> {
 export const costPerWear = (price: number | undefined, wears: number): number | undefined =>
   price === undefined ? undefined : price / Math.max(1, wears);
 
+/** What was spent on clothes in a month, given as YYYY-MM. */
+export const spentIn = (month: string, pieces: Iterable<Piece>) => [...pieces].reduce((sum, p) => sum + (!p.wish && p.boughtOn?.startsWith(month) ? p.price ?? 0 : 0), 0);
+
 /** What one wear of a look costs, from the pieces that have a price. */
 export function lookCost(pieces: Piece[], wears: Map<string, Wear>): number | undefined {
   const costs = pieces.map((p) => costPerWear(p.price, wears.get(p.id)?.count ?? 0)).filter((c) => c !== undefined);

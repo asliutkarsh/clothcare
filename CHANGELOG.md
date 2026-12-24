@@ -4,6 +4,15 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+### Added
+
+- **A proper start.** New people can make an account or sign in on the first page, say who they are, and tap the basics they already own instead of typing them in. Every step can be skipped, and you can still use ClothCare without an account.
+- **A short tour** that points at the real screen, and a list of first things to do. You can see the tour again from Settings.
+- **Ask Claude about your wardrobe.** Connect Claude, or another assistant that supports MCP, and ask what to wear, have it plan your week or log what you wore. It can't delete your clothes or photos, and you can disconnect it at any time.
+- **Clothes budget.** Set a monthly amount on the wishlist, see what's left, and get a note when a wish would go over it.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added
@@ -52,7 +61,8 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 - The first version, as a website and an Android app: wardrobe, outfits, calendar, laundry, trips with packing lists, insights with cost per wear, weather, and backups with an optional passphrase.
 
-[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/asliutkarsh/clothcare/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/asliutkarsh/clothcare/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/asliutkarsh/clothcare/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/asliutkarsh/clothcare/compare/4f88df0...v0.2.0

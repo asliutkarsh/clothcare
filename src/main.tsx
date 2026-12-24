@@ -8,6 +8,7 @@ import './styles/screens.css';
 import './styles/app.css';
 import './styles/motion.css';
 import './styles/features.css';
+import './styles/start.css';
 import { lazy, StrictMode, Suspense, useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import { createRoot } from 'react-dom/client';
@@ -15,14 +16,16 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, use
 import { DialogHost } from './components/dialog';
 import { Page, Shell } from './components/shell';
 import { Button, Empty } from './components/ui';
-import { keepSynced } from './lib/account';
-import { enter, entered } from './lib/front';
+import { keepSynced, useAccount } from './lib/account';
+import { enter, entered, started } from './lib/front';
 import { onReminderTap } from './lib/reminder';
 import { applyTheme, handleBackButton, native, savedTheme } from './lib/native';
 import { DataProvider, useData } from './lib/store';
 import AddMany from './screens/AddMany';
+import Allow from './screens/Allow';
 import Builder from './screens/Builder';
 import Calendar from './screens/Calendar';
+import Connect from './screens/Connect';
 import Insights from './screens/Insights';
 import Laundry from './screens/Laundry';
 import LetGo from './screens/LetGo';
@@ -35,6 +38,7 @@ import PieceEdit from './screens/PieceEdit';
 import Recap from './screens/Recap';
 import Privacy from './screens/Privacy';
 import Settings from './screens/Settings';
+import Start from './screens/Start';
 import Today from './screens/Today';
 import Trip from './screens/Trip';
 import Trips from './screens/Trips';
@@ -57,13 +61,17 @@ const Lost = () => <Page slug="lost" title="Not found"><Empty icon="search" titl
 // The front page belongs to the website. The Android build leaves it out, and if it can't be fetched the wardrobe opens instead.
 const Landing = import.meta.env.MODE === 'android' ? undefined : lazy(() => import('./landing/Landing').catch(() => ({ default: Shell })));
 const Front = () => (Landing ? <Suspense fallback={<div className="boot" />}><Landing /></Suspense> : <Navigate to="/" replace />);
-/** Someone new to the website sees what this is first. Everyone else goes straight to their clothes. */
+/** Someone new to the website sees what this is first, then everyone new is taken through the first steps. The rest go straight to their clothes. */
 function Door() {
   const { piece } = useData();
+  const account = useAccount();
   const { pathname } = useLocation();
-  const greet = Landing && !native && pathname === '/' && !piece.size && !entered();
+  const blank = pathname === '/' && !piece.size;
+  const greet = Landing && !native && blank && !entered();
   useEffect(() => { if (!greet) enter(); }, [greet]);
-  return greet ? <Front /> : <Shell />;
+  if (greet) return <Front />;
+  if (blank && !started() && !account) return account === null ? <Navigate to="/start" replace /> : <div className="boot" />;
+  return <Shell />;
 }
 
 const router = createBrowserRouter([{
@@ -72,8 +80,8 @@ const router = createBrowserRouter([{
     { path: '/', element: <Today /> }, { path: '/wardrobe', element: <Wardrobe /> }, { path: '/wardrobe/new', element: <PieceEdit /> }, { path: '/wardrobe/new/many', element: <AddMany /> }, { path: '/wishlist', element: <Wishlist /> }, { path: '/wishlist/:id', element: <WishScreen /> }, { path: '/wardrobe/:id', element: <Piece /> }, { path: '/wardrobe/:id/edit', element: <PieceEdit /> },
     { path: '/outfits', element: <Outfits /> }, { path: '/outfits/new', element: <Builder /> }, { path: '/outfits/:id', element: <Look /> }, { path: '/outfits/:id/edit', element: <Builder /> },
     { path: '/calendar', element: <Calendar /> }, { path: '/laundry', element: <Laundry /> }, { path: '/shuffle', element: <Mix /> }, { path: '/let-go', element: <LetGo /> }, { path: '/insights', element: <Insights /> }, { path: '/trips', element: <Trips /> }, { path: '/trips/:id', element: <Trip /> },
-    { path: '/more', element: <More /> }, { path: '/settings', element: <Settings /> }, { path: '/privacy', element: <Privacy /> }, { path: '*', element: <Lost /> },
-  ] }, { path: '/recap', element: <Recap />, errorElement: <Oops /> }, { path: '/welcome', element: <Front />, errorElement: <Oops /> }],
+    { path: '/more', element: <More /> }, { path: '/settings', element: <Settings /> }, { path: '/privacy', element: <Privacy /> }, { path: '/connect', element: <Connect /> }, { path: '*', element: <Lost /> },
+  ] }, { path: '/start', element: <Start />, errorElement: <Oops /> }, { path: '/connect/allow', element: <Allow />, errorElement: <Oops /> }, { path: '/recap', element: <Recap />, errorElement: <Oops /> }, { path: '/welcome', element: <Front />, errorElement: <Oops /> }],
 }]);
 
 onReminderTap((to) => void router.navigate(to));

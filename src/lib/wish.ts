@@ -1,7 +1,7 @@
 import { addDays, daysBetween, today } from '../data/days';
 import type { Piece } from '../data/types';
 import { mix, quiet, slotOf, type Slot } from './mix';
-import type { Data } from './store';
+import type { Data } from '../data/shape';
 import { kin } from './tone';
 
 type Wanted = Pick<Piece, 'id' | 'name' | 'category' | 'colour' | 'price'>;
