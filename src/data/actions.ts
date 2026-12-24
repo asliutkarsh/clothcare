@@ -1,4 +1,4 @@
-import { db, getSettings, saveSettings, stamp } from './db';
+import { db, getSettings, saveSettings, stamp, wardrobe } from './db';
 import type { Care, Day, Entry, Gone, Outfit, PackItem, Photo, Piece, Trip } from './types';
 import { addDays, daysBetween, today } from './days';
 
@@ -168,7 +168,7 @@ export async function removeEntry(id: string) {
       if (later) {
         // A later wear now follows directly on from the state before this one.
         if (later.before![pieceId] === 'dirty') {
-          await db.entries.put({ ...later, before: { ...later.before, [pieceId]: status } });
+          await db.entries.put({ ...later, before: { ...later.before, [pieceId]: status }, updatedAt: later.updatedAt + 1 });
         }
         continue;
       }
@@ -244,9 +244,9 @@ export const setTripDay = (tripId: string, day: Day, patch: { title?: string; no
 
 export const deleteTrip = (id: string) => db.trips.delete(id);
 
-/** Wipes this device. */
+/** Empties the wardrobe here, and in the account if there is one. */
 export const clearEverything = () =>
-  db.transaction('rw', db.tables, async () => { await Promise.all(db.tables.map((t) => t.clear())); });
+  db.transaction('rw', wardrobe(), async () => { await Promise.all(wardrobe().map((t) => t.clear())); });
 
 /** Saves the category list. Pieces in a renamed category follow it. */
 export const saveCategories = (list: { was?: string; name: string }[]) =>

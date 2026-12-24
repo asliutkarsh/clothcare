@@ -15,6 +15,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, use
 import { DialogHost } from './components/dialog';
 import { Page, Shell } from './components/shell';
 import { Button, Empty } from './components/ui';
+import { keepSynced } from './lib/account';
 import { enter, entered } from './lib/front';
 import { applyTheme, handleBackButton, native, savedTheme } from './lib/native';
 import { DataProvider, useData } from './lib/store';
@@ -30,6 +31,7 @@ import Outfits from './screens/Outfits';
 import Piece from './screens/Piece';
 import PieceEdit from './screens/PieceEdit';
 import Recap from './screens/Recap';
+import Privacy from './screens/Privacy';
 import Settings from './screens/Settings';
 import Today from './screens/Today';
 import Trip from './screens/Trip';
@@ -39,6 +41,7 @@ import Wardrobe from './screens/Wardrobe';
 applyTheme(savedTheme());
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!document.querySelector('.land')) applyTheme(savedTheme()); });
 handleBackButton();
+keepSynced();
 // The Android app already carries its files, so only the website needs the offline copy.
 if (!native && import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js');
 
@@ -66,7 +69,7 @@ const router = createBrowserRouter([{
     { path: '/', element: <Today /> }, { path: '/wardrobe', element: <Wardrobe /> }, { path: '/wardrobe/new', element: <PieceEdit /> }, { path: '/wardrobe/:id', element: <Piece /> }, { path: '/wardrobe/:id/edit', element: <PieceEdit /> },
     { path: '/outfits', element: <Outfits /> }, { path: '/outfits/new', element: <Builder /> }, { path: '/outfits/:id', element: <Look /> }, { path: '/outfits/:id/edit', element: <Builder /> },
     { path: '/calendar', element: <Calendar /> }, { path: '/laundry', element: <Laundry /> }, { path: '/shuffle', element: <Mix /> }, { path: '/let-go', element: <LetGo /> }, { path: '/insights', element: <Insights /> }, { path: '/trips', element: <Trips /> }, { path: '/trips/:id', element: <Trip /> },
-    { path: '/more', element: <More /> }, { path: '/settings', element: <Settings /> }, { path: '*', element: <Lost /> },
+    { path: '/more', element: <More /> }, { path: '/settings', element: <Settings /> }, { path: '/privacy', element: <Privacy /> }, { path: '*', element: <Lost /> },
   ] }, { path: '/recap', element: <Recap />, errorElement: <Oops /> }, { path: '/welcome', element: <Front />, errorElement: <Oops /> }],
 }]);
 

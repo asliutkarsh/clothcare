@@ -6,6 +6,7 @@ import { addDays, daysBetween, toDay, today } from '../data/days';
 import { saveSettings } from '../data/db';
 import type { Day, Outfit, Piece, Place, Trip } from '../data/types';
 import { agoText, careLabel, dayMonth, dayMonthYear, money, nearDay, plural, weekday } from '../lib/format';
+import { useAccount } from '../lib/account';
 import { native, saveFile } from '../lib/native';
 import { lookPieces, useData } from '../lib/store';
 import { lockText, unlockText, isLocked } from '../lib/lock';
@@ -217,6 +218,7 @@ const kb = (n: number) => (n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : 
 
 export function BackupDialog({ start = 'export' }: { start?: 'export' | 'import' }) {
   const d = useData();
+  const account = useAccount();
   const { attempt, toast, close } = useDialogs();
   const [tab, setTab] = useState(start);
   const [photos, setPhotos] = useState(true);
@@ -251,7 +253,7 @@ export function BackupDialog({ start = 'export' }: { start?: 'export' | 'import'
   return (
     <Modal kicker="Data & privacy" title="Your wardrobe," accent="portable." sub="Take everything with you, or restore a backup on another device. One file, yours to keep."
       foot={tab === 'export' ? <><span className="mfoot-note">{d.settings.lastBackup ? `Last backup ${agoText(toDay(new Date(d.settings.lastBackup)))}` : 'No backup yet'}</span><Button arrow disabled={busy} onClick={() => void save()}>{busy ? 'Preparing…' : 'Save backup'}</Button></>
-        : found ? <><span className="mfoot-note">This replaces what’s on this device</span><Button tone="danger" disabled={busy} onClick={() => void restore()}>{busy ? 'Restoring…' : 'Replace and restore'}</Button></> : undefined}>
+        : found ? <><span className="mfoot-note">This replaces what’s on this device{account ? ' and in your account' : ''}</span><Button tone="danger" disabled={busy} onClick={() => void restore()}>{busy ? 'Restoring…' : 'Replace and restore'}</Button></> : undefined}>
       <div className="tabs2" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'export'} className={tab === 'export' ? 'on' : ''} onClick={() => { setTab('export'); setPhrase(''); }}>{tab === 'export' && <Pill id="backup" tone="surface" />}<Icon name="export" />Export</button>
         <button type="button" role="tab" aria-selected={tab === 'import'} className={tab === 'import' ? 'on' : ''} onClick={() => { setTab('import'); setPhrase(''); }}>{tab === 'import' && <Pill id="backup" tone="surface" />}<Icon name="import" />Import</button>

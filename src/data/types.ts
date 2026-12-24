@@ -108,3 +108,27 @@ export interface Settings {
   lastBackup?: number;
   updatedAt: number;
 }
+
+/** The account this device is signed in to. */
+export interface Account {
+  key: 'account';
+  id: string;
+  email: string;
+  /** The last change number read from the account. */
+  cursor: number;
+  /** When the last full pass finished. */
+  at?: number;
+  /** Set once signed out. The rest stays, so signing back in to the same account carries on. */
+  out?: 1;
+}
+
+/** A row as the account last had it. See sync.ts. */
+export interface Synced {
+  key: string;
+  kind: 'pieces' | 'outfits' | 'entries' | 'loads' | 'trips' | 'settings' | 'photos';
+  id: string;
+  /** This device's `updatedAt` when they matched, or -1 if they don't. */
+  local: number;
+  /** The account's version. */
+  edited: number;
+}

@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getSettings } from '../data/db';
 import { today, weekOf } from '../data/days';
 import { wearsByPiece, type Wear } from '../data/stats';
+import { syncSoon } from './account';
 import type { Day, Entry, Load, Outfit, Piece, Settings, Trip } from '../data/types';
 
 export interface Data {
@@ -64,6 +65,7 @@ export const readData = async (day = today()) => shape(await read(), day);
 export function DataProvider({ children, loading }: { children: ReactNode; loading: ReactNode }) {
   const day = useToday();
   const raw = useLiveQuery(read, []);
+  useEffect(() => { if (raw) syncSoon(); }, [raw]);
   const data = useMemo(() => raw && shape(raw, day), [raw, day]);
   return data ? <Ctx value={data}>{children}</Ctx> : loading;
 }

@@ -75,7 +75,7 @@ export function ShareDialog({ title, file, make }: { title: string; file: string
     <Modal kicker="Share" title="Ready to" accent="send." size="sm"
       foot={<>{!native && canSharePictures ? <Button tone="outline" disabled={!pic} onClick={save}>Save</Button> : <span />}{canSharePictures ? <Button arrow disabled={!pic} onClick={() => void share()}>Share picture</Button> : <Button disabled={!pic} onClick={save}>Save picture</Button>}</>}>
       <div className="poster">{pic ? <motion.img src={pic.url} alt={`Picture of ${title}`} initial={{ opacity: 0, scale: 0.94, rotate: -2 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 22 }} /> : <span className="pic-wait" />}</div>
-      <p className="msub">Only this picture is shared. Your wardrobe stays on this device.</p>
+      <p className="msub">Only this picture is shared, nothing else in your wardrobe.</p>
     </Modal>
   );
 }

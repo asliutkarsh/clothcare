@@ -1,4 +1,4 @@
-import { db, defaults } from './db';
+import { db, defaults, wardrobe } from './db';
 import type { Entry, Load, Outfit, Photo, Piece, Settings, Trip } from './types';
 
 const VERSION = 3;
@@ -26,7 +26,7 @@ const toBase64 = (buf: ArrayBuffer) => {
 const fromBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
 
 export async function exportBackup(includePhotos = true): Promise<Backup> {
-  return db.transaction('r', db.tables, async () => ({
+  return db.transaction('r', wardrobe(), async () => ({
     app: 'clothcare', version: VERSION, exportedAt: new Date().toISOString(),
     pieces: await db.pieces.toArray(), outfits: await db.outfits.toArray(), entries: await db.entries.toArray(),
     loads: await db.loads.toArray(), trips: await db.trips.toArray(), settings: await db.settings.get('me'),
@@ -61,13 +61,13 @@ export function readBackup(text: string): Backup {
   return data;
 }
 
-/** Replaces everything on this device. If any part fails, nothing changes. */
+/** Replaces everything on this device, and then in the account if there is one. If any part fails, nothing changes. */
 export async function restoreBackup(b: Backup) {
   const photos = (b.photos ?? []).map((p) => ({ ...p, data: fromBase64(p.data) }));
-  await db.transaction('rw', db.tables, async () => {
+  await db.transaction('rw', wardrobe(), async () => {
     // A backup made without photos keeps the ones already here for the same pieces.
     const kept = photos.length ? [] : await db.photos.where('id').anyOf(b.pieces.flatMap((p) => p.photoIds)).toArray();
-    await Promise.all(db.tables.map((t) => t.clear()));
+    await Promise.all(wardrobe().map((t) => t.clear()));
     for (const name of tables) await db.table(name).bulkAdd(b[name] ?? []);
     await db.photos.bulkAdd([...photos, ...kept]);
     if (b.settings) await db.settings.put({ ...defaults, ...b.settings, id: 'me' });

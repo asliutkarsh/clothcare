@@ -29,19 +29,24 @@ export async function readPhoto(file: Blob): Promise<NewPhoto> {
 }
 
 const urls = new Map<string, string>();
+const waiting = new Set<(id: string) => void>();
+/** Call when a photo turns up after its piece, as they do while syncing. */
+export const photoArrived = (id: string) => { urls.delete(id); waiting.forEach((f) => f(id)); };
 
 /** A stored photo as a URL: undefined while loading, empty if it isn't on this device. Photos never change, so each is read once. */
 export function usePhoto(id?: string) {
-  const [, redraw] = useState(0);
+  const [asked, redraw] = useState(0);
   useEffect(() => {
-    if (!id || urls.has(id)) return;
+    if (!id || urls.get(id)) return;
     let live = true;
-    db.photos.get(id).then((p) => {
+    const arrived = (which: string) => { if (which === id) redraw((n) => n + 1); };
+    waiting.add(arrived);
+    if (!urls.has(id)) void db.photos.get(id).then((p) => {
       if (!urls.has(id)) urls.set(id, p ? URL.createObjectURL(new Blob([p.data], { type: p.type })) : '');
       if (live) redraw((n) => n + 1);
     });
-    return () => { live = false; };
-  }, [id]);
+    return () => { live = false; waiting.delete(arrived); };
+  }, [id, asked]);
   return id ? urls.get(id) : undefined;
 }
 

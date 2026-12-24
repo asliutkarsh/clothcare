@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { saveSettings } from '../data/db';
-import { clearEverything, saveCategories } from '../data/actions';
+import { saveCategories } from '../data/actions';
 import type { Settings as Prefs } from '../data/types';
+import { AccountCard } from '../components/account';
 import { BackupDialog } from '../components/dialogs';
 import { Modal, useDialogs } from '../components/dialog';
 import { PlaceField } from '../components/place';
 import { Avatar, Page } from '../components/shell';
-import { Badge, Button, Field, Head, Icon, IconButton, Select, Toggle } from '../components/ui';
+import { Button, Field, Head, Icon, IconButton, Select, Toggle } from '../components/ui';
 import { dayMonthYear, plural } from '../lib/format';
 import { apk } from '../lib/front';
 import { toDay } from '../data/days';
+import { useAccount, wipeEverything } from '../lib/account';
 import { applyTheme } from '../lib/native';
 import { useData, useWide } from '../lib/store';
 
@@ -29,14 +31,15 @@ export default function Settings() {
   const wide = useWide();
   const { open, attempt, confirm, toast } = useDialogs();
   const go = useNavigate();
+  const account = useAccount();
   const [name, setName] = useState(s.name);
   const [town, setTown] = useState(s.place?.name ?? '');
   const save = (patch: Partial<Omit<Prefs, 'id'>>) => void attempt(() => saveSettings(patch));
   const pick = (theme: Prefs['theme']) => { applyTheme(theme); save({ theme }); };
-  useEffect(() => { if (location.hash === '#place') document.querySelector<HTMLInputElement>('.s-settings .placefield input')?.focus(); }, []);
+  useEffect(() => { if (location.hash === '#account') document.getElementById('account-card')?.scrollIntoView({ block: 'center' }); if (location.hash === '#place') document.querySelector<HTMLInputElement>('.s-settings .placefield input')?.focus(); }, []);
   const wipe = async () => {
-    if (!(await confirm({ title: 'Delete everything?', body: 'Every piece, photo, look, plan and trip on this device goes. This can’t be undone. Save a backup first if you might want them back.', action: 'Delete everything', danger: true }))) return;
-    if (await attempt(clearEverything)) { applyTheme('system'); void go('/'); toast('Everything on this device was deleted.'); }
+    if (!(await confirm({ title: 'Delete everything?', body: `Every piece, photo, look, plan and trip goes${account ? ', here, in your account and on your other devices' : ' from this device'}. This can’t be undone. Save a backup first if you might want them back.`, action: 'Delete everything', danger: true }))) return;
+    if (await attempt(wipeEverything)) { applyTheme('system'); void go('/'); toast('Everything was deleted.'); }
   };
   const count = (c: string) => d.pieces.filter((p) => p.category === c).length;
   const theme = themes.find(([k]) => k === s.theme)!;
@@ -60,6 +63,7 @@ export default function Settings() {
           </section>
         </div>
         <div className="scol">
+          <AccountCard />
           <section className="scard">
             <div className="scard-head"><h3>Appearance</h3></div>
             <div className="themes" role="radiogroup" aria-label="Appearance">{themes.map(([k, label, look]) => (
@@ -72,8 +76,8 @@ export default function Settings() {
             <div className="cat-tree"><div className="cat-row">{s.categories.map((c) => <span key={c} className="cat-parent">{c} <b>{count(c)}</b></span>)}</div></div>
           </section>
           <section className="scard">
-            <div className="scard-head"><h3>Data and privacy</h3><Badge tone="clean">On this device</Badge></div>
-            <p className="data-desc">Your wardrobe is stored here and nowhere else, so clearing this {wide ? 'browser’s site data' : 'app’s data'} removes it. Save a backup now and then, or to move to another device.</p>
+            <div className="scard-head"><h3>Data and privacy</h3><Link className="sec-link" to="/privacy">Privacy</Link></div>
+            <p className="data-desc">{account ? 'A backup is one file with everything in it, handy before a big clear-out or if you ever leave.' : `Your wardrobe is stored here and nowhere else, so clearing this ${wide ? 'browser’s site data' : 'app’s data'} removes it. Save a backup now and then.`}</p>
             <div className="data-actions"><Button tone="ink" onClick={() => open(<BackupDialog start="export" />)}>Save a backup</Button><Button tone="outline" onClick={() => open(<BackupDialog start="import" />)}>Import a backup</Button></div>
             <div className="data-note"><Icon name="shield" /><span><b>Last backup:</b> {s.lastBackup ? dayMonthYear(toDay(new Date(s.lastBackup))) : 'none yet'}</span></div>
             <div className="scard-foot"><span className="mono">Version {__VERSION__}</span>{apk && <a className="sec-link" href={apk} download>Get the Android app</a>}<button type="button" className="danger-link" onClick={() => void wipe()}>Delete everything</button></div>

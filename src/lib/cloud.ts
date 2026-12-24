@@ -1,0 +1,115 @@
+import type { GoTrueClient } from '@supabase/auth-js';
+import { PAGE, type Change, type Server } from '../data/sync';
+
+/**
+ * The account side: a Supabase project with the tables in supabase/migrations.
+ * The key only names the project. It is meant to be public, and what an account can reach is decided by the rules in the database.
+ */
+const url: string = import.meta.env.VITE_SUPABASE_URL || 'https://bkzjiymddvflrmpjneox.supabase.co';
+const apikey: string = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_tBNWX5UffdmCgnTa-2Xc0w_XcTKCzm5';
+
+/** The account can't be reached. Nothing is wrong, so it is tried again later. */
+export class Offline extends Error { constructor() { super('Your account can’t be reached right now. Check your connection and try again.'); } }
+/** The sign-in no longer holds, for example after the password was changed elsewhere. */
+export class SignedOut extends Error { constructor() { super('Sign in again to carry on syncing.'); } }
+
+let client: Promise<GoTrueClient> | undefined;
+/** Loaded when it is first needed, to keep it out of the way of opening the app. */
+const auth = () => (client ??= import('@supabase/auth-js').then(({ GoTrueClient }) => new GoTrueClient({ url: `${url}/auth/v1`, headers: { apikey }, storageKey: 'clothcare-account', detectSessionInUrl: false }), (e) => { client = undefined; throw navigator.onLine ? e : new Offline(); }));
+
+const said: Record<string, string> = {
+  invalid_credentials: 'That email and password don’t match.',
+  user_already_exists: 'There’s already an account with this email. Sign in instead.',
+  email_exists: 'There’s already an account with this email. Sign in instead.',
+  weak_password: 'Choose a longer password, at least 8 characters.',
+  same_password: 'That’s already your password.',
+  email_address_invalid: 'This email address doesn’t look right.',
+  validation_failed: 'This email address doesn’t look right.',
+  over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
+  signup_disabled: 'New accounts are closed at the moment.',
+};
+/** Says what went wrong in words meant for people, and leaves real faults as they are. */
+function explain(e: { name: string; code?: string; status?: number }): Error {
+  if (e.name === 'AuthRetryableFetchError') return new Offline();
+  if (e.name === 'AuthSessionMissingError' || e.code === 'session_not_found' || e.code === 'refresh_token_not_found') return new SignedOut();
+  const text = said[e.code ?? ''];
+  return text ? new Error(text) : (e as unknown as Error);
+}
+
+export interface User { id: string; email: string }
+async function enter(how: 'signUp' | 'signInWithPassword', email: string, password: string): Promise<User> {
+  const { data, error } = await (await auth())[how]({ email: email.trim(), password });
+  if (error) throw explain(error);
+  // Without a session the project is waiting for the address to be confirmed.
+  if (!data.session || !data.user) throw new Error('Check your email to confirm your address, then sign in.');
+  return { id: data.user.id, email: data.user.email! };
+}
+export const signUp = (email: string, password: string) => enter('signUp', email, password);
+export const signIn = (email: string, password: string) => enter('signInWithPassword', email, password);
+/** Signs out here only. Other devices stay signed in. */
+export const signOut = async () => { await (await auth()).signOut({ scope: 'local' }); };
+export async function changePassword(password: string) {
+  const { error } = await (await auth()).updateUser({ password });
+  if (error) throw explain(error);
+}
+
+async function call(path: string, init: RequestInit & { json?: unknown } = {}): Promise<Response> {
+  const { data, error } = await (await auth()).getSession();
+  if (error) throw error.name === 'AuthRetryableFetchError' ? new Offline() : new SignedOut();
+  if (!data.session) throw new SignedOut();
+  const { json, ...rest } = init;
+  const headers: Record<string, string> = { apikey, Authorization: `Bearer ${data.session.access_token}`, ...(json ? { 'Content-Type': 'application/json' } : {}), ...(rest.headers as Record<string, string>) };
+  let res: Response;
+  try { res = await fetch(`${url}${path}`, { ...rest, headers, body: json ? JSON.stringify(json) : rest.body }); } catch { throw new Offline(); }
+  if (res.status === 401) throw new SignedOut();
+  // Busy, paused or restarting.
+  if (res.status === 429 || res.status >= 500) throw new Offline();
+  return res;
+}
+async function fine(res: Response): Promise<Response> {
+  if (res.ok) return res;
+  const body = await res.text();
+  if (body.includes('"54000"')) throw new Error('Your account is full. Delete a few things you no longer need.');
+  throw new TypeError(`${res.status} from ${new URL(res.url).pathname}: ${body.slice(0, 300)}`);
+}
+
+const folder = '/storage/v1/object';
+/** What the sync engine needs from an account. */
+export const server = (me: string): Server => ({
+  pull: async (seq) => (await fine(await call(`/rest/v1/records?select=kind,id,body,edited,seq&seq=gt.${seq}&order=seq&limit=${PAGE}`))).json() as Promise<(Change & { seq: number })[]>,
+  push: async (changes) => (await fine(await call('/rest/v1/rpc/push', { method: 'POST', json: { changes } }))).json() as Promise<{ refused: Change[]; seq: number }>,
+  putPhoto: async ({ id, type, data }) => {
+    const res = await call(`${folder}/photos/${me}/${id}`, { method: 'POST', body: data, headers: { 'Content-Type': type, 'Cache-Control': 'max-age=31536000' } });
+    // Photos never change, so one that is already there is the same one.
+    if (!res.ok && /Duplicate|already exists/i.test(await res.clone().text())) return;
+    await fine(res);
+  },
+  getPhoto: async (id) => {
+    const res = await call(`${folder}/authenticated/photos/${me}/${id}`);
+    if (res.status === 404 || (res.status === 400 && /not.?found/i.test(await res.clone().text()))) return undefined;
+    await fine(res);
+    return { type: res.headers.get('Content-Type') ?? 'image/jpeg', data: await res.arrayBuffer() };
+  },
+  dropPhotos: async (ids) => { await fine(await call(`${folder}/photos`, { method: 'DELETE', json: { prefixes: ids.map((id) => `${me}/${id}`) } })); },
+});
+
+/** Calls back with the number of the account's latest change whenever another device makes one. Returns a way to stop. */
+export async function listen(me: string, heard: (seq: number) => void): Promise<() => void> {
+  const { RealtimeClient } = await import('@supabase/realtime-js');
+  const socket = new RealtimeClient(`${url.replace(/^http/, 'ws')}/realtime/v1`, { params: { apikey }, accessToken: async () => (await (await auth()).getSession()).data.session?.access_token ?? null });
+  // The server decides what may be heard when the channel is joined, so it has to know who is asking by then.
+  await socket.setAuth();
+  socket.channel('account').on('postgres_changes', { event: '*', schema: 'public', table: 'accounts', filter: `user_id=eq.${me}` }, ({ new: row }) => heard((row as { seq?: number }).seq ?? 0)).subscribe();
+  return () => { void socket.disconnect(); };
+}
+
+/** Deletes the account, its records and its photos. */
+export async function deleteAccount(me: string) {
+  for (;;) {
+    const found = (await (await fine(await call(`${folder}/list/photos`, { method: 'POST', json: { prefix: me, limit: 500 } }))).json()) as { name: string }[];
+    if (!found.length) break;
+    await server(me).dropPhotos(found.map((f) => f.name));
+  }
+  await fine(await call('/rest/v1/rpc/delete_account', { method: 'POST', json: {} }));
+  await signOut();
+}

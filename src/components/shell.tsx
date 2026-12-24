@@ -4,7 +4,9 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, use
 import { today } from '../data/days';
 import { health } from '../data/stats';
 import { inDays, initials, plural } from '../lib/format';
+import { useAccount } from '../lib/account';
 import { useData, useWide } from '../lib/store';
+import { syncText } from './account';
 import { Bar, Count, ease, Entering, Pill } from './motion';
 import { Button, Icon, useBack, type IconName } from './ui';
 
@@ -26,6 +28,7 @@ function Sidebar() {
   const counts = { pieces: d.pieces.length, waiting: d.pieces.filter((p) => p.status !== 'clean').length };
   const h = health(d.pieces, d.wears, today());
   const { name } = d.settings;
+  const account = useAccount();
   return (
     <motion.aside className="sidebar" layoutRoot>
       <div className="sb-head"><Link className="sb-brand" to="/" aria-label="ClothCare, today"><Brand /></Link><span className="sb-ws">Personal wardrobe</span></div>
@@ -34,7 +37,7 @@ function Sidebar() {
       </nav>
       <div className="sb-foot">
         {counts.pieces > 0 && <div className="sb-health"><div className="sb-health-row"><span>Wardrobe health</span><strong><Count value={h.percent} />%</strong></div><div className="sb-bar"><Bar value={h.percent} /></div><p>{h.unworn.length ? `${plural(h.unworn.length, 'piece')} not worn this past year.` : 'Nothing has been left hanging.'}</p></div>}
-        <Link className="sb-user" to="/settings"><Avatar name={name} /><span className="sb-user-txt"><strong>{name || 'Your profile'}</strong><small>Kept on this device</small></span><Icon name="right" /></Link>
+        <Link className="sb-user" to="/settings"><Avatar name={name} /><span className="sb-user-txt"><strong>{name || 'Your profile'}</strong><small>{account && !d.settings.sample ? syncText(account) : 'Kept on this device'}</small></span><Icon name="right" /></Link>
       </div>
     </motion.aside>
   );
@@ -62,7 +65,7 @@ function TopBar() {
   const notices = useNotices();
   const [open, setOpen] = useState(false);
   const bell = useRef<HTMLDivElement>(null);
-  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.label ?? (pathname.startsWith('/settings') ? 'Settings' : pathname.startsWith('/let-go') ? 'Let it go' : 'Today');
+  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.label ?? (pathname.startsWith('/settings') ? 'Settings' : pathname.startsWith('/let-go') ? 'Let it go' : pathname === '/privacy' ? 'Privacy' : 'Today');
   useEffect(() => setOpen(false), [key]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

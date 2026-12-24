@@ -20,7 +20,7 @@ const days: [string, ShotName, string, string][] = [['Mon', 'desk', 'Clean Desk'
 const basket: [ShotName, string, string, 'clean' | 'press' | 'dirty'][] = [['cardigan', 'Red Cardigan', 'Tops · Hand wash, dry flat', 'clean'], ['oxford', 'Oxford Shirt', 'Tops · 40°, iron while damp', 'press'], ['denim', 'Straight Jeans', 'Bottoms · 30° inside out', 'dirty']];
 const extras: [string, string, ShotName][] = [
   ['Trips', 'Plan a look for each day away and the packing list writes itself.', 'bag'], ['Let it go', 'See what you haven’t worn in a year. Sell it or give it away, and keep the record of what it cost you.', 'tee'], ['Recap', 'Your month or your year in clothes, told as a short story you can share.', 'coffee'],
-  ['Clean backgrounds', 'Photographed against a plain wall? Lift the piece off it, so your whole wardrobe matches.', 'cream'], ['Works offline', 'In a changing room, on a plane, in the laundry basement. Only the forecast needs a signal.', 'folded'],
+  ['Clean backgrounds', 'Photographed against a plain wall? Lift the piece off it, so your whole wardrobe matches.', 'cream'], ['On every device', 'Sign in on your phone and the website to share one wardrobe. Changes appear on the other within seconds.', 'jeans'], ['Works offline', 'In a changing room, on a plane, in the laundry basement. Only the forecast needs a signal.', 'folded'],
 ];
 export const reels: ShotName[][] = [['dress', 'jacket', 'trench', 'linen'], ['cardigan', 'oxford', 'cream', 'tee'], ['jeans', 'denim', 'folded'], ['loafers', 'boots', 'sneakers']];
 const COPIES = 4;
@@ -87,7 +87,7 @@ export default function Landing() {
           <h1><span data-line>Wear more</span> <span data-line>of what</span> <em data-line>you own.</em></h1>
           <div data-after><p className="lead">ClothCare keeps every piece you own in one place, builds outfits from what’s clean, and shows what each wear really costs.</p>
             <div className="lacts"><Go href="/" arrow onClick={enter}>Open ClothCare</Go><Go href="#android" tone="outline" onClick={jump as (e: MouseEvent) => void}><span className="wide-only">Get the </span>Android app</Go></div>
-            <p className="fine">Free. No account. Your photos stay on your device.</p></div>
+            <p className="fine">Free, and no account needed. Sign in only if you want it on several devices.</p></div>
         </div>
       </section>
 
@@ -140,7 +140,7 @@ export default function Landing() {
         </div></div>
       </section>
 
-      <footer className="lfoot"><p>Your wardrobe is kept on the device you use, so the app and the website don’t share one. To move it across, save a backup in Settings and open it on the other.</p><p>{photographed && <>Photos from <a href="https://www.pexels.com" rel="noreferrer">Pexels</a><br /></>}© 2026 ClothCare</p></footer>
+      <footer className="lfoot"><p>Your wardrobe is kept on the device you use. Sign in to keep a copy in your account and share it between devices. <a href="/privacy">How your data is kept</a></p><p>{photographed && <>Photos from <a href="https://www.pexels.com" rel="noreferrer">Pexels</a><br /></>}© 2026 ClothCare</p></footer>
     </div>
   );
 }

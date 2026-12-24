@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { updatePiece, saveOutfit } from '../data/actions';
 import { fromDay, today } from '../data/days';
 import { lookCost } from '../data/stats';
+import { AccountDialog } from '../components/account';
 import { LookDialog, useWear } from '../components/dialogs';
 import { WeekDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
@@ -11,6 +12,7 @@ import { useEntering } from '../components/motion';
 import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, MoreLink, OutfitRow, SectionTitle } from '../components/ui';
 import { dayMonth, inDays, lookName, money, nearDay, plural, range, weekday, weekdayLong } from '../lib/format';
+import { useAccount } from '../lib/account';
 import { lookPieces, useData, useWide } from '../lib/store';
 import { todayLook } from '../lib/suggest';
 import { clearSample, loadSample } from '../lib/sample';
@@ -26,6 +28,7 @@ export default function Today() {
   const wide = useWide();
   const { open, attempt } = useDialogs();
   const { wear } = useWear();
+  const account = useAccount();
   const weather = useWeather(d.settings.place);
   const [busy, setBusy] = useState(false);
   const now = today();
@@ -36,12 +39,12 @@ export default function Today() {
       <section className="welcome">
         <div className="kicker">Welcome to ClothCare</div>
         <h1 className="greeting">Everything you own, <em>cared for.</em></h1>
-        <p className="sub">Photograph your clothes once. Then plan looks, keep laundry moving and see what each piece really costs per wear. It all stays on this device.</p>
+        <p className="sub">Photograph your clothes once. Then plan looks, keep laundry moving and see what each piece really costs per wear. It stays on this device unless you sign in.</p>
         <div className="welcome-acts">
           <Button size="lg" arrow to="/wardrobe/new">Add your first piece</Button>
           <Button size="lg" tone="outline" disabled={busy} onClick={() => { setBusy(true); void attempt(loadSample).finally(() => setBusy(false)); }}>{busy ? 'Loading…' : 'Look around with samples'}</Button>
         </div>
-        <Link className="welcome-link" to="/settings">Moving from another device? Import a backup in Settings.</Link>
+        {account ? <p className="welcome-link">{account.state === 'offline' ? 'Signed in. Your wardrobe arrives once you’re online.' : account.at ? `Signed in as ${account.email}. Your account is empty so far.` : 'Bringing your wardrobe over…'}</p> : <button type="button" className="welcome-link" onClick={() => open(<AccountDialog start="signIn" />)}>Already have an account? Sign in.</button>}
       </section>
       {wide && <div className="welcome-art" aria-hidden="true">{art.map(([n, c, k]) => <img key={n} src={drawing(n, c, k, n)} alt="" />)}</div>}
     </Page>

@@ -9,6 +9,7 @@ import { Page } from '../components/shell';
 import { Badge, Button, Field, Head, Icon, Pic, Select, Toggle, useBack } from '../components/ui';
 import { cleanTag, plural, readPrice } from '../lib/format';
 import { colours, readPhoto } from '../lib/photos';
+import { useAccount } from '../lib/account';
 import { useData, useWide } from '../lib/store';
 
 type Shot = string | (NewPhoto & { url: string });
@@ -25,6 +26,7 @@ function Form({ id }: { id?: string }) {
   const wide = useWide();
   const go = useNavigate();
   const [q] = useSearchParams();
+  const account = useAccount();
   const { attempt, toast, confirm, open } = useDialogs();
   const old = id ? d.piece.get(id) : undefined;
   const back = useBack(id ? `/wardrobe/${id}` : '/wardrobe');
@@ -154,7 +156,7 @@ function Form({ id }: { id?: string }) {
           <div className="toggles">
             {([['favourite', 'Favourite', 'Easy to find with the Favourites filter'], ['clean', 'Clean and ready', 'Turn off if it needs a wash'], ['needsPress', 'Press after washing', 'Goes to the ironing pile when a wash is done']] as const).map(([k, t, s]) => <div className="trow" key={k}><Toggle on={f[k]} onChange={(v) => set(k, v)} label={t} /><div className="trow-txt"><strong>{t}</strong><span>{s}</span></div></div>)}
           </div>
-          <div className="form-foot"><p><Icon name="shield" />Kept on this device. Nobody else can see it.</p>{!id && <Button tone="ghost" size="sm" disabled={busy} onClick={() => void save(true)}>Save and add another</Button>}</div>
+          <div className="form-foot"><p><Icon name="shield" />{account ? 'Kept in your account. Only you can see it.' : 'Kept on this device. Nobody else can see it.'}</p>{!id && <Button tone="ghost" size="sm" disabled={busy} onClick={() => void save(true)}>Save and add another</Button>}</div>
         </section>
       </div>
     </Page>
