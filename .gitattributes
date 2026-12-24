@@ -1,0 +1,5 @@
+* text=auto eol=lf
+# The original designs are for reference, so they do not count towards the languages on GitHub.
+design/** linguist-documentation
+*.bat text eol=crlf
+*.jar binary

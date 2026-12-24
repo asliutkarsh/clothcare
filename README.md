@@ -1,5 +1,9 @@
 # ClothCare
 
+[![CI](https://github.com/asliutkarsh/clothcare/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/asliutkarsh/clothcare/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/asliutkarsh/clothcare)](https://github.com/asliutkarsh/clothcare/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**[Open the website](https://clothcare.pages.dev)** · **[Download the Android app](https://github.com/asliutkarsh/clothcare/releases/latest)**
+
 A digital wardrobe: photograph what you own, shuffle and plan looks, keep laundry moving, pack for trips, see what each piece costs per wear and let go of what you don't wear. It runs as a website and as an Android app from the same code.
 
 Everything is stored on the device. There are no accounts and no server yet. The only outside service is [Open-Meteo](https://open-meteo.com), for the weather, and only once a town is set.
@@ -28,15 +32,14 @@ npm run dev
 - `src/styles/tokens.css` holds the colours, type and spacing from the design canvas.
 - `design/` holds the original screen designs, for reference.
 
-## Releasing the Android app
+## Contributing and releases
 
-1. Raise `version` in `package.json`. Android takes its version from there.
-2. Put the signing details in `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`). Git ignores this file and the key.
-3. Run `npm run android:sync`, then `./gradlew assembleRelease`.
-4. Put the new APK where the website serves it from. `VITE_APK` in `.env.production` holds that address.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers branches, versions and how a release is made. [CHANGELOG.md](CHANGELOG.md) lists what changed. To report a security problem, see [SECURITY.md](SECURITY.md).
 
-Never change these after the first release, or phones will refuse the update or lose people's data:
+## License
 
-- the signing key
-- the app ID, `app.clothcare.wardrobe`
-- the app's internal address, `https://localhost`
+The code is under the [MIT License](LICENSE). Some parts come with their own terms:
+
+- The photos in `src/landing/photos` are from [Pexels](https://www.pexels.com/license/).
+- The fonts (Geist, DM Sans, Fraunces and JetBrains Mono) are under the SIL Open Font License.
+- GSAP, used on the front page, is free to use under its [own licence](https://gsap.com/standard-license).

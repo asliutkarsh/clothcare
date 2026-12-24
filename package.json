@@ -2,7 +2,16 @@
   "name": "clothcare",
   "private": true,
   "version": "0.2.0",
+  "license": "MIT",
+  "homepage": "https://clothcare.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asliutkarsh/clothcare.git"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

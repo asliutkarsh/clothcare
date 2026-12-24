@@ -1,0 +1,100 @@
+name: Release
+
+# Pushing a tag such as v1.2.3 builds the signed APK from that code and publishes it under Releases.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: An existing tag to build, such as v1.2.3
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  # The public fingerprint of the signing key. An APK signed with any other key can't update the app on people's phones.
+  CERTIFICATE: 527b6bab19b16638cf78aa2fd4de2fdd174b7ce4362bc5a72bc806c31837c8ad
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  apk:
+    name: Build and publish the APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Check the version and find its notes
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$version" ]; then echo "::error::The tag is $TAG but package.json says $version."; exit 1; fi
+          awk -v head="## [$version]" 'index($0, head) == 1 { on = 1; next } /^## \[/ || /^\[/ { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then echo "::error::CHANGELOG.md has no notes for $version."; exit 1; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Load the signing key
+        env:
+          ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
+        run: |
+          if [ -z "$ANDROID_SIGNING" ]; then echo "::error::The ANDROID_SIGNING secret is missing. CONTRIBUTING.md explains how to add it."; exit 1; fi
+          field() { printf %s "$ANDROID_SIGNING" | base64 -d | jq -er ".$1"; }
+          password=$(field password)
+          echo "::add-mask::$password"
+          umask 077
+          field store | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\n' "$RUNNER_TEMP/release.jks" "$password" "$(field alias)" > android/keystore.properties
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run android:sync
+      - run: ./gradlew assembleRelease --console=plain
+        working-directory: android
+
+      - name: Check the APK
+        run: |
+          apk="$RUNNER_TEMP/ClothCare-$VERSION.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/certs.txt"
+          grep "certificate SHA-256 digest: $CERTIFICATE" "$RUNNER_TEMP/certs.txt" || { echo "::error::Signed with the wrong key."; exit 1; }
+          "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep "^package: name='app.clothcare.wardrobe' .*versionName='$VERSION'" "$RUNNER_TEMP/badging.txt" || { echo "::error::The APK doesn't say $VERSION."; exit 1; }
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            printf '\n## Install\n\nDownload `ClothCare-%s.apk` on an Android phone (Android 7 or newer) and open it. Android asks once to allow installs from your browser. It installs over an older version and keeps your clothes.\n' "$VERSION"
+            printf '\nSHA-256: `%s`\n' "$(sha256sum "$APK" | cut -d' ' -f1)"
+          } >> "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --verify-tag --title "ClothCare $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" android/keystore.properties

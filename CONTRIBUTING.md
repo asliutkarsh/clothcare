@@ -1,0 +1,65 @@
+# Contributing
+
+## Branches
+
+`main` is always ready to release. It only takes commits that have passed both CI checks, "Website" and "Android app", and nobody can force-push to it or delete it.
+
+1. Branch from `main`. Name it after the kind of change: `feature/…`, `fix/…` or `chore/…`.
+2. Commit in small steps, with messages that say what the commit does: "Add a filter for season".
+3. Add a line to `CHANGELOG.md` under "Unreleased" if people will notice the change.
+4. Push the branch and open a pull request. Merge it once the checks pass, then delete the branch.
+
+Before you push:
+
+```bash
+npm test
+npm run build
+```
+
+## Versions
+
+ClothCare follows [Semantic Versioning](https://semver.org/). The version lives in `package.json`, and both the website and the Android app take it from there.
+
+- **Patch** (0.2.0 → 0.2.1): fixes.
+- **Minor** (0.2.0 → 0.3.0): new features.
+- **Major** (0.x → 1.0.0): something people have to act on, such as backups from older versions no longer opening.
+
+Keep the minor and patch numbers below 100, because Android's version code is built from them (1.2.3 becomes 10203).
+
+## Releasing
+
+1. On a branch, rename "Unreleased" in `CHANGELOG.md` to the new version and date, with a new empty "Unreleased" above it.
+2. Raise the version, then merge the branch into `main`:
+
+   ```bash
+   npm version minor --no-git-tag-version
+   ```
+
+3. Tag that commit on `main` and push the tag:
+
+   ```bash
+   git tag v0.3.0
+   git push origin v0.3.0
+   ```
+
+The Release workflow then tests the code, builds the APK, checks its signature and version, and publishes it under [Releases](https://github.com/asliutkarsh/clothcare/releases) with the notes from the changelog.
+
+The website is published separately. Its download button serves the APK from the address in `.env.production`, so put the new APK there too.
+
+### The signing key
+
+Phones only accept an update signed with the same key as the version they have. The key is not in this repository and can't be replaced, so keep a copy somewhere safe.
+
+The workflow reads it from a repository secret called `ANDROID_SIGNING`, under Settings → Secrets and variables → Actions. The value is one line of text, made like this:
+
+```bash
+jq -cn --arg store "$(base64 -w0 clothcare-release.jks)" --arg password "$PASSWORD" --arg alias "$ALIAS" '$ARGS.named' | base64 -w0
+```
+
+### Never change these
+
+Phones would refuse the update, or people would lose their clothes:
+
+- the signing key
+- the app ID, `app.clothcare.wardrobe`
+- the app's internal address, `https://localhost`
