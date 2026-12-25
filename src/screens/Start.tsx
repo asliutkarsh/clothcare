@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { addPieces } from '../data/actions';
 import { saveSettings } from '../data/db';
 import { here } from '../data/days';
-import { Google, OrEmail, useEntry } from '../components/account';
+import { Agree, Google, OrEmail, useEntry } from '../components/account';
 import { useDialogs } from '../components/dialog';
 import { Bar, ease } from '../components/motion';
 import { PlaceField } from '../components/place';
@@ -87,7 +87,8 @@ function AccountStep({ first, done, next }: { first: 'signUp' | 'signIn'; done: 
         {entry.form}
         <Button size="lg" arrow type="submit" form="account" disabled={entry.busy}>{entry.label}</Button>
         <Button size="lg" tone="ghost" disabled={entry.busy} onClick={next}>Continue without an account</Button>
-        <p className="start-note">Without one, everything stays on this device. You can make one later in Settings. <Link to="/privacy">How your data is kept</Link></p>
+        <p className="start-note">Without one, everything stays on this device. You can make one later in Settings.</p>
+        <p className="start-note"><Agree /></p>
       </div>
     </>
   );

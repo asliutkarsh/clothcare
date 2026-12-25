@@ -6,7 +6,15 @@
 
 A digital wardrobe: photograph what you own, shuffle and plan looks, get dressed in the colours of a picture, keep a photo diary of what you wore, keep laundry moving, pack for trips, see what each piece costs per wear, weigh up the next thing before you buy it and let go of what you don't wear. It runs as a website and as an Android app from the same code.
 
-Everything is stored on the device and works offline. An account is optional: sign in and the same wardrobe appears on every device, kept in a [Supabase](https://supabase.com) project. You can sign in with Google or with an email address and a password. The only other outside service is [Open-Meteo](https://open-meteo.com), for the weather, and only once a town is set.
+Everything is stored on the device and works offline. An account is optional: sign in and the same wardrobe appears on every device, kept in a [Supabase](https://supabase.com) project. You can sign in with Google or with your email address. The only other outside service is [Open-Meteo](https://open-meteo.com), for the weather, and only once a town is set.
+
+## Install it on Android
+
+1. Download `ClothCare.apk` from [the website](https://clothcare.pages.dev/#android) or [Releases](https://github.com/asliutkarsh/clothcare/releases/latest), and open it.
+2. Android asks once whether your browser may install apps. Allow it.
+3. Google Play Protect may not know the app, because it isn't from the Play Store. Let it scan, or choose "More details" and then "Install anyway".
+
+[SECURITY.md](SECURITY.md#check-the-android-app) has the fingerprint to check that a file is ours. New versions install over the old one and keep your wardrobe.
 
 ## Use it from Claude
 
@@ -22,7 +30,7 @@ In Claude Code:
 claude mcp add --transport http clothcare https://clothcare.pages.dev/mcp
 ```
 
-It needs an account, because that's where the assistant reads from. A connected assistant can't delete clothes or photos, open the photos in the outfit diary, change the password or close the account. The database enforces that, not the assistant. Disconnecting it in the app, under Settings, takes effect at once.
+It needs an account, because that's where the assistant reads from. A connected assistant can't delete clothes or photos, open the photos in the outfit diary, change how you sign in or close the account. The database enforces that, not the assistant. Disconnecting it in the app, under Settings, takes effect at once.
 
 ## Run it
 
@@ -34,7 +42,7 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `npm test` | Data, sync and MCP server tests |
-| `npm run build` | Type check, then build the website into `dist/` |
+| `npm run build` | Type check, then build the website into `dist/`, with the public pages written out as plain HTML |
 | `npm run build:mcp` | Bundle the MCP server into `dist-mcp/index.js` |
 | `npm run android:sync` | Build without the front page, then copy the result into the Android project |
 | `cd android && ./gradlew assembleRelease` | Build the APK into `android/app/build/outputs/apk/release/` |
@@ -50,6 +58,7 @@ npm run dev
 - `src/lib/ai.ts` lists the AI companies people can use with their own key and keeps the key in localStorage, `ask.ts` puts a question to any of them, and `readers.ts` has the questions. The Android app and the companies that answer web pages are reached directly; the others go through `/ai/` in `scripts/worker.js`, which passes a request on to a fixed address and keeps nothing.
 - `src/lib/season.ts` says when the season turns, and what to pack away and bring out.
 - `src/lib/widget.ts` decides what the Android home screen widget says, and `LookWidget.java` draws it.
+- `src/screens/Legal.tsx` has the privacy page and the terms. `scripts/prerender.mjs` writes them and the front page out as plain HTML, from `src/written.tsx`.
 - `src/landing` is the website's front page. New visitors see it at `/` until they open the app, and it is always at `/welcome`. The Android app leaves it out.
 - Movement in the app uses [Motion](https://motion.dev) (`src/components/motion.tsx`), and the front page uses [GSAP](https://gsap.com) (`src/landing/scenes.ts`). Both stay still for people who ask their device for less movement.
 - `src/styles/tokens.css` holds the colours, type and spacing from the design canvas.
@@ -57,12 +66,16 @@ npm run dev
 
 ## Your own accounts server
 
-The app is set up for the ClothCare project on Supabase. To use another one, run the files in `supabase/migrations` in it, turn off "Confirm email" (or set up an email sender), and put its address and publishable key in `.env.local`:
+The app is set up for the ClothCare project on Supabase. To use another one, run the files in `supabase/migrations` in it, turn off "Confirm email" for now, and put its address and publishable key in `.env.local`:
 
 ```bash
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_KEY=sb_publishable_your_key
 ```
+
+People sign in with a password until the project can send email. To switch to codes by email, fill in the SMTP settings in Supabase under Authentication → Emails, then run `node scripts/email-on.mjs` to set up the emails, and `node scripts/email-on.mjs --switch` once a test has arrived. The app notices by itself. From then on passwords no longer work, and people who had one sign in again with a code.
+
+Who runs the site and how to reach them is in `src/lib/site.ts`, and is shown on the privacy page and the terms. Set `VITE_CONTACT` to an email address to show one.
 
 For “Continue with Google”, make a web client in the [Google Cloud console](https://console.cloud.google.com/auth/clients) with `https://your-project.supabase.co/auth/v1/callback` as its redirect address, and enter it under Authentication → Providers → Google. Set the site URL to your website, and add `app.clothcare.wardrobe://signed-in` to the redirect URLs for the Android app. Google sign-in only comes back to those addresses, so it doesn't work from `localhost` unless you add that too.
 

@@ -16,8 +16,8 @@
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
-      // Before first paint, so a dark theme never flashes light.
-      try { var t = localStorage.getItem('theme') || 'system'; if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+      // Before first paint, so a dark theme never flashes light. The front page is always light, and people who have been here before go past it.
+      try { var d = document.documentElement.dataset, t = localStorage.getItem('theme') || 'system', at = location.pathname; front = at === '/welcome' || (at === '/' && localStorage.getItem('entered') !== '1'); if (!front) d.past = ''; if (!front && (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))) d.theme = 'dark'; } catch (e) {}
     </script>
   </head>
   <body>

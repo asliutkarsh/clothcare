@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { changePassword, closeAccount, enterAccount, leave, syncNow, useAccount } from '../lib/account';
+import { changePassword, closeAccount, enterAccount, enterByCode, leave, syncNow, useAccount, useByCode } from '../lib/account';
+import { byCode, sendCode } from '../lib/cloud';
 import { onReturn, toGoogle } from '../lib/google';
 import { useData } from '../lib/store';
 import { Modal, useDialogs } from './dialog';
@@ -25,39 +26,87 @@ export function Google({ request, email, disabled }: { request?: string; email?:
 export const OrEmail = () => <div className="start-or"><span>or use your email</span></div>;
 
 export type How = 'signUp' | 'signIn';
-/** Signing in or signing up. `enter` does it, and `done` runs once it worked. */
-export function useEntry({ start = 'signUp', known = '', focus = true, enter = enterAccount, done }: { start?: How; known?: string; focus?: boolean; enter?: (how: How, email: string, password: string) => Promise<void>; done: (how: How) => void }) {
+/** How long a code is, and how long it works. scripts/email-on.mjs sets the project up the same way. */
+const DIGITS = 6, MINUTES = 15;
+/** The things that sign someone in. `code` says whether it made the account. */
+export interface Ways { password: (how: How, email: string, password: string) => Promise<void>; send: (email: string) => Promise<void>; code: (email: string, code: string) => Promise<boolean> }
+const own: Ways = { password: enterAccount, send: sendCode, code: enterByCode };
+
+/** An address a code was sent to. Reading the email can mean leaving the app, and that shouldn't lose your place. */
+const sent = {
+  get: () => { try { const x = JSON.parse(localStorage.getItem('code-sent') ?? 'null') as { email: string; at: number } | null; return x && Date.now() - x.at < MINUTES * 60_000 ? x : undefined; } catch { return undefined; } },
+  set: (x?: { email: string; at: number }) => { try { if (x) localStorage.setItem('code-sent', JSON.stringify(x)); else localStorage.removeItem('code-sent'); } catch { /* private mode */ } },
+};
+
+/** Signing in or signing up, with a code from an email or, where emails can't be sent yet, a password. `done` runs once it worked. */
+export function useEntry({ start = 'signUp', known = '', focus = true, ways = own, visiting, done }: { start?: How; known?: string; focus?: boolean; ways?: Ways; /** Only signs in, and leaves no trace on this device. */ visiting?: boolean; done: (how: How) => void }) {
   const { attempt } = useDialogs();
+  const codes = useByCode();
   const [how, setHow] = useState(start);
-  const [email, setEmail] = useState(known);
+  const [waiting, setWaiting] = useState(() => (visiting || known ? undefined : sent.get()));
+  const [email, setEmail] = useState(known || waiting?.email || '');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const pill = useId();
-  const fresh = how === 'signUp';
-  const go = async () => {
+  const typing = codes !== false && !!waiting, fresh = how === 'signUp' && !visiting;
+  const left = useCountdown(typing ? waiting.at + 60_000 : 0);
+  const run = async (job: () => Promise<How | undefined>) => {
+    if (busy) return;
     setBusy(true);
-    const ok = await attempt(async () => {
-      if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('Enter your email address.');
-      if (fresh && password.length < 8) throw new Error('Use a password of at least 8 characters.');
-      if (!password) throw new Error('Enter your password.');
-      await enter(how, email, password);
-    });
+    let end: How | undefined;
+    const ok = await attempt(async () => { end = await job(); });
     setBusy(false);
-    if (ok) done(how);
+    if (ok && end) done(end);
   };
+  const send = async () => {
+    await ways.send(email);
+    const x = { email: email.trim(), at: Date.now() };
+    if (!visiting) sent.set(x);
+    setCode('');
+    setWaiting(x);
+    return undefined;
+  };
+  const take = (digits: string) => run(async () => {
+    if (digits.length < DIGITS) throw new Error(`The code has ${DIGITS} digits.`);
+    try { const made = await ways.code(waiting!.email, digits); sent.set(); return made ? 'signUp' : 'signIn'; } catch (e) { setCode(''); throw e; }
+  });
+  const go = () => (typing ? take(code) : run(async () => {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('Enter your email address.');
+    if (codes ?? (await byCode())) return send();
+    if (fresh && password.length < 8) throw new Error('Use a password of at least 8 characters.');
+    if (!password) throw new Error('Enter your password.');
+    await ways.password(how, email, password);
+    return how;
+  }));
   const tab = (k: How, label: string) => <button type="button" role="tab" aria-selected={how === k} className={how === k ? 'on' : ''} onClick={() => setHow(k)}>{how === k && <Pill id={pill} tone="surface" />}{label}</button>;
   return {
-    busy, label: busy ? 'One moment…' : fresh ? 'Create account' : 'Sign in',
+    busy, label: busy ? 'One moment…' : typing ? 'Continue' : codes ? 'Email me a code' : codes === undefined ? 'Continue' : fresh ? 'Create account' : 'Sign in',
     form: <>
-      <div className="tabs2" role="tablist" aria-label="Account">{tab('signUp', 'New account')}{tab('signIn', 'Sign in')}</div>
-      <form id="account" className="unlock" noValidate onSubmit={(e) => { e.preventDefault(); if (!busy) void go(); }}>
-        <Field label="Email" type="email" name="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} autoFocus={focus && !known} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Field label="Password" type="password" name="password" autoComplete={fresh ? 'new-password' : 'current-password'} autoFocus={focus && !!known} value={password} onChange={(e) => setPassword(e.target.value)}
-          hint={fresh ? 'At least 8 characters. Keep it safe: it can’t be reset by email yet.' : 'Forgot it? If this is your Google address, continue with Google instead.'} />
+      {codes === false && !visiting && <div className="tabs2" role="tablist" aria-label="Account">{tab('signUp', 'New account')}{tab('signIn', 'Sign in')}</div>}
+      <form id="account" className="unlock" noValidate onSubmit={(e) => { e.preventDefault(); void go(); }}>
+        {typing ? <>
+          <p className="code-to" role="status">We emailed a code to <b>{waiting.email}</b>. It works for {MINUTES} minutes. If you don’t see it, look in your spam folder.</p>
+          <Field label="Code" name="code" className="field-input code-in" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" maxLength={DIGITS} autoFocus placeholder={'0'.repeat(DIGITS)} value={code} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, DIGITS); setCode(v); if (v.length === DIGITS && v !== code) void take(v); }} />
+          <div className="code-acts"><button type="button" className="sec-link" disabled={busy || left > 0} onClick={() => void run(send)}>{left > 0 ? `Send it again in ${left} s` : 'Send it again'}</button><button type="button" className="sec-link" disabled={busy} onClick={() => { sent.set(); setWaiting(undefined); }}>Use another email</button></div>
+        </> : <>
+          <Field label="Email" type="email" name="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} autoFocus={focus && !known} value={email} onChange={(e) => setEmail(e.target.value)} hint={codes ? 'You get a code to sign in with. There’s no password to remember.' : undefined} />
+          {codes === false && <Field label="Password" type="password" name="password" autoComplete={fresh ? 'new-password' : 'current-password'} autoFocus={focus && !!known} value={password} onChange={(e) => setPassword(e.target.value)}
+            hint={fresh ? 'At least 8 characters. Keep it safe: it can’t be reset by email yet.' : 'Forgot it? If this is your Google address, continue with Google instead.'} />}
+        </>}
       </form>
     </>,
   };
 }
+/** Whole seconds until a moment, counting down. */
+function useCountdown(to: number) {
+  const [now, setNow] = useState(Date.now);
+  const left = Math.max(0, Math.ceil((to - now) / 1000));
+  useEffect(() => { setNow(Date.now()); if (to <= Date.now()) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [to]);
+  return left;
+}
+/** What someone agrees to by making an account. */
+export const Agree = () => <>By making an account you agree to the <Link to="/terms">terms</Link>. Accounts are for people aged 18 and over. <Link to="/privacy">How your data is kept</Link></>;
 
 export function AccountDialog({ start, email }: { start?: How; email?: string }) {
   const { settings, piece } = useData();
@@ -65,11 +114,12 @@ export function AccountDialog({ start, email }: { start?: How; email?: string })
   const entry = useEntry({ start, known: email, done: (how) => { close(); toast(how === 'signUp' ? 'Account created. Sign in on your other devices too.' : 'Signed in. Your wardrobe is on its way.'); } });
   return (
     <Modal kicker="Account" title="One wardrobe," accent="every device." sub="Sign in on your phone and on the website to keep them the same. Everything still works without a connection."
-      foot={<><Link className="mfoot-note" to="/privacy">How your data is kept</Link><Button arrow type="submit" form="account" disabled={entry.busy}>{entry.label}</Button></>}>
+      foot={<><Button arrow type="submit" form="account" disabled={entry.busy}>{entry.label}</Button></>}>
       <div className="entry-google"><Google email={email} disabled={entry.busy} /><OrEmail /></div>
       {entry.form}
       {settings.sample ? <p className="data-note"><Icon name="info" /><span>The sample wardrobe is cleared first, with anything you added to it.</span></p>
         : piece.size > 0 && <p className="data-note"><Icon name="shield" /><span>What’s on this device is kept and joins your account.</span></p>}
+      <p className="agree"><Agree /></p>
     </Modal>
   );
 }
@@ -116,12 +166,13 @@ export function AccountCard() {
   const account = useAccount();
   const { settings } = useData();
   const { open, attempt, confirm, toast } = useDialogs();
+  const codes = useByCode();
   if (account === undefined) return null;
   if (!account) return (
     <section className="scard" id="account-card">
       <div className="scard-head"><h3>Account and sync</h3><Badge>Optional</Badge></div>
       <p className="data-desc">Use one wardrobe on your phone and on the website. Changes show up on the other within seconds.</p>
-      <div className="data-actions"><Button tone="ink" onClick={() => open(<AccountDialog />)}>Create an account</Button><Button tone="outline" onClick={() => open(<AccountDialog start="signIn" />)}>Sign in</Button></div>
+      <div className="data-actions">{codes ? <Button tone="ink" onClick={() => open(<AccountDialog />)}>Sign in or make an account</Button> : <><Button tone="ink" onClick={() => open(<AccountDialog />)}>Create an account</Button><Button tone="outline" onClick={() => open(<AccountDialog start="signIn" />)}>Sign in</Button></>}</div>
     </section>
   );
   const remove = async () => {
@@ -138,7 +189,7 @@ export function AccountCard() {
         {state === 'again' ? <Button tone="ink" onClick={() => open(<AccountDialog start="signIn" email={email} />)}>Sign in again</Button> : <Button tone="ink" disabled={state === 'busy'} onClick={() => void syncNow()}>Sync now</Button>}
         <Button tone="outline" onClick={() => open(<LeaveDialog />)}>Sign out</Button>
       </div>
-      <div className="scard-foot"><button type="button" className="sec-link" onClick={() => open(<PasswordDialog email={email} first={google} />)}>{google ? 'Set a password' : 'Change password'}</button><button type="button" className="danger-link" onClick={() => void remove()}>Delete account</button></div>
+      <div className="scard-foot">{codes ? <span /> : <button type="button" className="sec-link" onClick={() => open(<PasswordDialog email={email} first={google} />)}>{google ? 'Set a password' : 'Change password'}</button>}<button type="button" className="danger-link" onClick={() => void remove()}>Delete account</button></div>
     </section>
   );
 }

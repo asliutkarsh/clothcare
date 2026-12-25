@@ -60,3 +60,9 @@
 .allow-acts { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:26px; } .allow-in .start-form { margin-top:22px; } .allow-in .start-note { margin-top:18px; }
 .hows .hows-note { margin:-8px 0 18px; font-size:13.5px; }
 .g-mark { display:inline-block; flex:none; width:18px; height:18px; margin-right:10px; vertical-align:-3.5px; } .entry-google { display:flex; flex-direction:column; gap:14px; } .entry-google .btn { width:100%; }
+
+/* A code from an email */
+.code-to { font-size:14px; line-height:1.5; color:var(--color-ink-soft); } .code-to b { color:var(--color-ink); font-weight:600; overflow-wrap:anywhere; }
+.code-in { height:60px; font-family:var(--font-mono); font-size:26px; letter-spacing:.32em; text-indent:.32em; text-align:center; } .code-in::placeholder { color:var(--color-line-strong); }
+.code-acts { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 16px; } .code-acts .sec-link:disabled { color:var(--color-ink-soft); text-decoration:none; cursor:default; }
+.agree { font-size:12.5px; line-height:1.5; color:var(--color-ink-soft); } .agree a { color:inherit; text-decoration:underline; text-underline-offset:2px; }

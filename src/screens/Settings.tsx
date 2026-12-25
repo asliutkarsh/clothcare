@@ -91,7 +91,7 @@ export default function Settings() {
             <div className="cat-tree"><div className="cat-row">{s.categories.map((c) => <span key={c} className="cat-parent">{c} <b>{count(c)}</b></span>)}</div></div>
           </section>
           <section className="scard">
-            <div className="scard-head"><h3>Data and privacy</h3><Link className="sec-link" to="/privacy">Privacy</Link></div>
+            <div className="scard-head"><h3>Data and privacy</h3><span className="legal-links"><Link className="sec-link" to="/privacy">Privacy</Link><Link className="sec-link" to="/terms">Terms</Link></span></div>
             <p className="data-desc">{account ? 'A backup is one file with everything in it, handy before a big clear-out or if you ever leave.' : `Your wardrobe is stored here and nowhere else, so clearing this ${wide ? 'browser’s site data' : 'app’s data'} removes it. Save a backup now and then.`}</p>
             <div className="data-actions"><Button tone="ink" onClick={() => open(<BackupDialog start="export" />)}>Save a backup</Button><Button tone="outline" onClick={() => open(<BackupDialog start="import" />)}>Import a backup</Button></div>
             <div className="data-note"><Icon name="shield" /><span><b>Last backup:</b> {s.lastBackup ? dayMonthYear(toDay(new Date(s.lastBackup))) : 'none yet'}</span></div>

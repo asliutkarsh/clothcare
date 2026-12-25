@@ -16,10 +16,14 @@ What changed in each version, for the people who use ClothCare. The format follo
   - **From a receipt.** A photo of a receipt or the text of an order email becomes pieces with sizes, prices and the date.
   - You always see what it came up with before anything is saved, and most of it can be undone.
 - **Season swap.** When the weather turns, Today says so. It lists what to bring out and what to pack away, leaves out what you've planned to wear, and remembers which box each piece is in. Find it under Ideas.
+- **Terms of use**, and more on the privacy page: who runs ClothCare and how to reach them, who hosts it, and that accounts are for people aged 18 and over.
+- **Signing in with a code from an email** is ready, and replaces the password once ClothCare can send email.
+- The front page, the privacy page and the terms can be read before the app has loaded, and by search engines and link previews.
 
 ### Security
 
 - The website now tells your browser which scripts it may run and which addresses it may talk to, so nothing else can get at your wardrobe or your key.
+- The fingerprint of the Android app's signing key is in SECURITY.md, so you can check a download.
 
 ## [0.8.0] - 2026-12-25
 

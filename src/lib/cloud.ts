@@ -29,6 +29,11 @@ const said: Record<string, string> = {
   validation_failed: 'This email address doesn’t look right.',
   over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
   signup_disabled: 'New accounts are closed at the moment.',
+  otp_expired: 'That code doesn’t match, or it has run out. Check it, or ask for a new one.',
+  otp_disabled: 'There’s no account with this email yet. Make one in ClothCare first.',
+  over_email_send_rate_limit: 'An email is already on its way. Wait a minute before you ask for another.',
+  email_address_not_authorized: 'Emails can’t be sent to this address yet. Continue with Google instead.',
+  unexpected_failure: 'That didn’t work on our side. Try again in a few minutes, or continue with Google.',
   flow_state_expired: 'That took too long. Try again.',
   flow_state_not_found: 'That took too long. Try again.',
 };
@@ -50,6 +55,25 @@ async function enter(how: 'signUp' | 'signInWithPassword', email: string, passwo
 }
 export const signUp = (email: string, password: string) => enter('signUp', email, password);
 export const signIn = (email: string, password: string) => enter('signInWithPassword', email, password);
+
+let codes: Promise<boolean> | undefined;
+/** Whether people sign in with a code from an email. The project only confirms addresses once it has a way to send email, so until then it's a password. */
+export const byCode = () => (codes ??= fetch(`${url}/auth/v1/settings`, { headers: { apikey } }).then(async (r) => { if (!r.ok) throw new Offline(); return ((await r.json()) as { mailer_autoconfirm?: boolean }).mailer_autoconfirm === false; }).catch(() => { codes = undefined; throw new Offline(); }));
+/** Emails a code. The first one also makes the account, except when `visiting` to answer an assistant. */
+export async function sendCode(email: string, visiting = false) {
+  const { error } = await (await (visiting ? visitors() : auth())).signInWithOtp({ email: email.trim(), options: { shouldCreateUser: !visiting } });
+  if (error) throw explain(error);
+}
+/** Signs in with the code. `fresh` means this made the account. */
+export async function takeCode(email: string, token: string, visiting = false): Promise<User & { fresh: boolean }> {
+  const c = await (visiting ? visitors() : auth());
+  const { data, error } = await c.verifyOtp({ email: email.trim(), token, type: 'email' });
+  if (error) throw explain(error);
+  if (!data.session || !data.user) throw new Error(said.otp_expired);
+  if (visiting) visitor = c;
+  const { id, email: address, last_sign_in_at: now, email_confirmed_at: first } = data.user;
+  return { id, email: address!, fresh: !!now && !!first && Math.abs(Date.parse(now) - Date.parse(first)) < 5000 };
+}
 
 /** Where Google sends people back to: a page on the website, or an address that opens the Android app. */
 const back = () => (native ? 'app.clothcare.wardrobe://signed-in' : `${location.origin}/signed-in`);

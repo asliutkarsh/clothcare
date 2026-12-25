@@ -1,10 +1,12 @@
 import './landing.css';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { SiteLinks } from '../components/foot';
 import { Brand } from '../components/shell';
 import { Badge, Icon } from '../components/ui';
 import { careLabel } from '../lib/format';
 import { apk, enter as passed } from '../lib/front';
+import { code, open } from '../lib/site';
 import { applyTheme, savedTheme } from '../lib/native';
 import { perform, type Stage } from './scenes';
 import { photographed, Shot, type ShotName } from './shots';
@@ -51,7 +53,7 @@ export default function Landing() {
 
   // The page is drawn in its own light colours, whatever the app is set to.
   useLayoutEffect(() => { applyTheme('light', false); return () => applyTheme(savedTheme()); }, []);
-  useEffect(() => { document.title = 'ClothCare — Wear more of what you own'; }, []);
+  useEffect(() => { document.title = open['/'].title; }, []);
   useEffect(() => {
     let live = true;
     // Headlines are split into lines, so the type has to be there first.
@@ -131,7 +133,8 @@ export default function Landing() {
       <section id="android" className="lapp">
         <div className="lapp-copy"><h2 data-split>Take it <em>to the closet.</em></h2><p className="lead">{apk ? 'The Android app is a direct download. No Play Store, no sign-up.' : 'It works in your phone’s browser too, and keeps working when the signal doesn’t.'}</p>
           <div className="lacts">{apk && <Go href={apk} tone="ink" download>Download for Android</Go>}<Go href="/" tone={apk ? 'ghost' : 'ink'} arrow onClick={enter}>Use the website</Go></div>{apk && <p className="fine">For Android 7 and newer.</p>}
-          {apk && <ol><li><b>Download</b>Open the file when it’s done.</li><li><b>Allow it once</b>Android asks before your browser may install an app.</li><li><b>Hang up a piece</b>Take the first photo and you’re going.</li></ol>}</div>
+          {apk && <ol><li><b>Download</b>Open the file when it’s done.</li><li><b>Allow it once</b>Android asks before your browser may install an app.</li><li><b>Hang up a piece</b>Take the first photo and you’re going.</li></ol>}
+          {apk && <p className="fine play">Google Play Protect may not know the app, because it isn’t from the Play Store. Let it scan, or choose “More details” and then “Install anyway”. <a href={`${code}/blob/main/SECURITY.md#check-the-android-app`} rel="noreferrer">Check that it’s ours</a></p>}</div>
         <div className="lphone" data-phone aria-hidden="true"><div>
           <div className="lp-status"><b>9:41</b><i /></div>
           <div className="lp-head"><span className="kicker">Thursday · 9°</span><strong>Good morning, <em>wear this.</em></strong></div>
@@ -141,7 +144,7 @@ export default function Landing() {
         </div></div>
       </section>
 
-      <footer className="lfoot"><p>Your wardrobe is kept on the device you use. Sign in to keep a copy in your account and share it between devices. <a href="/privacy">How your data is kept</a></p><p>{photographed && <>Photos from <a href="https://www.pexels.com" rel="noreferrer">Pexels</a><br /></>}© 2026 ClothCare</p></footer>
+      <footer className="lfoot"><p>Your wardrobe is kept on the device you use. Sign in to keep a copy in your account and share it between devices.</p><div><SiteLinks /><p>{photographed && <>Photos from <a href="https://www.pexels.com" rel="noreferrer">Pexels</a> · </>}© 2026 ClothCare</p></div></footer>
     </div>
   );
 }

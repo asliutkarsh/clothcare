@@ -83,3 +83,17 @@ test('a page may only run its own scripts and talk to the places it needs', asyn
   expect(policy).not.toMatch(/script-src[^;]*unsafe/);
   expect(await csp('/a.js')).toBeNull();
 });
+
+test('public pages are written out, and someone’s own screens stay out of search engines', async () => {
+  const page = (t) => ['text/html; charset=utf-8', `"${t}"`, `<h1>${t}</h1>`, 0];
+  const w = site({ '/index.html': page('shell'), '/welcome.html': page('front'), '/privacy.html': page('privacy'), '/terms.html': page('terms') }, 'https://project.test/functions/v1/mcp', get);
+  const at = async (p) => { const r = await w.fetch(new Request(O + p), {}); return [r.status, r.headers.get('X-Robots-Tag') ?? '', r.headers.get('Location') ?? (await r.text()).replace(/<\/?h1>/g, ''), !!r.headers.get('Content-Security-Policy')]; };
+  expect(await at('/')).toEqual([200, '', 'front', true]);
+  expect(await at('/welcome')).toEqual([200, '', 'front', true]);
+  expect(await at('/privacy')).toEqual([200, '', 'privacy', true]);
+  expect(await at('/terms')).toEqual([200, '', 'terms', true]);
+  expect(await at('/wardrobe')).toEqual([200, 'noindex', 'shell', true]);
+  expect((await at('/privacy.html')).slice(0, 3)).toEqual([308, '', '/privacy']);
+  expect((await at('/index.html')).slice(0, 3)).toEqual([308, '', '/']);
+  expect((await at('/constructor'))[2]).toBe('shell');
+});

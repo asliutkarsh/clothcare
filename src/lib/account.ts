@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { clearEverything } from '../data/actions';
 import { here } from '../data/days';
@@ -94,6 +94,12 @@ export function keepSynced() {
 export async function enterAccount(how: 'signUp' | 'signIn', email: string, password: string) {
   await enterWith(await cloud[how](email, password));
 }
+/** Signs in with an emailed code. True when that made the account. */
+export async function enterByCode(email: string, code: string) {
+  const { fresh, ...user } = await cloud.takeCode(email, code);
+  await enterWith(user);
+  return fresh;
+}
 /** `google`: signed in through Google, so there may be no password. */
 export async function enterWith(user: cloud.User, google = false) {
   if (await inSample()) await clearSample();
@@ -135,3 +141,10 @@ export async function wipeEverything() {
   void syncNow();
 }
 export const { changePassword, apps, disconnect } = cloud;
+
+/** Whether signing in is by emailed code. Undefined until the project has said so. */
+export function useByCode() {
+  const [on, setOn] = useState<boolean>();
+  useEffect(() => { let live = true; void cloud.byCode().then((x) => { if (live) setOn(x); }, () => {}); return () => { live = false; }; }, []);
+  return on;
+}

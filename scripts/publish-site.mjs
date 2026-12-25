@@ -7,7 +7,7 @@ import { cloudflare } from './api.mjs';
 
 const site = 'https://clothcare.pages.dev', mcp = `https://${process.env.SUPABASE_PROJECT ?? 'bkzjiymddvflrmpjneox'}.supabase.co/functions/v1/mcp`;
 const [commit = ''] = process.argv.slice(2), live = '.site/files.json', { version } = JSON.parse(readFileSync('package.json', 'utf8'));
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
 
 const files = {};
 for (const e of readdirSync('dist', { recursive: true, withFileTypes: true })) {

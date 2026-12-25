@@ -11,6 +11,8 @@ const helpers = {
   'opencode-go': { ask: () => 'https://opencode.ai/inference/go/openai/v1/chat/completions', headers: (key, talk) => ({ ...bearer(key), 'x-opencode-session': talk }) },
   cloudflare: { at: /^[0-9a-f]{32}$/, ask: (at) => `https://api.cloudflare.com/client/v4/accounts/${at}/ai/v1/chat/completions`, models: (at) => `https://api.cloudflare.com/client/v4/accounts/${at}/ai/models/search?per_page=200&hide_experimental=true`, headers: bearer },
 };
+/** Pages that are written out as plain HTML at build time. Everything else starts from index.html. */
+const written = { '/': '/welcome.html', '/welcome': '/welcome.html', '/privacy': '/privacy.html', '/terms': '/terms.html' };
 const MOST = 12_000_000;
 const plain = { ...safe, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const no = (status, message) => new Response(JSON.stringify({ error: { message } }), { status, headers: plain });
@@ -66,19 +68,22 @@ export const site = (files, mcp, get = (...a) => fetch(...a)) => { let policy; r
     }
     if (path.startsWith('/ai/')) return help(req, url, get);
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { ...safe, Allow: 'GET, HEAD' } });
-    if (path === '/index.html') return new Response(null, { status: 308, headers: { ...safe, Location: '/' + url.search } });
+    if (path.endsWith('.html')) return new Response(null, { status: 308, headers: { ...safe, Location: (Object.keys(written).find((k) => written[k] === path) ?? '/') + url.search } });
     if (path === '/ClothCare.apk') {
       const { value, metadata } = await env.DOWNLOADS.getWithMetadata('ClothCare.apk', { type: 'stream', cacheTtl: 300 });
       if (!value) return new Response('Not found', { status: 404, headers: safe });
       return new Response(req.method === 'HEAD' ? null : value, { headers: { ...safe, 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': String(metadata.size), 'Content-Disposition': `attachment; filename="ClothCare-${metadata.version}.apk"`, 'Cache-Control': 'public, max-age=300' } });
     }
-    if (!Object.hasOwn(files, path)) {
+    if (Object.hasOwn(written, path) && files[written[path]]) path = written[path];
+    else if (!Object.hasOwn(files, path)) {
       if (path.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(path)) return new Response('Not found', { status: 404, headers: safe });
       path = '/index.html';
     }
     const [type, tag, body, binary] = files[path];
     const headers = { ...safe, 'Content-Type': type, ETag: tag, 'Cache-Control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : path === '/sw.js' ? 'no-cache' : 'public, max-age=0, must-revalidate' };
-    if (path === '/index.html') headers['Content-Security-Policy'] = await this.policy();
+    if (path.endsWith('.html')) headers['Content-Security-Policy'] = await this.policy();
+    // Someone's own screens are empty for a search engine.
+    if (path === '/index.html') headers['X-Robots-Tag'] = 'noindex';
     if ((req.headers.get('If-None-Match') ?? '').includes(tag)) return new Response(null, { status: 304, headers });
     return new Response(req.method === 'HEAD' ? null : binary ? bytes(body) : body, { headers });
   },

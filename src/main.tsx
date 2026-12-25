@@ -40,6 +40,7 @@ import Helpers from './screens/Helpers';
 import Ideas from './screens/Ideas';
 import Insights from './screens/Insights';
 import Laundry from './screens/Laundry';
+import { Privacy, Terms } from './screens/Legal';
 import LetGo from './screens/LetGo';
 import Look from './screens/Look';
 import Mix from './screens/Mix';
@@ -50,7 +51,6 @@ import Piece from './screens/Piece';
 import PieceEdit from './screens/PieceEdit';
 import Recap from './screens/Recap';
 import Picture from './screens/Picture';
-import Privacy from './screens/Privacy';
 import Season from './screens/Season';
 import Settings from './screens/Settings';
 import Shared from './screens/Shared';
@@ -98,12 +98,15 @@ const router = createBrowserRouter([{
     { path: '/', element: <Today /> }, { path: '/wardrobe', element: <Wardrobe /> }, { path: '/wardrobe/new', element: <PieceEdit /> }, { path: '/wardrobe/new/many', element: <AddMany /> }, { path: '/wardrobe/new/order', element: <Order /> }, { path: '/wishlist', element: <Wishlist /> }, { path: '/wishlist/:id', element: <WishScreen /> }, { path: '/wardrobe/:id', element: <Piece /> }, { path: '/wardrobe/:id/edit', element: <PieceEdit /> },
     { path: '/outfits', element: <Outfits /> }, { path: '/outfits/new', element: <Builder /> }, { path: '/outfits/:id', element: <Look /> }, { path: '/outfits/:id/edit', element: <Builder /> },
     { path: '/calendar', element: <Calendar /> }, { path: '/diary', element: <Diary /> }, { path: '/diary/new', element: <Snap /> }, { path: '/shared', element: <Shared /> }, { path: '/laundry', element: <Laundry /> }, { path: '/shuffle', element: <Mix /> }, { path: '/ideas', element: <Ideas /> }, { path: '/ideas/picture', element: <Picture /> }, { path: '/ideas/capsule', element: <Capsule /> }, { path: '/ideas/challenge', element: <Challenges /> }, { path: '/ideas/ask', element: <Ask /> }, { path: '/ideas/season', element: <Season /> }, { path: '/let-go', element: <LetGo /> }, { path: '/insights', element: <Insights /> }, { path: '/trips', element: <Trips /> }, { path: '/trips/:id', element: <Trip /> },
-    { path: '/more', element: <More /> }, { path: '/settings', element: <Settings /> }, { path: '/privacy', element: <Privacy /> }, { path: '/connect', element: <Connect /> }, { path: '/settings/ai', element: <Helpers /> }, { path: '*', element: <Lost /> },
-  ] }, { path: '/start', element: <Start />, errorElement: <Oops /> }, { path: '/connect/allow', element: <Allow />, errorElement: <Oops /> }, { path: '/signed-in', element: <SignedIn />, errorElement: <Oops /> }, { path: '/recap', element: <Recap />, errorElement: <Oops /> }, { path: '/welcome', element: <Front />, errorElement: <Oops /> }],
+    { path: '/more', element: <More /> }, { path: '/settings', element: <Settings /> }, { path: '/connect', element: <Connect /> }, { path: '/settings/ai', element: <Helpers /> }, { path: '*', element: <Lost /> },
+  ] }, { path: '/privacy', element: <Privacy />, errorElement: <Oops /> }, { path: '/terms', element: <Terms />, errorElement: <Oops /> }, { path: '/start', element: <Start />, errorElement: <Oops /> }, { path: '/connect/allow', element: <Allow />, errorElement: <Oops /> }, { path: '/signed-in', element: <SignedIn />, errorElement: <Oops /> }, { path: '/recap', element: <Recap />, errorElement: <Oops /> }, { path: '/welcome', element: <Front />, errorElement: <Oops /> }],
 }]);
 
 onReminderTap((to) => void router.navigate(to));
 onShared((to) => void router.navigate(to));
 onWidget((to) => void router.navigate(to));
 onAppOpened((to) => void router.navigate(to, { replace: true }));
-createRoot(document.getElementById('root')!).render(<StrictMode><MotionConfig reducedMotion="user"><RouterProvider router={router} /></MotionConfig></StrictMode>);
+const root = document.getElementById('root')!, written = document.getElementById('written');
+// A public page arrives already written out. It makes way once the real one is there.
+if (written) { const o = new MutationObserver(() => { if (root.firstElementChild && !root.querySelector('.boot')) { o.disconnect(); written.remove(); } }); o.observe(root, { childList: true, subtree: true }); }
+createRoot(root).render(<StrictMode><MotionConfig reducedMotion="user"><RouterProvider router={router} /></MotionConfig></StrictMode>);

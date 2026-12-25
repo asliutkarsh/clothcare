@@ -44,7 +44,7 @@ export default function Connect() {
           ) : null}
           <section className="scard">
             <h2>Add this address to your assistant</h2>
-            <p>It opens a ClothCare page where you sign in and say yes. Your password stays with ClothCare.</p>
+            <p>It opens a ClothCare page where you sign in and say yes. How you sign in stays with ClothCare.</p>
             <div className="addr"><code>{address}</code><Button tone="ink" size="sm" onClick={() => void copy(address)}>Copy</Button></div>
             <div className="hows">
               <details open><summary>Claude <Icon name="down" /></summary><ol><li>On claude.ai or in the desktop app, open <b>Customize</b>, then <b>Connectors</b>.</li><li>Choose <b>Add custom connector</b>, paste the address and add it.</li><li>Choose <b>Connect</b>, then sign in here and allow it.</li></ol><p className="hows-note">On a Team or Enterprise plan, an owner adds it for the organisation first.</p></details>
@@ -60,7 +60,7 @@ export default function Connect() {
             {note ? <p>{note}</p> : list?.length ? <ul className="grants">{list.map((a) => <li key={a.id}><span className="mrow-ic"><Icon name="link" /></span><span><strong>{a.name}</strong><small>Since {dayMonthYear(toDay(new Date(a.since)))}</small></span><Button size="sm" tone="outline" onClick={() => void remove(a)}>Disconnect</Button></li>)}</ul> : <p>{list ? 'Nothing yet. Whatever you connect is listed here, and you can take it off again at any time.' : 'Looking…'}</p>}
           </section>}
           <section className="scard"><h2>Things to ask</h2><ul className="asks">{asks.map((a) => <li key={a}>{a}</li>)}</ul></section>
-          <section className="scard"><h2>What it can and can’t do</h2><p>It can see your clothes, photos, looks, calendar and trips, and it can add to them and change them. It can’t delete clothes or photos, change your password or close your account.</p><p>What it reads goes to the company that runs it, under their terms.</p></section>
+          <section className="scard"><h2>What it can and can’t do</h2><p>It can see your clothes, photos, looks, calendar and trips, and it can add to them and change them. It can’t delete clothes or photos, change how you sign in or close your account.</p><p>What it reads goes to the company that runs it, under their terms.</p></section>
         </div>
       </div>
     </Page>
