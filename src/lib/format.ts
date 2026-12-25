@@ -42,6 +42,10 @@ export const awayText = (a: Away) => `${a.how === 'lent' ? `Lent ${a.where ? `to
 export const careLabel = { clean: 'Clean', press: 'Needs pressing', dirty: 'Dirty' } as const;
 /** What a piece's label says: where it is if it's away, how clean it is otherwise. */
 export const stateOf = (p: Piece) => (p.away ? { status: 'away', label: awayLabel[p.away.how] } : { status: p.status, label: careLabel[p.status] });
+/** When a piece goes to the wash: "After every wear", "After 5 wears". */
+export const washText = (every: number) => (every === 0 ? 'When you put it there' : every === 1 ? 'After every wear' : `After ${every} wears`);
+/** The numbers to choose from, with the one already chosen among them. */
+export const washChoices = (now?: number): [string, string][] => [...new Set([1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, now || 1])].sort((a, b) => a - b).concat(0).map((n) => [String(n), washText(n)]);
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'You'.slice(0, 1);
 export const describe = (p: Piece) => [p.category, p.size && `Size ${p.size}`, p.colour].filter(Boolean).join(' · ');
 export const lookName = (e: Entry, outfits: Map<string, Outfit>, pieces: Map<string, Piece>) =>

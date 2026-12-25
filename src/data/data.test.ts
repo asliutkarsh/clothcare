@@ -1,11 +1,11 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
-import { addPiece, deleteOutfit, deletePiece, finishWash, logWear, packPieces, planLook, removeEntry, saveCategories, saveOutfit, saveTrip, setTripDay, updatePiece } from './actions';
+import { addPiece, deleteOutfit, deletePiece, finishWash, logWear, packPieces, planLook, removeEntry, saveCategories, saveOutfit, saveTrip, setCare, setSnap, setTripDay, updatePiece } from './actions';
 import { clearSample, loadSample } from '../lib/sample';
 import { exportBackup, readBackup, restoreBackup } from './backup';
-import { addDays, daysBetween, weekOf } from './days';
+import { addDays, daysBetween, today, weekOf } from './days';
 import { db, getSettings, saveSettings } from './db';
-import { costPerWear, health, wearsByPiece } from './stats';
+import { costPerWear, health, wearsByPiece, wearsSinceWash } from './stats';
 
 const D = '2026-12-23';
 const care = async (id: string) => (await db.pieces.get(id))?.status;
@@ -224,4 +224,122 @@ test('a new look gets its own id when the form has none to give', async () => {
   expect(id).toBeTruthy();
   expect(await saveOutfit({ id, name: 'Sunday slow', pieceIds: [a] })).toBe(id);
   expect((await db.outfits.toArray()).map((o) => o.name)).toEqual(['Sunday slow']);
+});
+
+const wearOn = (n: number, ...pieceIds: string[]) => logWear(addDays(today(), n), { pieceIds });
+const unwashed = async (id: string) => wearsSinceWash(await db.entries.toArray(), new Map((await db.pieces.toArray()).map((p) => [p.id, p]))).get(id) ?? 0;
+
+test('a piece goes to the wash after the wears it was given, and starts over once washed', async () => {
+  const jeans = await addPiece({ name: 'Jeans', category: 'Bottoms', washEvery: 3 });
+  await wearOn(-3, jeans); await wearOn(-2, jeans);
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['clean', 2]);
+  await wearOn(-1, jeans);
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['dirty', 3]);
+  await finishWash([jeans]);
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['clean', 0]);
+  await wearOn(0, jeans);
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['clean', 1]);
+});
+
+test('a category sets the wears for its pieces, a piece can differ, and 0 leaves it to the person', async () => {
+  await saveSettings({ washAfter: { Bottoms: 2, Tops: 0, Shoes: 1 } });
+  const [jeans, chinos, tee, shoes] = [await addPiece({ name: 'Jeans', category: 'Bottoms' }), await addPiece({ name: 'Chinos', category: 'Bottoms', washEvery: 1 }), await addPiece({ name: 'Tee', category: 'Tops' }), await addPiece({ name: 'Canvas shoes', category: 'Shoes' })];
+  await wearOn(-1, jeans, chinos, tee, shoes);
+  expect([await care(jeans), await care(chinos), await care(tee), await care(shoes)]).toEqual(['clean', 'dirty', 'clean', 'dirty']);
+  await wearOn(0, jeans, tee);
+  expect([await care(jeans), await care(tee)]).toEqual(['dirty', 'clean']);
+  await saveCategories([{ was: 'Bottoms', name: 'Trousers' }, { was: 'Tops', name: 'Tops' }]);
+  expect((await getSettings()).washAfter).toEqual({ Trousers: 2, Tops: 0 });
+});
+
+test('undoing any one of the wears leaves the wash pile right', async () => {
+  for (const gone of [0, 1, 2]) {
+    const jeans = await addPiece({ name: 'Jeans', category: 'Bottoms', washEvery: 2 });
+    const wears = [await wearOn(-3, jeans), await wearOn(-2, jeans), await wearOn(-1, jeans)];
+    expect(await care(jeans)).toBe('dirty');
+    await removeEntry(wears[gone]);
+    expect([gone, await care(jeans)]).toEqual([gone, 'dirty']);
+    const [next, last] = wears.filter((_, i) => i !== gone);
+    await removeEntry(next);
+    expect([gone, await care(jeans), await unwashed(jeans)]).toEqual([gone, 'clean', 1]);
+    await wearOn(0, jeans);
+    expect(await care(jeans)).toBe('dirty');
+    await removeEntry(last);
+    expect(await care(jeans)).toBe('clean');
+  }
+});
+
+test('a wear from before the last wash does not count, and undoing it changes nothing', async () => {
+  const jeans = await addPiece({ name: 'Jeans', category: 'Bottoms', washEvery: 2 }), tee = await addPiece({ name: 'Tee', category: 'Tops' });
+  const first = await wearOn(-5, jeans);
+  await finishWash([jeans, tee]);
+  await wearOn(-4, jeans, tee);
+  expect([await care(jeans), await care(tee), await unwashed(jeans)]).toEqual(['clean', 'clean', 0]);
+  await wearOn(0, jeans); await removeEntry(first);
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['clean', 1]);
+});
+
+test('marking clean starts the count again, and undoing that brings it back', async () => {
+  const jeans = await addPiece({ name: 'Jeans', category: 'Bottoms', washEvery: 3 });
+  await wearOn(-1, jeans); await wearOn(0, jeans);
+  const back = await setCare([jeans], 'dirty');
+  await back();
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['clean', 2]);
+  await setCare([jeans], 'dirty');
+  const undo = await setCare([jeans], 'clean');
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['clean', 0]);
+  await undo();
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['dirty', 2]);
+  await updatePiece(jeans, { status: 'clean' });
+  expect(await unwashed(jeans)).toBe(0);
+});
+
+test('wears logged by an older version were settled then, so they are not counted again', async () => {
+  const jeans = await addPiece({ name: 'Jeans', category: 'Bottoms', washEvery: 5 });
+  await db.entries.bulkAdd([1, 2, 3, 4, 5, 6].map((n) => ({ id: `old${n}`, createdAt: n, updatedAt: n, day: addDays(today(), -n), kind: 'worn' as const, pieceIds: [jeans], before: { [jeans]: 'clean' as const } })));
+  expect(await unwashed(jeans)).toBe(0);
+  await wearOn(0, jeans);
+  expect([await care(jeans), await unwashed(jeans)]).toEqual(['clean', 1]);
+});
+
+test('a photo stays with its wear through changes and undo, and goes when the wear goes', async () => {
+  const tee = await addPiece({ name: 'Tee', category: 'Tops' }, [photo()]);
+  const id = await logWear(D, { pieceIds: [tee] }, photo());
+  const first = (await db.entries.get(id))!.photo!;
+  expect(await db.snaps.get(first)).toBeTruthy();
+  const undo = await setSnap(id, photo());
+  expect((await db.entries.get(id))!.photo).not.toBe(first);
+  expect(await db.snaps.count()).toBe(1);
+  await undo();
+  expect((await db.entries.get(id))!.photo).toBe(first);
+  const back = await setSnap(id);
+  expect([(await db.entries.get(id))!.photo, await db.snaps.count()]).toEqual([undefined, 0]);
+  await back();
+  expect(await db.snaps.toCollection().primaryKeys()).toEqual([first]);
+  await removeEntry(id);
+  expect([await db.snaps.count(), await db.photos.count(), await care(tee)]).toEqual([0, 1, 'clean']);
+  await expect(setSnap(id, photo())).rejects.toThrow('calendar');
+});
+
+test('logging a look again with a photo adds the photo to it, and a plan can turn into both', async () => {
+  const tee = await addPiece({ name: 'Tee', category: 'Tops' });
+  const plan = await planLook(D, { pieceIds: [tee] });
+  await expect(setSnap(plan, photo())).rejects.toThrow();
+  expect(await logWear(D, { pieceIds: [tee] })).toBe(plan);
+  expect(await logWear(D, { pieceIds: [tee] }, photo())).toBe(plan);
+  expect((await db.entries.get(plan))!.photo).toBeTruthy();
+  expect([await db.entries.count(), await db.snaps.count()]).toEqual([1, 1]);
+});
+
+test('backups carry diary photos, and one without photos keeps those already here', async () => {
+  const tee = await addPiece({ name: 'Tee', category: 'Tops' }, [photo()]);
+  await logWear(D, { pieceIds: [tee] }, photo());
+  const full = JSON.stringify(await exportBackup()), light = JSON.stringify(await exportBackup(false));
+  await restoreBackup(readBackup(light));
+  expect([await db.photos.count(), await db.snaps.count()]).toEqual([1, 1]);
+  await Promise.all(db.tables.map((t) => t.clear()));
+  await restoreBackup(readBackup(full));
+  expect([await db.photos.count(), await db.snaps.count()]).toEqual([1, 1]);
+  expect((await db.snaps.toArray())[0].id).toBe((await db.entries.toArray())[0].photo);
+  expect(() => readBackup(full.replace(/"photo":"[^"]+"/, '"photo":5'))).toThrow('entries');
 });

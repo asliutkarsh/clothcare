@@ -1,7 +1,7 @@
 import { db, defaults, wardrobe } from './db';
 import type { Entry, Load, Outfit, Photo, Piece, Settings, Trip } from './types';
 
-const VERSION = 3;
+const VERSION = 4;
 const tables = ['pieces', 'outfits', 'entries', 'loads', 'trips'] as const;
 
 export interface Backup {
@@ -14,6 +14,7 @@ export interface Backup {
   loads: Load[];
   trips: Trip[];
   settings?: Settings;
+  /** Of pieces and of worn looks. */
   photos: (Omit<Photo, 'data'> & { data: string })[];
 }
 
@@ -30,7 +31,7 @@ export async function exportBackup(includePhotos = true): Promise<Backup> {
     app: 'clothcare', version: VERSION, exportedAt: new Date().toISOString(),
     pieces: await db.pieces.toArray(), outfits: await db.outfits.toArray(), entries: await db.entries.toArray(),
     loads: await db.loads.toArray(), trips: await db.trips.toArray(), settings: await db.settings.get('me'),
-    photos: includePhotos ? (await db.photos.toArray()).map((p) => ({ ...p, data: toBase64(p.data) })) : [],
+    photos: includePhotos ? [...(await db.photos.toArray()), ...(await db.snaps.toArray())].map((p) => ({ ...p, data: toBase64(p.data) })) : [],
   }));
 }
 
@@ -45,7 +46,7 @@ const isAway = (v: unknown) => v === undefined || (typeof v === 'object' && v !=
 const checks: Record<(typeof tables)[number] | 'photos', (r: Record<string, unknown>) => boolean> = {
   pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags) && isIds(r.photoIds) && isWish(r.wish) && isAway(r.away),
   outfits: (r) => typeof r.name === 'string' && isIds(r.pieceIds) && isIds(r.tags),
-  entries: (r) => isDay(r.day) && ['planned', 'worn'].includes(r.kind as string) && isIds(r.pieceIds),
+  entries: (r) => isDay(r.day) && ['planned', 'worn'].includes(r.kind as string) && isIds(r.pieceIds) && (r.photo === undefined || typeof r.photo === 'string'),
   loads: (r) => isIds(r.pieceIds) && typeof r.finishedAt === 'number',
   trips: (r) => typeof r.city === 'string' && isDay(r.start) && isDay(r.end) && Array.isArray(r.days) && Array.isArray(r.packing),
   photos: (r) => typeof r.data === 'string' && /^image\/(jpeg|png|webp)$/.test(r.type as string),
@@ -68,11 +69,14 @@ export function readBackup(text: string): Backup {
 export async function restoreBackup(b: Backup) {
   const photos = (b.photos ?? []).map((p) => ({ ...p, data: fromBase64(p.data) }));
   await db.transaction('rw', wardrobe(), async () => {
-    // A backup made without photos keeps the ones already here for the same pieces.
+    // A backup made without photos keeps the ones already here for the same pieces and days.
+    const worn = new Set((b.entries ?? []).flatMap((e) => e.photo ?? []));
     const kept = photos.length ? [] : await db.photos.where('id').anyOf(b.pieces.flatMap((p) => p.photoIds)).toArray();
+    const keptWorn = photos.length ? [] : await db.snaps.where('id').anyOf([...worn]).toArray();
     await Promise.all(wardrobe().map((t) => t.clear()));
     for (const name of tables) await db.table(name).bulkAdd(b[name] ?? []);
-    await db.photos.bulkAdd([...photos, ...kept]);
+    await db.photos.bulkAdd([...photos.filter((p) => !worn.has(p.id)), ...kept]);
+    await db.snaps.bulkAdd([...photos.filter((p) => worn.has(p.id)), ...keptWorn]);
     if (b.settings) await db.settings.put({ ...defaults, ...b.settings, id: 'me' });
   });
 }

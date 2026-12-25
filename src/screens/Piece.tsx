@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { bringBack, deletePiece, setCare, updatePiece } from '../data/actions';
 import { daysBetween, today } from '../data/days';
+import { washEvery } from '../data/rules';
 import { costPerWear } from '../data/stats';
 import { DayDialog, useWear } from '../components/dialogs';
 import { useDialogs } from '../components/dialog';
@@ -9,7 +10,7 @@ import { AwayDialog, goneWord, LetGoDialog } from '../components/extras';
 import { Rise, Rising } from '../components/motion';
 import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, Metric, Money, OutfitRow, Pic, Tags, useBack } from '../components/ui';
-import { agoText, awayText, dayMonth, dayMonthYear, money, nearDay, plural, stateOf } from '../lib/format';
+import { agoText, awayText, dayMonth, dayMonthYear, money, nearDay, plural, stateOf, washText } from '../lib/format';
 import { lookPieces, useData, useWide } from '../lib/store';
 
 export default function PieceScreen() {
@@ -34,7 +35,7 @@ export default function PieceScreen() {
   const months = Array.from({ length: 12 }, (_, i) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 11 + i); const key = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; return { key, letter: x.toLocaleDateString('en', { month: 'narrow' }), name: x.toLocaleDateString('en-GB', { month: 'long' }), n: worn.filter((e) => e.day.startsWith(key)).length }; });
   const peak = Math.max(1, ...months.map((m) => m.n));
   const planned = d.entries.find((e) => e.kind === 'planned' && e.day >= today() && e.pieceIds.includes(id));
-  const facts: [string, string | undefined][] = [['Category', p.category], ['Size', p.size], ['Colour', p.colour], ['Fabric', p.fabric], ['Bought', p.boughtOn && dayMonthYear(p.boughtOn)], ['Price', p.price === undefined ? undefined : money(p.price, cur)], ['Care', p.careNotes], ['After washing', p.needsPress ? 'Needs pressing' : undefined]];
+  const facts: [string, string | undefined][] = [['Category', p.category], ['Size', p.size], ['Colour', p.colour], ['Fabric', p.fabric], ['Bought', p.boughtOn && dayMonthYear(p.boughtOn)], ['Price', p.price === undefined ? undefined : money(p.price, cur)], ['Care', p.careNotes], ['Goes to the wash', d.settings.autoCare && p.washEvery !== undefined ? washText(p.washEvery) : undefined], ['After washing', p.needsPress ? 'Needs pressing' : undefined]];
   const known = facts.filter(([, v]) => v);
   const fav = () => attempt(() => updatePiece(id, { favourite: !p.favourite }));
   const remove = async () => { if (await confirm({ title: `Delete ${p.name}?`, body: 'It leaves your wardrobe, looks and plans. Days you already logged stay on the calendar.', action: 'Delete', danger: true }) && await attempt(() => deletePiece(id))) { back(); toast(`${p.name} deleted.`); } };
@@ -42,7 +43,9 @@ export default function PieceScreen() {
   const returns = () => void attempt(async () => { await bringBack(id); toast(`${p.name} is back in your wardrobe.`); });
   const wearIt = () => void wear({ pieceIds: [id] }, p.name);
   const state = stateOf(p), late = p.away?.back && p.away.back < today();
-  const careText = p.status === 'clean' ? 'Clean and ready to wear' : p.status === 'press' ? 'Needs pressing' : 'Waiting for a wash';
+  const every = d.settings.autoCare ? washEvery(p, d.settings) : 0, since = d.unwashed.get(id) ?? 0;
+  const fresh = p.status === 'clean' && since > 0 && every > 1;
+  const careText = fresh ? (since >= every ? 'Ready to wear, but due a wash' : 'Ready to wear') : p.status === 'clean' ? 'Clean and ready to wear' : p.status === 'press' ? 'Needs pressing' : 'Waiting for a wash';
   const heart = <IconButton icon="heart" filled={p.favourite} label={p.favourite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void fav()} />;
 
   return (
@@ -60,8 +63,8 @@ export default function PieceScreen() {
           <div className="metrics">
             <Metric value={w?.count ?? 0} label="Times worn" /><Metric value={<Money value={cost} currency={cur} />} label="Cost per wear" /><Metric value={w?.last ? dayMonth(w.last) : '—'} label={w?.last && wide && daysBetween(w.last, today()) < 31 ? `Last worn · ${agoText(w.last)}` : 'Last worn'} />{wide && <Metric value={looks.length} label={looks.length === 1 ? 'Look' : 'Looks'} />}
           </div>
-          {gone ? <div className="care" data-status="gone"><span className="care-ic"><Icon name="give" /></span><div className="care-body"><strong>{goneWord[gone.how]} on {dayMonthYear(gone.on)}{gone.got ? ` for ${money(gone.got, cur)}` : ''}</strong><span>It’s out of your wardrobe. Its history stays here.</span></div><button type="button" className="care-link" onClick={returns}>Bring it back <Icon name="undo" /></button></div> : p.away ? <div className="care" data-status="away"><span className="care-ic"><Icon name="luggage" /></span><div className="care-body"><strong>{awayText(p.away)}</strong><span>{p.away.back ? `${late ? 'Was due' : 'Due'} back ${nearDay(p.away.back).replace(/^To|^Ye/, (x) => x.toLowerCase())}.` : 'Left out of suggestions until it’s back.'} <button type="button" className="inlink" onClick={() => open(<AwayDialog piece={p} />)}>Change</button></span></div><button type="button" className="care-link" onClick={() => void home(p)}>It’s back <Icon name="check" /></button></div> : <div className="care" data-status={p.status}><span className="care-ic"><Icon name={p.status === 'press' ? 'iron' : 'wash'} /></span><div className="care-body"><strong>{careText}</strong>{p.careNotes && <span>{p.careNotes}</span>}</div>
-            {p.status === 'clean' ? <button type="button" className="care-link" onClick={() => void wash([id])}>Send to laundry <Icon name="arrow" /></button> : <button type="button" className="care-link" onClick={() => void attempt(async () => { const was = p.status; await setCare([id], 'clean'); toast(`${p.name} is clean.`, () => setCare([id], was)); })}>Mark clean <Icon name="check" /></button>}
+          {gone ? <div className="care" data-status="gone"><span className="care-ic"><Icon name="give" /></span><div className="care-body"><strong>{goneWord[gone.how]} on {dayMonthYear(gone.on)}{gone.got ? ` for ${money(gone.got, cur)}` : ''}</strong><span>It’s out of your wardrobe. Its history stays here.</span></div><button type="button" className="care-link" onClick={returns}>Bring it back <Icon name="undo" /></button></div> : p.away ? <div className="care" data-status="away"><span className="care-ic"><Icon name="luggage" /></span><div className="care-body"><strong>{awayText(p.away)}</strong><span>{p.away.back ? `${late ? 'Was due' : 'Due'} back ${nearDay(p.away.back).replace(/^To|^Ye/, (x) => x.toLowerCase())}.` : 'Left out of suggestions until it’s back.'} <button type="button" className="inlink" onClick={() => open(<AwayDialog piece={p} />)}>Change</button></span></div><button type="button" className="care-link" onClick={() => void home(p)}>It’s back <Icon name="check" /></button></div> : <div className="care" data-status={p.status}><span className="care-ic"><Icon name={p.status === 'press' ? 'iron' : 'wash'} /></span><div className="care-body"><strong>{careText}</strong>{fresh && <span className="wearpips" role="img" aria-label={`Worn ${since} of ${every} times since the last wash`}>{every <= 10 && Array.from({ length: every }, (_, i) => <i key={i} data-on={i < since} />)}{plural(since, 'wear')} of {every} since the last wash</span>}{p.careNotes && <span>{p.careNotes}</span>}</div>
+            {p.status === 'clean' ? <button type="button" className="care-link" onClick={() => void wash([id])}>Send to laundry <Icon name="arrow" /></button> : <button type="button" className="care-link" onClick={() => void attempt(async () => { const undo = await setCare([id], 'clean'); toast(`${p.name} is clean.`, undo); })}>Mark clean <Icon name="check" /></button>}
           </div>}
           {wide && !gone && <div className="actions"><Button onClick={wearIt}>Wear today</Button><Button tone="outline" to={`/wardrobe/${id}/edit`}>Edit piece</Button><IconButton icon="plus" tone="ink" label="Start a look with this" to={`/outfits/new?pieces=${id}`} /><IconButton icon="calendar" label="Plan for a day" onClick={() => open(<DayDialog look={{ pieceIds: [id] }} name={p.name} />)} /></div>}
           <Tags tags={p.tags} />

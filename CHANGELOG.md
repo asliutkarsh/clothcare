@@ -4,6 +4,21 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 ## [Unreleased]
 
+### Added
+
+- **Wash after a few wears.** Jeans don't need a wash every time. Set a number for a category or for a single piece, and it goes on the wash pile when it gets there. Each piece shows how many wears it has had since its last wash, and the laundry offers pieces that could fill up a load.
+- **Outfit diary.** Add a photo to any day you logged, or start from a photo and tick what you have on. Your photos show up in the calendar and on Today, and the diary has all of them by month. Backups and your account keep them too.
+- **Share to ClothCare.** Choose ClothCare in the share menu of your gallery or a shop. A photo can become a piece, a day in your diary or a wish, several photos become several pieces, and a link from a shop fills in the wishlist for you. On the website this works once it's installed, in browsers that support it.
+- **Your account is behind your picture**, at the top right on the website, with your settings and signing out. In the app, signing out is under More.
+
+### Fixed
+
+- Rows in the laundry fill their column again, and long care notes no longer run past the edge.
+
+### Security
+
+- An assistant you have connected can't open the photos in your diary, and can't remove a day that has one.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

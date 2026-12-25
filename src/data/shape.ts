@@ -1,5 +1,5 @@
 import { today, weekOf } from './days';
-import { wearsByPiece, type Wear } from './stats';
+import { wearsByPiece, wearsSinceWash, type Wear } from './stats';
 import type { Day, Entry, Load, Outfit, Piece, Settings, Trip } from './types';
 
 /** The rows as stored, with entries by day, loads by when they finished and trips by when they start. */
@@ -22,6 +22,8 @@ export interface Data {
   outfit: Map<string, Outfit>;
   byDay: Map<Day, Entry[]>;
   wears: Map<string, Wear>;
+  /** Wears since the last wash. */
+  unwashed: Map<string, number>;
   /** Wears per saved outfit. */
   looks: Map<string, Wear>;
   week: Day[];
@@ -35,14 +37,15 @@ export function shape(raw: Rows, day: Day): Data {
     byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
     if (e.kind === 'worn' && e.outfitId) looks.set(e.outfitId, { count: (looks.get(e.outfitId)?.count ?? 0) + 1, last: e.day });
   }
-  const pieces = raw.pieces.filter((p) => !p.archived);
+  const pieces = raw.pieces.filter((p) => !p.archived), piece = new Map(raw.pieces.map((p) => [p.id, p]));
   return {
     ...raw, byDay, looks, pieces,
     home: pieces.filter((p) => !p.away),
     wishes: raw.pieces.filter((p) => p.wish).sort((a, b) => a.wish!.on.localeCompare(b.wish!.on) || a.createdAt - b.createdAt),
-    piece: new Map(raw.pieces.map((p) => [p.id, p])),
+    piece,
     outfit: new Map(raw.outfits.map((o) => [o.id, o])),
     wears: wearsByPiece(raw.entries),
+    unwashed: wearsSinceWash(raw.entries, piece),
     week: weekOf(day, raw.settings.weekStartsMonday),
   };
 }

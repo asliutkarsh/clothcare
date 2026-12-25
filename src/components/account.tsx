@@ -74,7 +74,7 @@ export function AccountDialog({ start, email }: { start?: How; email?: string })
   );
 }
 
-function LeaveDialog() {
+export function LeaveDialog() {
   const { attempt, close, toast } = useDialogs();
   const [wipe, setWipe] = useState(false);
   const [busy, setBusy] = useState(false);

@@ -1,5 +1,5 @@
 import { db, defaults, getSettings, inSample } from './db';
-import type { Photo, Piece, Settings, Synced } from './types';
+import type { Entry, Photo, Piece, Settings, Synced } from './types';
 
 /**
  * Keeps this device and an account the same. The device always works from its own copy, so nothing here is needed to use the app.
@@ -25,7 +25,7 @@ export const PAGE = 500;
 const BATCH = 200;
 
 const key = (kind: string, id: string) => `${kind}:${id}`;
-const tables = () => [...kinds.map((k) => db.table(k)), db.photos, db.synced, db.meta];
+const tables = () => [...kinds.map((k) => db.table(k)), db.photos, db.snaps, db.synced, db.sent, db.meta];
 /** These belong to the device, not the person. */
 const local = ({ theme, sample, lastBackup }: Settings) => ({ theme, sample, lastBackup });
 const outgoing = (kind: Kind, row: object) => {
@@ -36,9 +36,30 @@ const outgoing = (kind: Kind, row: object) => {
 /** Always later than the version it replaces, even if this device's clock runs behind or an undo brought back an older row. */
 const editedAt = (row: { updatedAt: number }, was?: Synced) => Math.max(row.updatedAt, (was?.edited ?? 0) + 1);
 
-/** A photo's `local` says whether it is certain to be in the account. One that might be has to be sent again, and cleared away if it isn't used. */
-const UNSURE = -1;
-const photoMark = (id: string, local: number): Synced => ({ key: key('photos', id), kind: 'photos', id, local, edited: 0 });
+/** A photo's mark says whether it is certain to be in the account. One that might be has to be sent again, and cleared away if it isn't used. */
+const THERE = 0, UNSURE = -1;
+/** Photos never change and belong to one row each, so they follow those rows instead of being merged themselves. */
+interface Shelf {
+  uses: (row: unknown) => string[];
+  photos: typeof db.photos;
+  marks: () => Promise<{ id: string; local: number }[]>;
+  mark: (ids: string[], local: number) => Promise<unknown>;
+  unmark: (ids: string[]) => Promise<unknown>;
+}
+const shelves: Partial<Record<Kind, Shelf>> = {
+  pieces: {
+    uses: (row) => (row as Piece).photoIds, photos: db.photos,
+    marks: () => db.synced.where('kind').equals('photos').toArray(),
+    mark: (ids, local) => db.synced.bulkPut(ids.map((id) => ({ key: key('photos', id), kind: 'photos', id, local, edited: 0 }))),
+    unmark: (ids) => db.synced.bulkDelete(ids.map((id) => key('photos', id))),
+  },
+  entries: {
+    uses: (row) => { const { photo } = row as Entry; return photo ? [photo] : []; }, photos: db.snaps,
+    marks: () => db.sent.toArray(),
+    mark: (ids, local) => db.sent.bulkPut(ids.map((id) => ({ id, local }))),
+    unmark: (ids) => db.sent.bulkDelete(ids),
+  },
+};
 
 type Mine = Change & { base?: number; local: number };
 
@@ -81,17 +102,15 @@ async function merge(account: string, list: Change[], cursor?: number) {
       if (keep) {
         await db.synced.put({ key: k, kind, id, local: -1, edited });
         // The other side may have thrown away photos this version still uses, so they are sent again.
-        if (kind === 'pieces') {
-          const theirs = (body as Piece | null)?.photoIds ?? [];
-          await db.synced.bulkPut((mine as Piece).photoIds.filter((p) => !theirs.includes(p)).map((p) => photoMark(p, UNSURE)));
-        }
+        const shelf = shelves[kind], theirs = shelf && body ? shelf.uses(body) : [];
+        await shelf?.mark(shelf.uses(mine).filter((p) => !theirs.includes(p)), UNSURE);
       } else if (body) {
         const joined = kind === 'settings' && (await settings(body, !was));
         await table.put(joined || body);
         const added = joined && joined.categories.length > (body.categories as string[]).length;
         await db.synced.put({ key: k, kind, id, local: added ? -1 : body.updatedAt as number, edited });
-        // Photos are always sent before the piece that uses them.
-        if (kind === 'pieces') await db.synced.bulkPut((body as unknown as Piece).photoIds.map((p) => photoMark(p, 0)));
+        // Photos are always sent before the row that uses them.
+        await shelves[kind]?.mark(shelves[kind].uses(body), THERE);
       } else {
         await table.delete(id);
         await db.synced.delete(k);
@@ -118,13 +137,17 @@ async function each<T>(list: T[], job: (item: T) => Promise<void>) {
   await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => { for (let x = queue.shift(); x !== undefined; x = queue.shift()) await job(x); }));
 }
 
-/** Photos never change and belong to one piece each, so they follow the pieces instead of being merged themselves. */
+const usedOn = async (kind: Kind, shelf: Shelf) => new Set((await db.table(kind).toArray()).flatMap(shelf.uses));
+/** Every photo there is a use for, or a trace of, with the shelf it belongs to. */
 async function photoState() {
-  return db.transaction('r', db.pieces, db.photos, db.synced, async () => {
-    const used = new Set((await db.pieces.toArray()).flatMap((p) => p.photoIds));
-    const here = new Set(await db.photos.toCollection().primaryKeys());
-    const marks = await db.synced.where('kind').equals('photos').toArray();
-    return { used, here, there: new Set(marks.filter((s) => s.local === 0).map((s) => s.id)), known: marks.map((s) => s.id) };
+  return db.transaction('r', tables(), async () => {
+    const all = await Promise.all((Object.entries(shelves) as [Kind, Shelf][]).map(async ([kind, shelf]) => {
+      const used = await usedOn(kind, shelf), here = new Set(await shelf.photos.toCollection().primaryKeys()), marks = await shelf.marks();
+      const there = new Set(marks.filter((s) => s.local === THERE).map((s) => s.id));
+      const of = (ids: string[]) => ids.map((id) => ({ id, shelf }));
+      return { up: of([...used].filter((id) => here.has(id) && !there.has(id))), down: of([...used].filter((id) => !here.has(id))), drop: of(marks.map((s) => s.id).filter((id) => !used.has(id))) };
+    }));
+    return { up: all.flatMap((x) => x.up), down: all.flatMap((x) => x.down), drop: all.flatMap((x) => x.drop) };
   });
 }
 
@@ -153,15 +176,14 @@ export async function sync(server: Server, { onlyIfChanged, onPhoto }: Options =
     if (page.length < PAGE) break;
   }
 
-  // Photos go up before the pieces that use them, so no other device sees a piece whose photo isn't there yet.
-  const up = await photoState();
-  await each([...up.used].filter((id) => up.here.has(id) && !up.there.has(id)), async (id) => {
-    const photo = await db.photos.get(id);
+  // Photos go up before the rows that use them, so no other device sees one whose photo isn't there yet.
+  await each((await photoState()).up, async ({ id, shelf }) => {
+    const photo = await shelf.photos.get(id);
     if (!photo) return;
     // Noted first: if the answer gets lost, the photo is still known about.
-    await forAccount(me, async () => { await db.synced.put(photoMark(id, UNSURE)); });
+    await forAccount(me, async () => { await shelf.mark([id], UNSURE); });
     await server.putPhoto(photo);
-    await forAccount(me, async () => { await db.synced.put(photoMark(id, 0)); });
+    await forAccount(me, async () => { await shelf.mark([id], THERE); });
   });
 
   // Another device can get in between, so what was refused is merged and tried again.
@@ -183,36 +205,37 @@ export async function sync(server: Server, { onlyIfChanged, onPhoto }: Options =
     }
   }
 
-  const down = await photoState();
-  await each([...down.used].filter((id) => !down.here.has(id) && !missing.has(id)), async (id) => {
+  const { down, drop } = await photoState();
+  await each(down.filter(({ id }) => !missing.has(id)), async ({ id, shelf }) => {
     const photo = await server.getPhoto(id);
     if (!photo) { missing.add(id); return; }
     const now = Date.now();
     await forAccount(me, async () => {
-      await db.photos.put({ id, createdAt: now, updatedAt: now, ...photo });
-      await db.synced.put(photoMark(id, 0));
+      await shelf.photos.put({ id, createdAt: now, updatedAt: now, ...photo });
+      await shelf.mark([id], THERE);
     });
     onPhoto?.(id);
   });
 
   // Last, because by now the account agrees that nothing uses them.
-  const drop = down.known.filter((id) => !down.used.has(id));
   for (let i = 0; i < drop.length; i += BATCH) {
-    const ids = drop.slice(i, i + BATCH);
-    await server.dropPhotos(ids);
-    await forAccount(me, async () => { await db.synced.bulkDelete(ids.map((id) => key('photos', id))); });
+    const some = drop.slice(i, i + BATCH);
+    await server.dropPhotos(some.map((x) => x.id));
+    await forAccount(me, async () => { for (const shelf of new Set(some.map((x) => x.shelf))) await shelf.unmark(some.filter((x) => x.shelf === shelf).map((x) => x.id)); });
   }
   await forAccount(me, async () => {
-    const used = new Set((await db.pieces.toArray()).flatMap((p) => p.photoIds));
-    await db.photos.bulkDelete((await db.photos.toCollection().primaryKeys()).filter((id) => !used.has(id)));
+    for (const [kind, shelf] of Object.entries(shelves) as [Kind, Shelf][]) {
+      const used = await usedOn(kind, shelf);
+      await shelf.photos.bulkDelete((await shelf.photos.toCollection().primaryKeys()).filter((id) => !used.has(id)));
+    }
     await db.meta.update('account', { at: Date.now() });
   });
 }
 
 /** Ties this device to an account. Coming back to the same one carries on where it stopped. */
-export const joinAccount = (id: string, email: string, google = false) => db.transaction('rw', db.meta, db.synced, async () => {
+export const joinAccount = (id: string, email: string, google = false) => db.transaction('rw', db.meta, db.synced, db.sent, async () => {
   const was = await db.meta.get('account');
-  if (was?.id !== id) await db.synced.clear();
+  if (was?.id !== id) { await db.synced.clear(); await db.sent.clear(); }
   await db.meta.put({ key: 'account', id, email, ...(google && { google: 1 as const }), cursor: was?.id === id ? was.cursor : 0, at: was?.id === id ? was.at : undefined });
 });
 
@@ -221,5 +244,5 @@ export const leaveAccount = () => db.meta.update('account', { out: 1 });
 
 /** Forgets the account, and with `wipe` the wardrobe too. Nothing is deleted from the account. */
 export const forgetAccount = (wipe: boolean) => db.transaction('rw', db.tables, async () => {
-  await Promise.all((wipe ? db.tables : [db.meta, db.synced]).map((t) => t.clear()));
+  await Promise.all((wipe ? db.tables : [db.meta, db.synced, db.sent]).map((t) => t.clear()));
 });

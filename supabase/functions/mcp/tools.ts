@@ -1,7 +1,7 @@
 import { McpServer, type CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { addDays, daysBetween, today, weekOf } from '../../../src/data/days';
-import { afterWash, newLoad, newPiece, packed, sameLook, stamp, toOutfit, toTrip, washedAfterWear, type Look } from '../../../src/data/rules';
+import { cared, dueWash, newLoad, newPiece, packed, sameLook, stamp, toOutfit, toTrip, washed, washEvery, type Look } from '../../../src/data/rules';
 import { lookPieces } from '../../../src/data/shape';
 import { costPerWear, health, lookCost, spentIn } from '../../../src/data/stats';
 import type { Care, Day, Entry, Outfit, Piece, Trip } from '../../../src/data/types';
@@ -54,6 +54,7 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
     const n = w.d.wears.get(p.id);
     return {
       id: p.id, name: p.name, category: p.category, colour: p.colour, status: p.status === 'press' ? 'needs_pressing' : p.status, away: p.away && awayText(p.away), due_back: p.away?.back,
+      worn_since_wash: w.d.unwashed.get(p.id), washed_after_wears: washEvery(p, w.d.settings) || undefined,
       favourite: p.favourite || undefined, tags: p.tags.length ? p.tags : undefined, price: p.price, worn: n?.count ?? 0, last_worn: n?.last, cost_per_wear: round(costPerWear(p.price, n?.count ?? 0)),
       wishlist: p.wish && (p.wish.passed ? `decided against on ${p.wish.passed}` : `wanted since ${p.wish.on}`), let_go: p.gone && `${p.gone.how} on ${p.gone.on}`,
     };
@@ -194,13 +195,13 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
     return say({ cancelled: planned(e, w) });
   });
 
-  server.registerTool('log_wear', { title: 'Log what was worn', description: 'Notes that they wore something. It counts towards cost per wear, and pieces that need it go on the wash pile. Logging the same look twice in a day counts once.', annotations: sets, inputSchema: z.object({ day: day.optional().describe('YYYY-MM-DD. Today if left out'), ...lookIn }) }, async (q) => {
+  server.registerTool('log_wear', { title: 'Log what was worn', description: 'Notes that they wore something. It counts towards cost per wear, and pieces that have had enough wears go on the wash pile. Logging the same look twice in a day counts once.', annotations: sets, inputSchema: z.object({ day: day.optional().describe('YYYY-MM-DD. Today if left out'), ...lookIn }) }, async (q) => {
     const w = await open(), { d } = w, now = w.here(today), on = q.day ?? now, look = chosen(w, q);
     if (on > now) throw new Error('That day hasn’t come yet. Use plan_look.');
     const match = d.byDay.get(on)?.find((e) => sameLook(e, look));
     if (match?.kind === 'worn') return say({ already_logged: planned(match, w) });
-    const wash = d.settings.autoCare ? lookPieces(look.pieceIds, d).filter((p) => washedAfterWear(p.category)) : [];
-    const entry: Entry = { ...(match ?? stamp()), day: on, kind: 'worn', ...look, before: Object.fromEntries(wash.map((p) => [p.id, p.status])) };
+    const pieces = lookPieces(look.pieceIds, d), before = w.here(() => dueWash(pieces, on, d.settings, (p) => d.unwashed.get(p.id) ?? 0)), wash = pieces.filter((p) => before[p.id]);
+    const entry: Entry = { ...(match ?? stamp()), day: on, kind: 'worn', ...look, before, loggedAt: Math.max(Date.now(), ...pieces.map((p) => (p.washedAt ?? 0) + 1)) };
     await w.write([{ kind: 'entries', id: entry.id, make: () => entry }, ...wash.filter((p) => p.status !== 'dirty').map((p): Edit => ({ kind: 'pieces', id: p.id, make: (x) => ({ ...(x ?? p), status: 'dirty' }) }))]);
     return say({ logged: planned(entry, w), to_wash: wash.map((p) => p.name) });
   });
@@ -213,10 +214,10 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
     return say({ saved: { id: o.id, name: o.name, pieces: pieces.map((p) => p.name) } });
   });
 
-  const details = { colour: colour.optional(), size: text(30).optional(), fabric: text(80).optional(), care_notes: text(300).optional(), price: price.optional(), bought_on: day.optional(), tags: z.array(text(30)).max(12).optional(), favourite: z.boolean().optional(), needs_pressing_after_wash: z.boolean().optional() };
+  const details = { colour: colour.optional(), size: text(30).optional(), fabric: text(80).optional(), care_notes: text(300).optional(), price: price.optional(), bought_on: day.optional(), tags: z.array(text(30)).max(12).optional(), favourite: z.boolean().optional(), needs_pressing_after_wash: z.boolean().optional(), wash_after_wears: z.number().int().min(0).max(100).optional().describe('How many wears it gets before it goes on the wash pile. 0 means only when they put it there. Without it, it follows its category') };
   type Details = z.infer<z.ZodObject<typeof details>>;
   const known = (x: object) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined));
-  const patch = (q: Details) => known({ colour: q.colour, size: q.size, fabric: q.fabric, careNotes: q.care_notes, price: q.price, boughtOn: q.bought_on, tags: q.tags?.map((t) => t.replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-')), favourite: q.favourite, needsPress: q.needs_pressing_after_wash });
+  const patch = (q: Details) => known({ colour: q.colour, size: q.size, fabric: q.fabric, careNotes: q.care_notes, price: q.price, boughtOn: q.bought_on, tags: q.tags?.map((t) => t.replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-')), favourite: q.favourite, needsPress: q.needs_pressing_after_wash, washEvery: q.wash_after_wears });
   const category = (w: Wardrobe, given: string) => {
     const all = [...new Set([...w.d.settings.categories, ...w.d.pieces.map((p) => p.category)])], c = all.find((x) => x.toLowerCase() === given.trim().toLowerCase());
     if (!c) throw new Error(`There is no category "${given}". Theirs are: ${all.join(', ')}.`);
@@ -232,10 +233,11 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
 
   server.registerTool('update_piece', { title: 'Change a piece', description: 'Changes details of a piece, including whether it is clean. Anything left out stays as it is.', annotations: sets, inputSchema: z.object({ piece: ref.describe('Id or name'), name: text(80).optional(), category: text(60).optional(), status: status.optional(), ...details }) }, async (q) => {
     const w = await open(), p = find('piece', [...w.d.pieces, ...w.d.wishes], q.piece);
-    const change = { ...patch(q), ...known({ name: q.name, category: q.category && category(w, q.category), status: q.status && care[q.status] }) };
-    if (!Object.keys(change).length) throw new Error('Say what to change.');
-    await w.write([{ kind: 'pieces', id: p.id, make: (now) => { if (!now) throw new Error('This piece was just deleted.'); return { ...now, ...change }; } }]);
-    return say({ changed: about({ ...p, ...change }, w) });
+    const change = { ...patch(q), ...known({ name: q.name, category: q.category && category(w, q.category) }) }, status = q.status && care[q.status];
+    if (!Object.keys(change).length && !status) throw new Error('Say what to change.');
+    const next = (now: Piece): Piece => ({ ...now, ...change, ...(status && cared(now, status)) });
+    await w.write([{ kind: 'pieces', id: p.id, make: (now) => { if (!now) throw new Error('This piece was just deleted.'); return next(now); } }]);
+    return say({ changed: about(next(p), w) });
   });
 
   server.registerTool('set_whereabouts', { title: 'Lent, in repair or back', description: 'Notes that a piece is lent out, in repair or stored away, so it isn’t suggested, or that it is back home.', annotations: sets, inputSchema: z.object({ piece: ref.describe('Id or name'), now: z.enum(['home', 'lent', 'repair', 'stored']), who_or_where: text(80).optional().describe('Like Sam, the tailor or the attic'), back_on: day.optional() }) }, async (q) => {
@@ -248,7 +250,7 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
     const w = await open(), pieces = q.pieces ? owned(w, q.pieces) : w.d.home.filter((p) => p.status === 'dirty');
     if (!pieces.length) throw new Error('Nothing is waiting for a wash.');
     const load = newLoad(pieces.map((p) => p.id));
-    await w.write([{ kind: 'loads', id: load.id, make: () => load }, ...pieces.map((p): Edit => ({ kind: 'pieces', id: p.id, make: (now) => ({ ...(now ?? p), status: afterWash(now ?? p) }) }))]);
+    await w.write([{ kind: 'loads', id: load.id, make: () => load }, ...pieces.map((p): Edit => ({ kind: 'pieces', id: p.id, make: (now) => ({ ...(now ?? p), ...washed(now ?? p) }) }))]);
     return say({ washed: pieces.map((p) => p.name), to_press: pieces.filter((p) => p.needsPress).map((p) => p.name) });
   });
 

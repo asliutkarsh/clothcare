@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { addPieces, deletePiece, MAX_PHOTOS, type NewPhoto } from '../data/actions';
 import { useDialogs, useGuard } from '../components/dialog';
 import { ease } from '../components/motion';
@@ -10,6 +10,7 @@ import { cleanBackground } from '../lib/cutout';
 import { plural } from '../lib/format';
 import { slotOf, type Slot } from '../lib/mix';
 import { colours, pictures, readPhoto, toShot, type Shot } from '../lib/photos';
+import { guessCategory, takeIncoming, type Arrival } from '../lib/shared';
 import { useData, useWide } from '../lib/store';
 import { readColour } from '../lib/tone';
 
@@ -48,6 +49,7 @@ export default function AddMany() {
   const [tried, setTried] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const live = useRef(true);
+  const { shared } = (useLocation().state ?? {}) as Arrival;
   const leaving = useGuard(list.length > 0);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
 
@@ -68,8 +70,8 @@ export default function AddMany() {
         if (!live.current) return;
         setBusy({ what: 'Reading photos', n: i + 1, of: some.length });
         try {
-          const p = await readPhoto(file), colour = (await readColour(p)) ?? '', name = fileName(file.name), slot = name && slotOf({ name, category: '' });
-          setList((v) => [...v, { key: crypto.randomUUID(), shots: [toShot(p)], name, colour, category: (slot && cats.find((c) => slotOf({ name: '', category: c }) === slot)) || '' }]);
+          const p = await readPhoto(file), colour = (await readColour(p)) ?? '', name = fileName(file.name);
+          setList((v) => [...v, { key: crypto.randomUUID(), shots: [toShot(p)], name, colour, category: guessCategory(name, cats) }]);
         } catch { bad++; }
       }
     } finally { setBusy(undefined); }
@@ -81,6 +83,10 @@ export default function AddMany() {
     document.addEventListener('paste', paste);
     return () => document.removeEventListener('paste', paste);
   });
+
+  // Photos shared from another app come along.
+  const arrived = useRef(false);
+  useEffect(() => { if (!shared || arrived.current) return; arrived.current = true; const files = takeIncoming(); if (files.length) void add(files); }, []);
 
   const cleaned = list.some((x) => x.before);
   const clean = () => attempt(async () => {

@@ -1,13 +1,13 @@
 import { db, getSettings, saveSettings, stamp, wardrobe } from './db';
-import { afterWash, newLoad, newPiece, packed, sameLook, toOutfit, toTrip, washedAfterWear, type OutfitInput, type PieceInput, type TripInput } from './rules';
-import type { Away, Care, Day, Gone, PackItem, Photo } from './types';
+import { cared, dueWash, newLoad, newPiece, packed, sameLook, toOutfit, toTrip, washed, washEvery, wornSince, type OutfitInput, type PieceInput, type TripInput } from './rules';
+import type { Away, Care, Day, Entry, Gone, PackItem, Photo } from './types';
 import { today } from './days';
 
 const touch = () => ({ updatedAt: Date.now() });
 
 export const MAX_PHOTOS = 4;
 export type NewPhoto = Pick<Photo, 'type' | 'data'>;
-export { washedAfterWear, type PieceInput } from './rules';
+export type { PieceInput } from './rules';
 
 const storePhotos = (photos: (string | NewPhoto)[]) =>
   Promise.all(photos.slice(0, MAX_PHOTOS).map((p) => (typeof p === 'string' ? p : db.photos.add({ ...stamp(), ...p }))));
@@ -30,7 +30,7 @@ export async function updatePiece(id: string, patch: Partial<PieceInput>, photos
   await db.transaction('rw', db.pieces, db.photos, async () => {
     const piece = await db.pieces.get(id);
     if (!piece) throw new Error('This piece no longer exists.');
-    const next = { ...piece, ...patch, ...touch() };
+    const next = { ...piece, ...patch, ...cared(piece, patch.status ?? piece.status), ...touch() };
     if (!next.name.trim() || !next.category) throw new Error('A piece needs a name and a category.');
     if (photos) {
       next.photoIds = await storePhotos(photos);
@@ -117,8 +117,13 @@ export const buyWish = (id: string): Promise<() => Promise<unknown>> =>
 export const passWish = (id: string, passed: boolean) =>
   db.pieces.where('id').equals(id).modify((p) => { if (p.wish) Object.assign(p, { wish: { ...p.wish, passed: passed ? today() : undefined } }, touch()); });
 
-export const setCare = (ids: string[], status: Care) =>
-  db.pieces.where('id').anyOf(ids).modify({ status, ...touch() });
+/** Notes how clean pieces are. Returns a way to undo it. */
+export const setCare = (ids: string[], status: Care): Promise<() => Promise<unknown>> =>
+  db.transaction('rw', db.pieces, async () => {
+    const was = await db.pieces.where('id').anyOf(ids).toArray();
+    await db.pieces.bulkPut(was.map((p) => ({ ...p, ...cared(p, status), ...touch() })));
+    return () => db.transaction('rw', db.pieces, async () => { for (const p of was) await db.pieces.update(p.id, { status: p.status, washedAt: p.washedAt, ...touch() }); });
+  });
 
 export async function saveOutfit(input: OutfitInput): Promise<string> {
   return db.transaction('rw', db.outfits, async () => db.outfits.put(toOutfit(input, input.id ? await db.outfits.get(input.id) : undefined)));
@@ -148,46 +153,77 @@ export async function planLook(day: Day, look: Look): Promise<string> {
   });
 }
 
-/** Logs a look as worn. A matching plan becomes the log; logging the same look twice in a day counts once. */
-export async function logWear(day: Day, look: Look): Promise<string> {
-  return db.transaction('rw', db.entries, db.outfits, db.pieces, db.settings, async () => {
+/** Logs a look as worn, with a photo of it if there is one. A matching plan becomes the log; logging the same look twice in a day counts once. */
+export async function logWear(day: Day, look: Look, photo?: NewPhoto): Promise<string> {
+  return db.transaction('rw', [db.entries, db.outfits, db.pieces, db.settings, db.snaps], async () => {
     const l = await resolve(look);
     if (!l.pieceIds.length) throw new Error('Choose at least one piece to log.');
     const match = (await db.entries.where('day').equals(day).toArray()).find((e) => sameLook(e, l));
-    if (match?.kind === 'worn') return match.id;
+    if (match?.kind === 'worn') { if (photo) await setSnap(match.id, photo); return match.id; }
 
-    const before: Record<string, Care> = {};
-    const { autoCare } = await getSettings();
-    if (autoCare) {
-      await db.pieces.where('id').anyOf(l.pieceIds).and((p) => washedAfterWear(p.category)).modify((p) => {
-        before[p.id] = p.status;
-        Object.assign(p, { status: 'dirty' }, touch());
-      });
-    }
-    return db.entries.put({ ...(match ?? stamp()), day, kind: 'worn', ...l, before, ...touch() });
+    const pieces = await db.pieces.where('id').anyOf(l.pieceIds).toArray();
+    const had = new Map(await Promise.all(pieces.map(async (p) => [p.id, (await wearsOf(p.id)).filter((e) => wornSince(p, e)).length] as const)));
+    const before = dueWash(pieces, day, await getSettings(), (p) => had.get(p.id)!);
+    await db.pieces.where('id').anyOf(Object.keys(before)).modify({ status: 'dirty', ...touch() });
+    // Always after the last wash, even within the same moment.
+    const loggedAt = Math.max(Date.now(), ...pieces.map((p) => (p.washedAt ?? 0) + 1));
+    const snap = photo && (await db.snaps.add({ ...stamp(), type: photo.type, data: photo.data }));
+    return db.entries.put({ ...(match ?? stamp()), day, kind: 'worn', ...l, before, loggedAt, ...(snap && { photo: snap }), ...touch() });
   });
 }
 
-/** Removes an entry. For a worn look, pieces it made dirty go back to how they were. */
+/** Puts a photo with a worn look in place of any it had, or with nothing given takes it off. Returns a way to undo it. */
+export const setSnap = (id: string, photo?: NewPhoto): Promise<() => Promise<unknown>> =>
+  db.transaction('rw', db.entries, db.snaps, async () => {
+    const entry = await db.entries.get(id);
+    if (entry?.kind !== 'worn') throw new Error('This is no longer on your calendar.');
+    const old = entry.photo ? await db.snaps.get(entry.photo) : undefined;
+    const added = photo && (await db.snaps.add({ ...stamp(), type: photo.type, data: photo.data }));
+    if (entry.photo) await db.snaps.delete(entry.photo);
+    const put = (e: Entry, snap?: string) => db.entries.put({ ...e, photo: snap, ...touch() });
+    await put(entry, added);
+    return () => db.transaction('rw', db.entries, db.snaps, async () => {
+      const now = await db.entries.get(id);
+      if (!now) return;
+      if (now.photo && now.photo !== entry.photo) await db.snaps.delete(now.photo);
+      if (old) await db.snaps.put(old);
+      await put(now, entry.photo);
+    });
+  });
+
+const wearsOf = (pieceId: string) => db.entries.where('pieceIds').equals(pieceId).and((e) => e.kind === 'worn').toArray();
+const logged = (e: Entry) => e.loggedAt ?? e.updatedAt;
+
+/** Removes an entry. For a worn look, pieces it sent to the wash go back to how they were. */
 export async function removeEntry(id: string) {
-  await db.transaction('rw', db.entries, db.pieces, async () => {
+  await db.transaction('rw', db.entries, db.pieces, db.settings, db.snaps, async () => {
     const entry = await db.entries.get(id);
     if (!entry) return;
     await db.entries.delete(id);
+    if (entry.photo) await db.snaps.delete(entry.photo);
     if (entry.kind !== 'worn' || !entry.before) return;
-    for (const [pieceId, status] of Object.entries(entry.before)) {
-      const later = (await db.entries.where('pieceIds').equals(pieceId).toArray())
-        .filter((e) => e.kind === 'worn' && e.before && e.updatedAt >= entry.updatedAt)
-        .sort((a, b) => a.updatedAt - b.updatedAt)[0];
-      if (later) {
-        // A later wear now follows directly on from the state before this one.
-        if (later.before![pieceId] === 'dirty') {
-          await db.entries.put({ ...later, before: { ...later.before, [pieceId]: status }, updatedAt: later.updatedAt + 1 });
-        }
-        continue;
-      }
+    const settings = await getSettings();
+    for (const pieceId of entry.pieceIds) {
       const piece = await db.pieces.get(pieceId);
-      if (piece?.status === 'dirty') await db.pieces.update(pieceId, { status, ...touch() });
+      // Washed since, so there is nothing left to undo.
+      if (piece && entry.loggedAt !== undefined && !wornSince(piece, entry)) continue;
+      const wears = (await wearsOf(pieceId)).filter((e) => e.before).sort((a, b) => logged(a) - logged(b));
+      const every = piece ? washEvery(piece, settings) : 0, left = piece ? wears.filter((e) => wornSince(piece, e)).length : 0;
+      const sent = (e: Entry) => e.before?.[pieceId] !== undefined && e.before[pieceId] !== 'dirty';
+      const change = (e: Entry, status?: Care) => { const { [pieceId]: _, ...rest } = e.before!; return db.entries.put({ ...e, before: status ? { ...rest, [pieceId]: status } : rest, updatedAt: e.updatedAt + 1 }); };
+      if (sent(entry)) {
+        const status = entry.before[pieceId], later = wears.find((e) => e.before![pieceId] !== undefined && logged(e) >= logged(entry));
+        // A later wear now follows directly on from the state before this one, if it still makes enough of them.
+        if (later && (every <= 1 || left >= every)) { if (later.before![pieceId] === 'dirty') await change(later, status); continue; }
+        if (later?.before![pieceId] === 'dirty') await change(later);
+        if (piece?.status === 'dirty') await db.pieces.update(pieceId, { status, ...touch() });
+      } else if (piece?.status === 'dirty' && every > 1 && left < every) {
+        // One wear fewer, so the one that sent it to the wash no longer does.
+        const last = wears.findLast((e) => sent(e) && wornSince(piece, e));
+        if (!last) continue;
+        await db.pieces.update(pieceId, { status: last.before![pieceId], ...touch() });
+        await change(last);
+      }
     }
   });
 }
@@ -197,7 +233,7 @@ export async function finishWash(pieceIds: string[]): Promise<string> {
   if (!ids.length) throw new Error('Choose at least one piece to wash.');
   return db.transaction('rw', db.pieces, db.loads, async () => {
     await db.pieces.where('id').anyOf(ids).modify((p) => {
-      Object.assign(p, { status: afterWash(p) }, touch());
+      Object.assign(p, washed(p), touch());
     });
     return db.loads.add(newLoad(ids));
   });
@@ -252,5 +288,7 @@ export const saveCategories = (list: { was?: string; name: string }[]) =>
     // Read who is in what first, so swapping two names can't merge them.
     const moves = await Promise.all(list.filter((c) => c.was && c.was !== c.name.trim()).map(async (c) => ({ ids: await db.pieces.where('category').equals(c.was!).primaryKeys(), to: c.name.trim().replace(/\s+/g, ' ') })));
     for (const m of moves) for (const id of m.ids) await db.pieces.update(id, { category: m.to, updatedAt: Date.now() });
-    await saveSettings({ categories: names });
+    const { washAfter } = await getSettings();
+    const kept = washAfter && Object.fromEntries(list.flatMap((c) => (c.was && washAfter[c.was] !== undefined ? [[c.name.trim().replace(/\s+/g, ' '), washAfter[c.was]]] : [])));
+    await saveSettings({ categories: names, washAfter: kept });
   });

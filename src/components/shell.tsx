@@ -6,7 +6,8 @@ import { health } from '../data/stats';
 import { awayText, inDays, initials, plural } from '../lib/format';
 import { useAccount } from '../lib/account';
 import { useData, useWide } from '../lib/store';
-import { syncText } from './account';
+import { AccountDialog, LeaveDialog, syncText } from './account';
+import { useDialogs } from './dialog';
 import { Bar, Count, ease, Entering, Pill } from './motion';
 import { Tour } from './tour';
 import { Button, Icon, useBack, type IconName } from './ui';
@@ -60,35 +61,49 @@ function useNotices() {
   return out;
 }
 
+const Drop = ({ show, className = '', children }: { show: boolean; className?: string; children: ReactNode }) => (
+  <AnimatePresence>{show && <motion.div className={`notes ${className}`} initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease }}>{children}</motion.div>}</AnimatePresence>
+);
+
 function TopBar() {
   const { settings } = useData();
   const { pathname, key } = useLocation();
   const go = useNavigate();
   const notices = useNotices();
-  const [open, setOpen] = useState(false);
-  const bell = useRef<HTMLDivElement>(null);
-  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.label ?? (pathname.startsWith('/settings') ? 'Settings' : pathname.startsWith('/let-go') ? 'Let it go' : pathname === '/privacy' ? 'Privacy' : pathname === '/connect' ? 'Assistants' : 'Today');
-  useEffect(() => setOpen(false), [key]);
+  const account = useAccount();
+  const dialogs = useDialogs();
+  const [open, setOpen] = useState<'notes' | 'me'>();
+  const acts = useRef<HTMLDivElement>(null);
+  const here = nav.find((n) => n.to !== '/' && pathname.startsWith(n.to))?.label ?? (pathname.startsWith('/settings') ? 'Settings' : pathname.startsWith('/let-go') ? 'Let it go' : pathname.startsWith('/diary') ? 'Outfit diary' : pathname === '/shared' ? 'Shared' : pathname === '/privacy' ? 'Privacy' : pathname === '/connect' ? 'Assistants' : 'Today');
+  useEffect(() => setOpen(undefined), [key]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); void go('/wardrobe?find=1'); }
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') setOpen(undefined);
     };
-    const away = (e: PointerEvent) => { if (!bell.current?.contains(e.target as Node)) setOpen(false); };
+    const away = (e: PointerEvent) => { if (!acts.current?.contains((e.target as Element).closest('.tb-bellbox'))) setOpen(undefined); };
     addEventListener('keydown', down); addEventListener('pointerdown', away);
     return () => { removeEventListener('keydown', down); removeEventListener('pointerdown', away); };
   }, [go]);
   return (
     <header className="topbar">
       <div className="tb-crumb"><span className="tb-dot" /><span>Workspace / {here}</span></div>
-      <div className="tb-actions">
+      <div className="tb-actions" ref={acts}>
         <Link className="tb-search" to="/wardrobe?find=1"><Icon name="search" /><span>Search wardrobe</span><kbd>{/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd></Link>
-        <div className="tb-bellbox" ref={bell}>
-          <button className="tb-bell" type="button" aria-label={notices.length ? `Notes, ${notices.length}` : 'Notes'} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="bell" />{notices.length > 0 && <span className="tb-ping" />}</button>
-          <AnimatePresence>{open && <motion.div className="notes" initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.1 } }} transition={{ duration: 0.18, ease }}>{notices.length ? notices.map((n) => <Link key={n.to} to={n.to}><span className="mrow-ic"><Icon name={n.icon} /></span><span><strong>{n.title}</strong><small>{n.text}</small></span></Link>) : <p>All caught up.</p>}</motion.div>}</AnimatePresence>
+        <div className="tb-bellbox">
+          <button className="tb-bell" type="button" aria-label={notices.length ? `Notes, ${notices.length}` : 'Notes'} aria-expanded={open === 'notes'} onClick={() => setOpen(open === 'notes' ? undefined : 'notes')}><Icon name="bell" />{notices.length > 0 && <span className="tb-ping" />}</button>
+          <Drop show={open === 'notes'}>{notices.length ? notices.map((n) => <Link key={n.to} to={n.to}><span className="mrow-ic"><Icon name={n.icon} /></span><span><strong>{n.title}</strong><small>{n.text}</small></span></Link>) : <p>All caught up.</p>}</Drop>
         </div>
         <span className="tb-add"><Button tone="ink" size="sm" to="/wardrobe/new">Add piece</Button></span>
-        <Link className="tb-avatar" to="/settings" aria-label="Settings"><Avatar name={settings.name} /></Link>
+        <div className="tb-bellbox">
+          <button type="button" className="tb-avatar" aria-label="You and your account" aria-expanded={open === 'me'} onClick={() => setOpen(open === 'me' ? undefined : 'me')}><Avatar name={settings.name} /></button>
+          <Drop show={open === 'me'} className="me">
+            <div className="me-who"><strong>{settings.name || 'Your profile'}</strong><small>{account ? <>{account.email}<br />{settings.sample ? 'Sample wardrobe, not synced' : syncText(account)}</> : 'Not signed in. Kept on this device.'}</small></div>
+            <Link to="/settings"><Icon name="settings" />Settings</Link>
+            {account ? <button type="button" onClick={() => { setOpen(undefined); dialogs.open(<LeaveDialog />); }}><Icon name="leave" />Sign out</button>
+              : account === null && <button type="button" onClick={() => { setOpen(undefined); dialogs.open(<AccountDialog start="signIn" />); }}><Icon name="user" />Sign in or make an account</button>}
+          </Drop>
+        </div>
       </div>
     </header>
   );

@@ -14,9 +14,10 @@ import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, MoreLink, OutfitRow, SectionTitle } from '../components/ui';
 import { awayText, dayMonth, inDays, lookName, money, nearDay, plural, range, weekday, weekdayLong } from '../lib/format';
 import { useAccount } from '../lib/account';
-import { lookPieces, useData, useWide } from '../lib/store';
+import { useData, useWide } from '../lib/store';
 import { todayLook } from '../lib/suggest';
 import { clearSample, loadSample } from '../lib/sample';
+import { EntryPic, SnapDialog } from '../components/diary';
 import { drawing } from '../lib/photos';
 import { skyIcon, skyWord, useWeather } from '../lib/weather';
 
@@ -86,7 +87,7 @@ export default function Today() {
         <div className="col">
           {look ? (
             <section className="hero">
-              <div className="hero-media"><LookPic lively pieces={look.pieces} label={name} />{look.kind === 'worn' && <Stamp day={now} />}{weather && <span className="hero-index">{weather.temp}°C · {skyWord(weather.code)}</span>}</div>
+              <div className="hero-media">{look.entry?.photo ? <EntryPic lively entry={look.entry} label={name} /> : <LookPic lively pieces={look.pieces} label={name} />}{look.kind === 'worn' && <Stamp day={now} />}{weather && <span className="hero-index">{weather.temp}°C · {skyWord(weather.code)}</span>}</div>
               <div className="hero-body">
                 <div className="hero-top"><span className="kicker">Today’s edit</span><span className="hero-acts"><IconButton icon="shuffle" size="sm" label="Shuffle a new look" to="/shuffle" />{look.outfit && <IconButton icon="heart" size="sm" filled={look.outfit.favourite} label={look.outfit.favourite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void attempt(() => saveOutfit({ ...look.outfit!, favourite: !look.outfit!.favourite }))} />}</span></div>
                 <h2>{name}.</h2>
@@ -95,7 +96,7 @@ export default function Today() {
                 {press && look.kind !== 'worn' && <button type="button" className="hero-care" onClick={() => void attempt(() => updatePiece(press.id, { status: 'clean' }))}><Icon name={press.status === 'press' ? 'iron' : 'wash'} /><span>{press.name} {press.status === 'press' ? 'needs pressing' : 'needs a wash'}</span><b>Done</b></button>}
                 <div className="hero-pieces">{look.pieces.map((p, i) => <Link key={p.id} to={`/wardrobe/${p.id}`}>{String(i + 1).padStart(2, '0')} {p.name}</Link>)}</div>
                 <div className="hero-actions">
-                  {look.kind === 'worn' ? <Button onClick={() => open(<LookDialog mode="wear" />)}>Log another look</Button>
+                  {look.kind === 'worn' ? <>{look.entry && !look.entry.photo && <Button onClick={() => open(<SnapDialog entry={look.entry!} />)}>Add a photo</Button>}<Button tone={look.entry?.photo ? 'solid' : 'outline'} onClick={() => open(<LookDialog mode="wear" />)}>Log another look</Button></>
                     : <Button onClick={() => void wear(look.outfit ? { outfitId: look.outfit.id } : { pieceIds: look.pieces.map((p) => p.id) }, name!)}>Wear this today</Button>}
                   {look.kind === 'worn' ? look.outfit && <Link className="hero-link" to={`/outfits/${look.outfit.id}`}>See the full look <Icon name="open" /></Link>
                     : <button type="button" className="hero-link" onClick={() => open(<LookDialog mode="wear" />)}>Something else <Icon name="arrow" /></button>}
@@ -113,7 +114,7 @@ export default function Today() {
             <div className="week-days">
               {week.map(({ day, entry, kind }) => (
                 <Link key={day} to={`/calendar?day=${day}`} className={`wd ${kind}${day === now ? ' today' : ''}`} aria-label={`${nearDay(day)}${entry ? `: ${kind === 'worn' ? 'wore' : 'planned'} ${lookName(entry, d.outfit, d.piece)}` : ''}`}>
-                  <b>{weekday(day)}</b><strong>{fromDay(day).getDate()}</strong><span className="wd-thumb">{entry && <LookPic pieces={lookPieces(entry.pieceIds, d)} />}</span>
+                  <b>{weekday(day)}</b><strong>{fromDay(day).getDate()}</strong><span className="wd-thumb">{entry && <EntryPic entry={entry} />}</span>
                 </Link>
               ))}
             </div>

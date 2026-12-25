@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from './days';
+import { addDays, dayOf, daysBetween } from './days';
 import type { Care, Day, Entry, Load, Outfit, PackItem, Piece, Row, Settings, Trip } from './types';
 
 /** The rules of the wardrobe that need no database, so the app and the MCP server follow the same ones. */
@@ -35,9 +35,27 @@ export const sameLook = (e: Entry, l: Look) =>
   l.outfitId ? e.outfitId === l.outfitId
     : !e.outfitId && e.pieceIds.length === l.pieceIds.length && l.pieceIds.every((p) => e.pieceIds.includes(p));
 
-/** Shoes, coats and bags aren't washed after every wear, so logging leaves them as they are. */
-export const washedAfterWear = (category: string) => !/shoe|boot|sneaker|outer|coat|jacket|access|bag|belt|scar|hat|jewel|watch/i.test(category);
-export const afterWash = (p: Piece): Care => (p.needsPress ? 'press' : 'clean');
+/** Wears before a wash when nobody has said. Shoes, coats and bags wait until someone puts them in. */
+export const usualWash = (category: string) => (/shoe|boot|sneaker|outer|coat|jacket|access|bag|belt|scar|hat|jewel|watch/i.test(category) ? 0 : 1);
+export const categoryWash = (category: string, s: Pick<Settings, 'washAfter'>) => s.washAfter?.[category] ?? usualWash(category);
+/** How many wears a piece gets before it goes to the wash. 0 means it only goes when someone puts it there. */
+export const washEvery = (p: Pick<Piece, 'category' | 'washEvery'>, s: Pick<Settings, 'washAfter'>) => p.washEvery ?? categoryWash(p.category, s);
+
+/** Whether a wear came after the piece's last wash. Wears logged before versions kept count were settled at the time. */
+export const wornSince = (p: Piece, e: Pick<Entry, 'day' | 'loggedAt'>) => e.loggedAt !== undefined && (!p.washedAt || (e.loggedAt > p.washedAt && e.day >= dayOf(p.washedAt)));
+
+/** What a wear does to the pieces in it: the ones that now need a wash, with how each was before. `had` counts the wears since the last wash. */
+export function dueWash(pieces: Piece[], day: Day, s: Settings, had: (p: Piece) => number): Record<string, Care> {
+  if (!s.autoCare) return {};
+  return Object.fromEntries(pieces.filter((p) => {
+    const every = washEvery(p, s), counts = !p.washedAt || day >= dayOf(p.washedAt);
+    return every > 0 && (p.status === 'dirty' || (counts && had(p) + 1 >= every));
+  }).map((p) => [p.id, p.status]));
+}
+
+/** A new care status. Anything that stops being dirty has been washed. */
+export const cared = (p: Piece, status: Care): Pick<Piece, 'status' | 'washedAt'> => ({ status, washedAt: p.status === 'dirty' && status !== 'dirty' ? Date.now() : p.washedAt });
+export const washed = (p: Piece): Pick<Piece, 'status' | 'washedAt'> => ({ status: p.needsPress ? 'press' : 'clean', washedAt: Date.now() });
 
 const LITRES_PER_PIECE = 12;
 export const newLoad = (pieceIds: string[]): Load => ({ ...stamp(), pieceIds, litres: pieceIds.length * LITRES_PER_PIECE, finishedAt: Date.now() });

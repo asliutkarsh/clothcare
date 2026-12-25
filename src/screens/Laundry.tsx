@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Link, useSearchParams } from 'react-router';
 import { finishWash, setCare } from '../data/actions';
+import { washEvery } from '../data/rules';
 import type { Piece } from '../data/types';
 import { useDialogs } from '../components/dialog';
 import { LookDialog } from '../components/dialogs';
@@ -20,14 +21,18 @@ export default function Laundry() {
   const [off, setOff] = useState<string[]>([]);
   const lane = (s: Piece['status']) => d.home.filter((p) => p.status === s).sort((a, b) => (d.wears.get(b.id)?.last ?? '').localeCompare(d.wears.get(a.id)?.last ?? ''));
   const dirty = lane('dirty'), press = lane('press'), clean = lane('clean');
-  const chosen = dirty.filter((p) => !off.includes(p.id));
+  // Worn, with wears to go before they're due. They can fill up a load.
+  const every = (p: Piece) => washEvery(p, d.settings), worn = (p: Piece) => d.unwashed.get(p.id) ?? 0;
+  const soon = d.settings.autoCare ? clean.filter((p) => worn(p) > 0 && every(p) > 1).sort((a, b) => every(a) - worn(a) - (every(b) - worn(b))) : [];
+  const [also, setAlso] = useState<string[]>([]);
+  const chosen = [...dirty.filter((p) => !off.includes(p.id)), ...soon.filter((p) => also.includes(p.id))];
   const load = d.loads.find((l) => l.id === q.get('done'));
 
   if (load) return <Washed ids={load.pieceIds} litres={load.litres} />;
   if (!d.pieces.length) return <Page slug="laundry" title="Laundry"><Head kicker="Laundry room" title="The wash," accent="sorted." /><Empty icon="wash" title="Nothing to wash yet" action={<Button arrow to="/wardrobe/new">Add a piece</Button>}>Pieces land here after you log wearing them.</Empty></Page>;
 
-  const wash = () => attempt(async () => { const id = await finishWash(chosen.map((p) => p.id)); setOff([]); setQ({ done: id }); });
-  const pressed = (ps: Piece[]) => attempt(async () => { await setCare(ps.map((p) => p.id), 'clean'); toast(`${ps.length === 1 ? ps[0].name : plural(ps.length, 'piece')} pressed and ready.`, () => setCare(ps.map((p) => p.id), 'press')); });
+  const wash = () => attempt(async () => { const id = await finishWash(chosen.map((p) => p.id)); setOff([]); setAlso([]); setQ({ done: id }); });
+  const pressed = (ps: Piece[]) => attempt(async () => { const undo = await setCare(ps.map((p) => p.id), 'clean'); toast(`${ps.length === 1 ? ps[0].name : plural(ps.length, 'piece')} pressed and ready.`, undo); });
   const top = clean.slice(0, wide ? 6 : 0);
   const laneBox = (kind: string, icon: IconName, title: string, count: number, sub: string, body: React.ReactNode, foot?: React.ReactNode) => (
     <section className={`lane ${kind}`}><div className="lane-head"><div className="lane-title"><span className="lane-ic"><Icon name={icon} /></span><h3>{title}</h3><span className="lane-count">{count}</span></div></div><p className="lane-sub">{sub}</p>{body}{foot && <div className="lane-foot">{foot}</div>}</section>
@@ -40,8 +45,9 @@ export default function Laundry() {
       {!wide && <div className="msum"><Link className="tile t-clean" to="/wardrobe?care=clean"><span className="tl">Clean</span><span className="tv"><Count value={clean.length} /></span></Link><Link className="tile t-press" to="/wardrobe?care=press"><span className="tl">To press</span><span className="tv"><Count value={press.length} /></span></Link><Link className="tile t-dirty" to="/wardrobe?care=dirty"><span className="tl">To wash</span><span className="tv"><Count value={dirty.length} /></span></Link></div>}
       <div className="lanes">
         {laneBox('dirty', 'wash', 'In the wash', dirty.length, dirty.length ? 'Untick anything that isn’t going in this time.' : 'Nothing waiting.',
-          <div className="lane-list"><Rows>{dirty.map((p) => <Row key={p.id}><LaundryRow piece={p} checked={!off.includes(p.id)} onToggle={() => setOff((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} /></Row>)}</Rows></div>,
-          dirty.length > 0 && <><span className="mono">About {chosen.length * 12} L of water</span><Button arrow size={wide ? 'sm' : 'md'} disabled={!chosen.length} onClick={() => void wash()}>{chosen.length ? `Washed ${plural(chosen.length, 'piece')}` : 'Choose pieces'}</Button></>)}
+          <div className="lane-list"><Rows>{dirty.map((p) => <Row key={p.id}><LaundryRow piece={p} checked={!off.includes(p.id)} onToggle={() => setOff((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} /></Row>)}</Rows>
+            {soon.length > 0 && <details className="soonlist" open={!dirty.length}><summary>Room for more? <span>{plural(soon.length, 'piece')} worn, not due yet</span></summary><Rows>{soon.map((p) => <Row key={p.id}><LaundryRow piece={p} checked={also.includes(p.id)} note={every(p) > worn(p) ? `${plural(every(p) - worn(p), 'wear')} to go` : 'Due a wash'} onToggle={() => setAlso((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} /></Row>)}</Rows></details>}</div>,
+          dirty.length + chosen.length > 0 && <><span className="mono">About {chosen.length * 12} L of water</span><Button arrow size={wide ? 'sm' : 'md'} disabled={!chosen.length} onClick={() => void wash()}>{chosen.length ? `Washed ${plural(chosen.length, 'piece')}` : 'Choose pieces'}</Button></>)}
         {laneBox('press', 'iron', 'Needs pressing', press.length, press.length ? 'Clean but creased. Tap a piece when it’s done.' : 'Nothing to iron.',
           <div className="lane-list"><Rows>{press.map((p) => <Row key={p.id}><LaundryRow piece={p} onToggle={() => void pressed([p])} /></Row>)}</Rows></div>,
           press.length > 1 && <><span className="mono">{plural(press.length, 'piece')}</span><Button arrow size={wide ? 'sm' : 'md'} tone="outline" onClick={() => void pressed(press)}>Pressed all {press.length}</Button></>)}

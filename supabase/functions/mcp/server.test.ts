@@ -39,6 +39,8 @@ function account() {
         if (now && now.edited !== c.base) { refused.push({ kind: c.kind, id: c.id, body: now.body, edited: now.edited }); continue; }
         if (c.kind === 'settings' || (c.body === null && c.kind !== 'entries')) return reply({ code: '42501' }, 403);
         if (c.kind === 'pieces') c.body.photoIds = now?.body?.photoIds ?? [];
+        if (c.kind === 'entries' && now?.body?.photo && !c.body) return reply({ code: '42501' }, 403);
+        if (c.kind === 'entries' && c.body) c.body.photo = now?.body?.photo;
         put(c.kind, c.id, c.body, c.edited);
       }
       return reply({ refused, seq: state.seq });
@@ -131,6 +133,23 @@ test('logging a wear counts once, and puts what needs it on the wash pile', asyn
   await expect(call('log_wear', { pieces: ['White Tee'], day: addDays(today(), 2) })).rejects.toThrow('plan_look');
   expect(await call('finish_wash')).toMatchObject({ washed: ['White Tee'] });
   await expect(call('finish_wash')).rejects.toThrow('Nothing is waiting');
+});
+
+test('a piece goes on the wash pile after its own number of wears', async () => {
+  settings({ washAfter: { Tops: 2 } });
+  const jeans = piece('Blue Jeans', 'Bottoms'); piece('White Tee', 'Tops');
+  expect((await call('update_piece', { piece: 'Blue Jeans', wash_after_wears: 3 })).changed).toMatchObject({ washed_after_wears: 3 });
+  const wear = (n: number, pieces: string[]) => call('log_wear', { pieces, day: addDays(today(), n) });
+  expect((await wear(-3, ['Blue Jeans', 'White Tee'])).to_wash).toEqual([]);
+  expect((await wear(-2, ['Blue Jeans', 'White Tee'])).to_wash).toEqual(['White Tee']);
+  expect((await call('get_piece', { piece: 'Blue Jeans', photo: false }))).toMatchObject({ worn_since_wash: 2, status: 'clean' });
+  expect((await wear(-1, ['Blue Jeans'])).to_wash).toEqual(['Blue Jeans']);
+  expect((await call('finish_wash')).washed.sort()).toEqual(['Blue Jeans', 'White Tee']);
+  expect(a.of<Piece>('pieces').find((p) => p.id === jeans.id)).toMatchObject({ status: 'clean', washEvery: 3, washedAt: expect.any(Number) });
+  expect((await wear(0, ['Blue Jeans'])).to_wash).toEqual([]);
+  // Saying it's clean counts as washed, and changing something else doesn't.
+  await call('update_piece', { piece: 'Blue Jeans', status: 'dirty' }); await call('update_piece', { piece: 'Blue Jeans', status: 'clean' });
+  expect((await call('get_piece', { piece: 'Blue Jeans', photo: false })).worn_since_wash).toBeUndefined();
 });
 
 test('a plan can be made, worn or cancelled', async () => {

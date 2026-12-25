@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { saveSettings } from '../data/db';
 import { saveCategories } from '../data/actions';
+import { categoryWash, usualWash } from '../data/rules';
 import type { Settings as Prefs } from '../data/types';
 import { AccountCard } from '../components/account';
 import { BackupDialog } from '../components/dialogs';
@@ -9,7 +10,7 @@ import { Modal, useDialogs } from '../components/dialog';
 import { PlaceField } from '../components/place';
 import { Avatar, Page } from '../components/shell';
 import { Badge, Button, Field, Head, Icon, IconButton, Select, Toggle } from '../components/ui';
-import { dayMonthYear, plural, currencies } from '../lib/format';
+import { dayMonthYear, plural, currencies, washChoices } from '../lib/format';
 import { apk, askTour } from '../lib/front';
 import { toDay } from '../data/days';
 import { useAccount, wipeEverything } from '../lib/account';
@@ -19,7 +20,7 @@ import { useData, useWide } from '../lib/store';
 
 const prefs: ['weekStartsMonday' | 'autoCare' | 'weatherEdits' | 'nudges', string, string][] = [
   ['weekStartsMonday', 'Week starts on Monday', 'Used in the calendar and weekly charts.'],
-  ['autoCare', 'Update care status for me', 'Pieces you log as worn go to the wash pile. Shoes, coats and bags don’t.'],
+  ['autoCare', 'Update care status for me', 'Pieces go to the wash pile once they’ve had enough wears.'],
   ['weatherEdits', 'Match looks to the weather', 'Today’s suggestion takes the temperature into account.'],
   ['nudges', 'Low-wear reminders', 'A note under the bell about pieces you haven’t worn this past year.'],
 ];
@@ -59,7 +60,7 @@ export default function Settings() {
           </section>
           <section className="scard">
             <div className="scard-head"><h3>Preferences</h3></div>
-            <div className="pref-list">{prefs.map(([k, t, sub]) => <div className="pref" key={k}><Toggle on={s[k]} onChange={(v) => save({ [k]: v })} label={t} /><div className="pref-txt"><strong>{t}</strong><span>{sub}</span></div></div>)}</div>
+            <div className="pref-list">{prefs.map(([k, t, sub]) => <div className="pref" key={k}><Toggle on={s[k]} onChange={(v) => save({ [k]: v })} label={t} /><div className="pref-txt"><strong>{t}</strong><span>{sub}{k === 'autoCare' && s.autoCare && <> <button type="button" className="inlink" onClick={() => open(<WashAfter />)}>Choose how many</button></>}</span></div></div>)}</div>
           </section>
         </div>
         <div className="scol">
@@ -106,6 +107,21 @@ function Reminder() {
       <p className="data-desc">{time ? 'What you’ve planned and whether it’s ready, or a nudge to plan something. Before noon it’s about today, after that about tomorrow.' : 'A short note each day about what you’ve planned, and whether it’s clean.'}</p>
       {time && <Field label="Around" type="time" value={time} hint="Android may bring it a few minutes late." onChange={(e) => { if (e.target.value) void set(e.target.value); }} />}
     </section>
+  );
+}
+
+/** How many wears each category gets before a wash. A single piece can still differ. */
+function WashAfter() {
+  const d = useData();
+  const { attempt, close, toast } = useDialogs();
+  const cats = [...new Set([...d.settings.categories, ...d.pieces.map((p) => p.category)])];
+  const [after, setAfter] = useState(() => Object.fromEntries(cats.map((c) => [c, categoryWash(c, d.settings)])));
+  const own = d.pieces.filter((p) => p.washEvery !== undefined);
+  const save = () => attempt(async () => { await saveSettings({ washAfter: Object.fromEntries(Object.entries(after).filter(([c, n]) => n !== usualWash(c))) }); close(); toast('Saved. It counts from the next wear.'); });
+  return (
+    <Modal kicker="Laundry" title="When does it" accent="need a wash?" sub="Jeans and knitwear can usually go a few wears. You can set a single piece apart when you edit it." foot={<><span className="mfoot-note">{own.length ? `${plural(own.length, 'piece has', 'pieces have')} a number of ${own.length === 1 ? 'its' : 'their'} own` : ''}</span><Button onClick={() => void save()}>Save</Button></>}>
+      <div className="washafter">{cats.map((c) => <Select key={c} label={c} value={String(after[c])} onChange={(v) => setAfter((o) => ({ ...o, [c]: Number(v) }))} options={washChoices(after[c])} />)}</div>
+    </Modal>
   );
 }
 

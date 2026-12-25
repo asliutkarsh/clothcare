@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Link, Navigate, useNavigate, useParams, type NavigateFunction } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams, type NavigateFunction } from 'react-router';
 import { addWish, buyWish, deletePiece, passWish, updatePiece } from '../data/actions';
 import { saveSettings } from '../data/db';
 import { daysBetween, today } from '../data/days';
@@ -12,6 +12,7 @@ import { Bar, Row, Rows } from '../components/motion';
 import { Badge, Button, Empty, Field, Head, Icon, IconButton, LookPic, Pic, SectionTitle, Select, useBack, type IconName } from '../components/ui';
 import { dayMonth, dayMonthYear, money, monthName, plural, readPrice } from '../lib/format';
 import { colours, pictures, readPhoto, toShot, type Shot } from '../lib/photos';
+import { guessCategory, takeIncoming, type Arrival } from '../lib/shared';
 import { useData, useWide, type Data } from '../lib/store';
 import { readColour } from '../lib/tone';
 import { looksWith, readLink, weighUp, type Verdict } from '../lib/wish';
@@ -75,6 +76,16 @@ export default function Wishlist() {
   const wants = d.wishes.filter((p) => !p.wish!.passed), passed = d.wishes.filter((p) => p.wish!.passed).sort((a, b) => b.wish!.passed!.localeCompare(a.wish!.passed!) || b.updatedAt - a.updatedAt);
   const sum = (ps: Piece[]) => ps.reduce((a, p) => a + (p.price ?? 0), 0), total = sum(wants), kept = sum(passed);
   const add = () => open(<WishForm />);
+  // Something shared from another app opens the form, once.
+  const go = useNavigate();
+  const { shared, start } = (useLocation().state ?? {}) as Arrival;
+  const coming = useRef<{ start: Arrival['start']; file?: File }>(undefined);
+  useEffect(() => {
+    // Forgotten by the address first, so going back here doesn't open it again. Any change of address closes dialogs.
+    if (shared) { coming.current = { start, file: takeIncoming()[0] }; void go('/wishlist', { replace: true }); return; }
+    const form = coming.current;
+    if (form) { coming.current = undefined; setTimeout(() => open(<WishForm {...form} />), 0); }
+  }, [shared]);
   const again = (p: Piece) => attempt(async () => { await passWish(p.id, false); toast(`${p.name} is back on the list.`); });
   return (
     <Page slug="wish" title="Wishlist" back={wide ? undefined : { to: '/more', label: 'Wishlist' }} actions={<IconButton icon="plus" tone="ghost" label="Add a wish" onClick={add} />}>
@@ -175,11 +186,11 @@ function Wish({ p, d, wide, go }: { p: Piece; d: Data; wide: boolean; go: Naviga
 }
 
 /** Adds or edits a wish. The answer changes as it's filled in, since that is often all someone needs. */
-export function WishForm({ wish }: { wish?: Piece }) {
+export function WishForm({ wish, start, file }: { wish?: Piece; start?: Arrival['start']; file?: File }) {
   const d = useData();
   const go = useNavigate();
   const { attempt, close, toast } = useDialogs();
-  const [f, setF] = useState({ name: wish?.name ?? '', category: wish?.category ?? '', colour: wish?.colour ?? '', price: wish?.price?.toString() ?? '', link: wish?.wish?.link ?? '' });
+  const [f, setF] = useState({ name: wish?.name ?? start?.name ?? '', category: wish?.category ?? guessCategory(start?.name, d.settings.categories), colour: wish?.colour ?? start?.colour ?? '', price: (wish?.price ?? start?.price)?.toString() ?? '', link: wish?.wish?.link ?? start?.link ?? '' });
   const [shot, setShot] = useState<Shot>();
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -206,6 +217,8 @@ export function WishForm({ wish }: { wish?: Piece }) {
     toast(wish ? `${f.name.trim()} saved.` : `${f.name.trim()} is on your list.`);
     if (!wish) void go(`/wishlist/${id}`);
   });
+  const read = useRef(false);
+  useEffect(() => { if (file && !read.current) { read.current = true; void photo([file]); } }, []);
   const cats = [...new Set([...d.settings.categories, ...(f.category ? [f.category] : [])])];
   return (
     <Modal kicker="Wishlist" title={wish ? 'Still' : 'Thinking of'} accent={wish ? 'wanted?' : 'buying it?'} foot={<><span /><Button arrow={!wish} disabled={busy} onClick={() => void save()}>{wish ? 'Save' : 'Weigh it up'}</Button></>}>

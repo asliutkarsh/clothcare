@@ -10,7 +10,9 @@ export function inZone<T>(name: string | undefined, job: () => T): T {
   zone = name;
   try { return job(); } finally { zone = was; }
 }
-export const today = (): Day => (zone ? new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date()) : toDay(new Date()));
+/** The day a moment falls on, where the person lives. */
+export const dayOf = (at: number): Day => (zone ? new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(at) : toDay(new Date(at)));
+export const today = (): Day => dayOf(Date.now());
 /** The time zone this device is in. */
 export const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 

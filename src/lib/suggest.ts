@@ -1,4 +1,4 @@
-import { washedAfterWear } from '../data/rules';
+import { washEvery } from '../data/rules';
 import { addDays, daysBetween, today } from '../data/days';
 import type { Day, Entry, Outfit, Piece } from '../data/types';
 import { lookPieces, type Data } from '../data/shape';
@@ -48,7 +48,7 @@ export function planWeek(d: Data, days: Day[], forecast?: Forecast, not: Record<
       if (pieces.some((p) => p.away && !(p.away.back && p.away.back <= day))) return -1;
       const last = d.looks.get(o.id)?.last;
       let s = 100 + Math.min(50, last ? daysBetween(last, day) : 35) + (o.favourite ? 10 : 0);
-      s -= pieces.filter((p) => washedAfterWear(p.category) && near(2).some((e) => e.pieceIds.includes(p.id))).length * 30;
+      s -= pieces.filter((p) => washEvery(p, d.settings) === 1 && near(2).some((e) => e.pieceIds.includes(p.id))).length * 30;
       s -= pieces.filter((p) => near(1).some((e) => e.pieceIds.includes(p.id))).length * 6;
       if (temp !== undefined && d.settings.weatherEdits) s += temp < 13 === warm(pieces) || (temp >= 13 && temp < 19) ? 30 : 0;
       return s;

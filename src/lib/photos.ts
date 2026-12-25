@@ -39,6 +39,9 @@ const waiting = new Set<(id: string) => void>();
 /** Call when a photo turns up after its piece, as they do while syncing. */
 export const photoArrived = (id: string) => { urls.delete(id); waiting.forEach((f) => f(id)); };
 
+/** A photo of a piece, or of a worn look. */
+export const storedPhoto = async (id: string) => (await db.photos.get(id)) ?? db.snaps.get(id);
+
 /** A stored photo as a URL: undefined while loading, empty if it isn't on this device. Photos never change, so each is read once. */
 export function usePhoto(id?: string) {
   const [asked, redraw] = useState(0);
@@ -47,7 +50,7 @@ export function usePhoto(id?: string) {
     let live = true;
     const arrived = (which: string) => { if (which === id) redraw((n) => n + 1); };
     waiting.add(arrived);
-    if (!urls.has(id)) void db.photos.get(id).then((p) => {
+    if (!urls.has(id)) void storedPhoto(id).then((p) => {
       if (!urls.has(id)) urls.set(id, p ? URL.createObjectURL(new Blob([p.data], { type: p.type })) : '');
       if (live) redraw((n) => n + 1);
     });

@@ -5,6 +5,7 @@ import { removeEntry } from '../data/actions';
 import { addDays, daysBetween, fromDay, today, weekOf } from '../data/days';
 import type { Day, Entry } from '../data/types';
 import { LookDialog, useWear } from '../components/dialogs';
+import { EntryPic, SnapDialog, SnapView } from '../components/diary';
 import { WeekDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
 import { ease, Row, Rows } from '../components/motion';
@@ -50,6 +51,7 @@ export default function Calendar() {
     <Page slug="calendar" title="Calendar">
       <Head kicker={`Activity · ${monthYear(first)}`} title={wide ? 'A month of' : 'What you'} accent={wide ? 'what you wore.' : 'wore.'} sub={wide ? 'Every logged look sharpens your cost per wear, wear counts and laundry.' : undefined}>
         {d.outfits.some((o) => !o.draft) && (wide ? <Button tone="outline" onClick={() => open(<WeekDialog />)}>Plan my week</Button> : <IconButton icon="wand" label="Plan my week" onClick={() => open(<WeekDialog />)} />)}
+        {wide ? <Button tone="outline" to="/diary">Diary</Button> : <IconButton icon="camera" label="Outfit diary" to="/diary" />}
         {wide ? <Button arrow onClick={() => open(<LookDialog mode="wear" day={day <= now ? day : now} />)}>Log outfit</Button> : <IconButton icon="plus" tone="ink" label="Log outfit" onClick={() => open(<LookDialog mode="wear" day={day <= now ? day : now} />)} />}
       </Head>
       <div className="content">
@@ -65,7 +67,7 @@ export default function Calendar() {
               return (
                 <button key={x} type="button" className={`day ${out ? 'out' : k}${x === now ? ' today' : ''}${x === day ? ' sel' : ''}`} aria-pressed={x === day} aria-label={`${weekdayLong(x)} ${dayMonth(x)}${e ? `, ${k === 'worn' ? 'wore' : 'planned'} ${name}` : ''}`} onClick={() => pick(x)}>
                   <span className="dnum"><b>{fromDay(x).getDate()}</b>{x === now ? <em className="planmark">Today</em> : k === 'planned' && !out && <em className="planmark">Plan</em>}</span>
-                  {e && !out && k !== 'rest' && <><span className="dimg"><LookPic pieces={lookPieces(e.pieceIds, d)} /></span><span className="dlabel">{name}{more > 0 && ` +${more}`}</span></>}
+                  {e && !out && k !== 'rest' && <><span className="dimg"><EntryPic entry={e} /></span><span className="dlabel">{name}{more > 0 && ` +${more}`}</span></>}
                 </button>
               );
             })}
@@ -80,10 +82,10 @@ export default function Calendar() {
               const look = o ? { outfitId: o.id } : { pieceIds: e.pieceIds };
               return (
                 <Row key={e.id} className="entryrow"><div className="dayentry">
-                  <div className="dayimg strip"><LookPic pieces={pieces} label={name} /><span className="badge-slot"><Badge tone="paper">{e.kind === 'worn' ? 'Worn' : day < now ? 'Was planned' : 'Planned'}</Badge></span></div>
+                  <div className={`dayimg strip${e.photo ? ' has-snap' : ''}`}>{e.photo ? <button type="button" className="snapopen" aria-label={`Open the photo of ${name}`} onClick={() => open(<SnapView entry={e} />)}><EntryPic entry={e} label={name} /></button> : <LookPic pieces={pieces} label={name} />}<span className="badge-slot"><Badge tone="paper">{e.kind === 'worn' ? 'Worn' : day < now ? 'Was planned' : 'Planned'}</Badge></span></div>
                   <div className="daytext"><h2>{name}</h2>
                     <div className="daymeta"><span>{plural(pieces.length, 'piece')}</span>{o?.occasion && <><i /><span>{o.occasion}</span></>}{cost !== undefined && <><i /><span>{money(cost, d.settings.currency)} / wear</span></>}</div>
-                    <div className="dayactions">{e.kind === 'planned' && day <= now && <Button size={wide ? 'md' : 'sm'} onClick={() => void wear(look, name, day)}>{day === now ? 'Wear today' : 'I wore this'}</Button>}{o && <Button size={wide ? 'md' : 'sm'} tone="outline" to={`/outfits/${o.id}`}>Open look</Button>}<button type="button" className="linkish" onClick={() => void remove(e)}>{e.kind === 'worn' ? 'Undo' : 'Remove'}</button></div>
+                    <div className="dayactions">{e.kind === 'planned' && day <= now && <Button size={wide ? 'md' : 'sm'} onClick={() => void wear(look, name, day)}>{day === now ? 'Wear today' : 'I wore this'}</Button>}{e.kind === 'worn' && !e.photo && <Button size={wide ? 'md' : 'sm'} onClick={() => open(<SnapDialog entry={e} />)}>Add a photo</Button>}{o && <Button size={wide ? 'md' : 'sm'} tone="outline" to={`/outfits/${o.id}`}>Open look</Button>}<button type="button" className="linkish" onClick={() => void remove(e)}>{e.kind === 'worn' ? 'Undo' : 'Remove'}</button></div>
                   </div>
                 </div></Row>
               );

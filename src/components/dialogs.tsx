@@ -39,9 +39,9 @@ export function useWear() {
     back: (p: Piece) => attempt(async () => { const undo = await setAway(p.id); close(); toast(`${p.name} is back.`, undo); }),
     wash: (ids: string[]) => attempt(async () => {
       const before = ids.map((id) => d.piece.get(id)).filter((p) => p !== undefined);
-      await setCare(ids, 'dirty');
+      const undo = await setCare(ids, 'dirty');
       close();
-      toast(`${before.length === 1 ? before[0].name : plural(before.length, 'piece')} sent to laundry.`, () => Promise.all(before.map((p) => setCare([p.id], p.status))));
+      toast(`${before.length === 1 ? before[0].name : plural(before.length, 'piece')} sent to laundry.`, undo);
     }),
   };
 }
@@ -100,6 +100,7 @@ export function LookDialog({ day: first = today(), mode, outfitId, onPick }: { d
         {!options.length && <p className="msub">{query ? 'No saved look matches that.' : 'You don’t have any saved looks yet.'}</p>}
       </div>
       <button type="button" className="more" onClick={() => go(`/outfits/new?${wearing ? 'wear' : 'plan'}=${day}`)}>{options.length ? 'None of these? ' : ''}Build a look <Icon name="arrow" /></button>
+      {wearing && !onPick && <button type="button" className="more" onClick={() => go(`/diary/new?day=${day}`)}><Icon name="camera" />Start from a photo</button>}
     </Modal>
   );
 }

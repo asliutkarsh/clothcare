@@ -4,7 +4,7 @@
 
 **[Open the website](https://clothcare.pages.dev)** · **[Download the Android app](https://github.com/asliutkarsh/clothcare/releases/latest)**
 
-A digital wardrobe: photograph what you own, shuffle and plan looks, keep laundry moving, pack for trips, see what each piece costs per wear, weigh up the next thing before you buy it and let go of what you don't wear. It runs as a website and as an Android app from the same code.
+A digital wardrobe: photograph what you own, shuffle and plan looks, keep a photo diary of what you wore, keep laundry moving, pack for trips, see what each piece costs per wear, weigh up the next thing before you buy it and let go of what you don't wear. It runs as a website and as an Android app from the same code.
 
 Everything is stored on the device and works offline. An account is optional: sign in and the same wardrobe appears on every device, kept in a [Supabase](https://supabase.com) project. You can sign in with Google or with an email address and a password. The only other outside service is [Open-Meteo](https://open-meteo.com), for the weather, and only once a town is set.
 
@@ -22,7 +22,7 @@ In Claude Code:
 claude mcp add --transport http clothcare https://clothcare.pages.dev/mcp
 ```
 
-It needs an account, because that's where the assistant reads from. A connected assistant can't delete clothes or photos, change the password or close the account. The database enforces that, not the assistant. Disconnecting it in the app, under Settings, takes effect at once.
+It needs an account, because that's where the assistant reads from. A connected assistant can't delete clothes or photos, open the photos in the outfit diary, change the password or close the account. The database enforces that, not the assistant. Disconnecting it in the app, under Settings, takes effect at once.
 
 ## Run it
 
@@ -46,7 +46,7 @@ npm run dev
 - `supabase/functions/mcp` is the MCP server: `tools.ts` has the tools, `wardrobe.ts` reads and writes an account with the caller's own token, and `server.ts` checks who is asking. It uses the same rules as the app, from `src/data/rules.ts` and `src/data/shape.ts`.
 - `scripts` publishes the website, the MCP server and the download. `scripts/worker.js` is what serves the website.
 - `src/screens` has one file per screen, `src/components` the shared parts.
-- `src/lib/mix.ts` picks shuffled looks and fills a week, `recap.ts` writes the recap, `cutout.ts` clears plain backgrounds and `poster.ts` draws the pictures people share. `tone.ts` names the colour in a photo, `wish.ts` weighs up something on the wishlist, and `reminder.ts` writes the Android app's daily reminder. All of it runs on the device.
+- `src/lib/mix.ts` picks shuffled looks and fills a week, `recap.ts` writes the recap, `cutout.ts` clears plain backgrounds and `poster.ts` draws the pictures people share. `tone.ts` names the colour in a photo, `wish.ts` weighs up something on the wishlist, and `reminder.ts` writes the Android app's daily reminder. `shared.ts` takes in photos and links from other apps: `src/sw.js` receives them on the website, and `ShareInPlugin.java` on Android. All of it runs on the device.
 - `src/landing` is the website's front page. New visitors see it at `/` until they open the app, and it is always at `/welcome`. The Android app leaves it out.
 - Movement in the app uses [Motion](https://motion.dev) (`src/components/motion.tsx`), and the front page uses [GSAP](https://gsap.com) (`src/landing/scenes.ts`). Both stay still for people who ask their device for less movement.
 - `src/styles/tokens.css` holds the colours, type and spacing from the design canvas.

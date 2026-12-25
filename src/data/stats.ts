@@ -1,4 +1,5 @@
 import { addDays, fromDay } from './days';
+import { wornSince } from './rules';
 import type { Day, Entry, Piece } from './types';
 
 export interface Wear { count: number; last?: Day }
@@ -11,6 +12,16 @@ export function wearsByPiece(entries: Entry[]): Map<string, Wear> {
       const w = map.get(id) ?? { count: 0 };
       map.set(id, { count: w.count + 1, last: !w.last || e.day > w.last ? e.day : w.last });
     }
+  }
+  return map;
+}
+
+/** Wears each piece has had since its last wash. */
+export function wearsSinceWash(entries: Entry[], piece: Map<string, Piece>): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const e of entries) {
+    if (e.kind !== 'worn' || e.loggedAt === undefined) continue;
+    for (const id of e.pieceIds) { const p = piece.get(id); if (p && wornSince(p, e)) map.set(id, (map.get(id) ?? 0) + 1); }
   }
   return map;
 }

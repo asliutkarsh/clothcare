@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
-import { addPiece, bringBack, clearEverything, deleteOutfit, deletePiece, letGo, logWear, removeEntry, saveOutfit, updatePiece } from './actions';
+import { addPiece, bringBack, clearEverything, deleteOutfit, deletePiece, letGo, logWear, removeEntry, saveOutfit, setSnap, updatePiece } from './actions';
 import { exportBackup, readBackup, restoreBackup } from './backup';
 import { db, getSettings, saveSettings } from './db';
 import { changes, forgetAccount, joinAccount, leaveAccount, sync, type Change, type Server } from './sync';
@@ -55,7 +55,7 @@ const photo = (n = 1) => ({ type: 'image/png', data: new Uint8Array([137, 80, 78
 const names = async () => (await db.pieces.toArray()).map((p) => p.name).sort();
 /** What the person would see, without anything a device keeps to itself. */
 const seen = async () => {
-  const out: Record<string, unknown> = { photos: (await db.photos.toCollection().primaryKeys()).sort() };
+  const out: Record<string, unknown> = { photos: (await db.photos.toCollection().primaryKeys()).sort(), snaps: (await db.snaps.toCollection().primaryKeys()).sort() };
   for (const t of ['pieces', 'outfits', 'entries', 'loads', 'trips']) out[t] = JSON.parse(JSON.stringify((await db.table(t).toArray()).sort((a, b) => (a.id < b.id ? -1 : 1))));
   return out;
 };
@@ -152,6 +152,52 @@ test('an edit beats a deletion, whichever syncs first, and keeps its photo', asy
     for (const d of ['phone', 'laptop']) { await on(d); expect(await names()).toEqual(['Kept']); expect(await db.photos.count()).toBe(1); }
     expect(a.photos.size).toBe(1);
   }
+});
+
+test('diary photos reach the other device and leave with their wear, in either order with piece photos', async () => {
+  const tee = await addPiece({ name: 'Tee', category: 'Tops' }, [photo(1)]);
+  const worn = await logWear('2026-12-24', { pieceIds: [tee] }, photo(2));
+  const before = await seen();
+  await pair();
+  expect(await seen()).toEqual(before);
+  expect(a.photos.size).toBe(2);
+  const undo = await setSnap(worn, photo(3)); await pass();
+  await on('phone'); await pass();
+  expect([await db.snaps.count(), a.photos.size]).toEqual([1, 2]);
+  await on('laptop'); await undo(); await pass();
+  await on('phone'); await pass();
+  expect((await seen()).snaps).toEqual(before.snaps);
+  await removeEntry(worn); await pass();
+  await on('laptop'); await pass();
+  expect([await db.snaps.count(), await db.photos.count(), a.photos.size]).toEqual([0, 1, 1]);
+});
+
+test('restoring or wiping clears diary photos from the account too', async () => {
+  const tee = await addPiece({ name: 'Tee', category: 'Tops' });
+  const backup = JSON.stringify(await exportBackup());
+  await logWear('2026-12-24', { pieceIds: [tee] }, photo());
+  await pair();
+  expect(a.photos.size).toBe(1);
+  await restoreBackup(readBackup(backup)); await pass();
+  expect(a.photos.size).toBe(0);
+  await logWear('2026-12-25', { pieceIds: [tee] }, photo()); await pass();
+  expect(a.photos.size).toBe(1);
+  await clearEverything(); await pass();
+  await on('phone'); await pass();
+  expect([a.photos.size, await db.snaps.count(), await db.sent.count()]).toEqual([0, 0, 0]);
+});
+
+test('a tab still on 0.6.0 leaves diary photos alone', async () => {
+  const tee = await addPiece({ name: 'Tee', category: 'Tops' }, [photo(1)]);
+  await logWear('2026-12-24', { pieceIds: [tee] }, photo(2));
+  await pair();
+  // What 0.6.0 does at the end of every pass, on the tables it knows.
+  const used = new Set((await db.pieces.toArray()).flatMap((p) => p.photoIds));
+  const drop = (await db.synced.where('kind').equals('photos').toArray()).map((s) => s.id).filter((id) => !used.has(id));
+  expect(drop).toEqual([]);
+  await db.photos.bulkDelete((await db.photos.toCollection().primaryKeys()).filter((id) => !used.has(id)));
+  await pass();
+  expect([await db.photos.count(), await db.snaps.count(), a.photos.size]).toEqual([1, 1, 2]);
 });
 
 test('undoing something that was already synced puts it back everywhere', async () => {
@@ -259,13 +305,14 @@ test.each(Array.from({ length: Number(import.meta.env.SEEDS ?? 40) }, (_, i) => 
   for (let step = 0; step < 40; step++) {
     await on(rnd(2) ? 'phone' : 'laptop');
     const p = await pick(db.pieces.toArray()), o = await pick(db.outfits.toArray()), e = await pick(db.entries.toArray());
-    switch (rnd(10)) {
+    switch (rnd(12)) {
       case 0: case 1: await addPiece({ name: `Piece ${step}`, category: 'Tops' }, rnd(2) ? [photo(step)] : []); break;
       case 2: if (p) { const swap = !rnd(3); if (swap) p.photoIds.forEach((x) => binned.add(x)); await updatePiece(p.id, { name: `Renamed ${step}` }, swap ? [photo(step)] : undefined); } break;
       case 3: if (p) { p.photoIds.forEach((x) => binned.add(x)); await deletePiece(p.id); } break;
       case 4: if (p) await saveOutfit({ name: `Look ${step}`, pieceIds: [p.id] }); break;
-      case 5: if (p) await logWear('2026-12-24', { pieceIds: [p.id] }); break;
-      case 6: if (e) await removeEntry(e.id); break;
+      case 5: if (p) await logWear('2026-12-24', { pieceIds: [p.id] }, rnd(2) ? photo(step) : undefined); break;
+      case 6: if (e) { if (e.photo) binned.add(e.photo); await removeEntry(e.id); } break;
+      case 8: if (e?.kind === 'worn') { if (e.photo) binned.add(e.photo); await setSnap(e.id, rnd(3) ? photo(step) : undefined); } break;
       case 7: if (o && rnd(2)) await deleteOutfit(o.id); else if (p) await letGo(p.id, 'given'); break;
       default:
         a.net.fail = () => (rnd(4) ? undefined : rnd(2) ? 'before' : 'after');
@@ -280,9 +327,10 @@ test.each(Array.from({ length: Number(import.meta.env.SEEDS ?? 40) }, (_, i) => 
   expect(await seen()).toEqual(laptop);
   expect(await changes()).toEqual([]);
   // The account and both devices hold the same photos, and none that nothing uses.
-  expect([...a.photos.keys()].sort()).toEqual(laptop.photos);
-  const used = (await db.pieces.toArray()).flatMap((p) => p.photoIds);
-  expect(used).toEqual(expect.arrayContaining(laptop.photos as string[]));
+  const kept = [...laptop.photos as string[], ...laptop.snaps as string[]];
+  expect([...a.photos.keys()].sort()).toEqual([...kept].sort());
+  const used = [...(await db.pieces.toArray()).flatMap((p) => p.photoIds), ...(await db.entries.toArray()).flatMap((x) => x.photo ?? [])];
+  expect(used).toEqual(expect.arrayContaining(kept));
   // One can only be gone if it was thrown away on a device before the other, which then kept the piece, had fetched it.
-  expect(used.filter((x) => !(laptop.photos as string[]).includes(x) && !binned.has(x))).toEqual([]);
+  expect(used.filter((x) => !kept.includes(x) && !binned.has(x))).toEqual([]);
 });

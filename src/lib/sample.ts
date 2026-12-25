@@ -54,7 +54,7 @@ export async function loadSample() {
   const ps: Piece[] = pieces.map(([key, name, category, colour, price, size, fabric, careNotes, tags, status = 'clean'], i) => {
     const r = row(200 - i);
     pid.set(key, r.id);
-    return { ...r, name, category, colour, price, size, fabric, careNotes, tags: tags.split(' '), status, favourite: ['trench', 'jeans', 'loafers', 'knit'].includes(key), needsPress: ['oxford', 'wide', 'shirtdress'].includes(key), archived: false, boughtOn: addDays(now, -(260 + i * 37)), photoIds: [] };
+    return { ...r, name, category, colour, price, size, fabric, careNotes, tags: tags.split(' '), status, washedAt: at(13), ...(key === 'jeans' && { washEvery: 5 }), ...(key === 'knit' && { washEvery: 4 }), favourite: ['trench', 'jeans', 'loafers', 'knit'].includes(key), needsPress: ['oxford', 'wide', 'shirtdress'].includes(key), archived: false, boughtOn: addDays(now, -(260 + i * 37)), photoIds: [] };
   });
   const ids = (keys: string[]) => keys.map((k) => pid.get(k)!);
   const os: Outfit[] = looks.map(([key, name, occasion, tags, keys, favourite = false], i) => {
@@ -62,7 +62,7 @@ export async function loadSample() {
     oid.set(key, r.id);
     return { ...r, name, occasion, tags: tags.split(' '), pieceIds: ids(keys), favourite, draft: false };
   });
-  const entry = (offset: number, look: string, kind: Entry['kind']): Entry => ({ ...row(Math.max(0, -offset)), day: addDays(now, offset), kind, outfitId: oid.get(look), pieceIds: ids(looks.find(([k]) => k === look)![4]) });
+  const entry = (offset: number, look: string, kind: Entry['kind']): Entry => ({ ...row(Math.max(0, -offset)), ...(kind === 'worn' && { loggedAt: at(-offset) }), day: addDays(now, offset), kind, outfitId: oid.get(look), pieceIds: ids(looks.find(([k]) => k === look)![4]) });
   const es = [...worn.map(([ago, look]) => entry(-ago, look, 'worn')), entry(0, 'gallery', 'planned'), entry(2, 'errands', 'planned'), entry(12, 'harbour', 'planned'), entry(13, 'gallery', 'planned')];
   const ls: Load[] = ([[4, ['oxford', 'chino', 'tee', 'stripe']], [13, ['stripe', 'jeans', 'tee', 'chino', 'oxford']], [24, ['silk', 'roll']], [41, ['oxford', 'chino', 'tee', 'stripe']], [70, ['jeans', 'stripe', 'tee']], [110, ['oxford', 'chino', 'slip']]] as [number, string[]][])
     .map(([ago, keys]) => ({ ...row(ago), pieceIds: ids(keys), litres: keys.length * 12, finishedAt: at(ago) }));

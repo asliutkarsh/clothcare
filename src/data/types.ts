@@ -49,6 +49,10 @@ export interface Piece extends Row {
   tags: string[];
   /** Goes to "press" instead of "clean" when a wash finishes. */
   needsPress: boolean;
+  /** Wears before it goes to the wash, where that differs from its category. 0 leaves it to the person. */
+  washEvery?: number;
+  /** When it last came out of the wash. */
+  washedAt?: number;
   /** Not in the wardrobe: either let go, with `gone`, or not bought yet, with `wish`. */
   archived: boolean;
   gone?: Gone;
@@ -79,6 +83,10 @@ export interface Entry extends Row {
   pieceIds: string[];
   /** Care status of each piece before it was worn, so logging can be undone. */
   before?: Record<string, Care>;
+  /** When it was logged, which is after `createdAt` if it was planned first. */
+  loggedAt?: number;
+  /** A picture of the person wearing it. */
+  photo?: string;
 }
 
 export interface Load extends Row {
@@ -120,6 +128,8 @@ export interface Settings {
   weatherEdits: boolean;
   nudges: boolean;
   categories: string[];
+  /** Wears before a wash, for the categories where they changed it. */
+  washAfter?: Record<string, number>;
   /** Insight cards the person has switched off. */
   hiddenInsights: string[];
   /** True while the sample wardrobe is loaded. */
@@ -157,3 +167,6 @@ export interface Synced {
   /** The account's version. */
   edited: number;
 }
+
+/** A photo of a worn look that the account has, or might have when `local` is -1. */
+export interface Sent { id: string; local: number }
