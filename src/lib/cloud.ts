@@ -1,5 +1,6 @@
-import type { GoTrueClient } from '@supabase/auth-js';
+import type { GoTrueClient, SupportedStorage } from '@supabase/auth-js';
 import { PAGE, type Change, type Server } from '../data/sync';
+import { native } from './native';
 
 /**
  * The account side: a Supabase project with the tables in supabase/migrations.
@@ -13,21 +14,23 @@ export class Offline extends Error { constructor() { super('Your account can’t
 /** The sign-in no longer holds, for example after the password was changed elsewhere. */
 export class SignedOut extends Error { constructor() { super('Sign in again to carry on syncing.'); } }
 
-const make = (storageKey: string, persistSession: boolean) => import('@supabase/auth-js').then(({ GoTrueClient }) => new GoTrueClient({ url: `${url}/auth/v1`, headers: { apikey }, storageKey, persistSession, detectSessionInUrl: false }));
+const make = (storageKey: string, storage?: SupportedStorage) => import('@supabase/auth-js').then(({ GoTrueClient }) => new GoTrueClient({ url: `${url}/auth/v1`, headers: { apikey }, storageKey, storage, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' }));
 let client: Promise<GoTrueClient> | undefined;
 /** Loaded when it is first needed, to keep it out of the way of opening the app. */
-const auth = () => (client ??= make('clothcare-account', true).catch((e) => { client = undefined; throw navigator.onLine ? e : new Offline(); }));
+const auth = () => (client ??= make('clothcare-account').catch((e) => { client = undefined; throw navigator.onLine ? e : new Offline(); }));
 
 const said: Record<string, string> = {
-  invalid_credentials: 'That email and password don’t match.',
-  user_already_exists: 'There’s already an account with this email. Sign in instead.',
-  email_exists: 'There’s already an account with this email. Sign in instead.',
+  invalid_credentials: 'That email and password don’t match. If you’ve used Google with this email, choose Continue with Google.',
+  user_already_exists: 'There’s already an account with this email. Sign in, or continue with Google.',
+  email_exists: 'There’s already an account with this email. Sign in, or continue with Google.',
   weak_password: 'Choose a longer password, at least 8 characters.',
   same_password: 'That’s already your password.',
   email_address_invalid: 'This email address doesn’t look right.',
   validation_failed: 'This email address doesn’t look right.',
   over_request_rate_limit: 'Too many tries. Wait a few minutes, then try again.',
   signup_disabled: 'New accounts are closed at the moment.',
+  flow_state_expired: 'That took too long. Try again.',
+  flow_state_not_found: 'That took too long. Try again.',
 };
 /** Says what went wrong in words meant for people, and leaves real faults as they are. */
 function explain(e: { name: string; code?: string; status?: number }): Error {
@@ -37,7 +40,7 @@ function explain(e: { name: string; code?: string; status?: number }): Error {
   return text ? new Error(text) : (e as unknown as Error);
 }
 
-export interface User { id: string; email: string }
+export interface User { id: string; email: string; name?: string }
 async function enter(how: 'signUp' | 'signInWithPassword', email: string, password: string): Promise<User> {
   const { data, error } = await (await auth())[how]({ email: email.trim(), password });
   if (error) throw explain(error);
@@ -47,10 +50,36 @@ async function enter(how: 'signUp' | 'signInWithPassword', email: string, passwo
 }
 export const signUp = (email: string, password: string) => enter('signUp', email, password);
 export const signIn = (email: string, password: string) => enter('signInWithPassword', email, password);
+
+/** Where Google sends people back to: a page on the website, or an address that opens the Android app. */
+const back = () => (native ? 'app.clothcare.wardrobe://signed-in' : `${location.origin}/signed-in`);
+/** Google's page for choosing an account. With `visiting` it's only to answer an assistant, and this device keeps its own account. */
+export async function googlePage(visiting: boolean, email?: string): Promise<string> {
+  if (!navigator.onLine) throw new Offline();
+  const c = await (visiting ? visitors() : auth());
+  const { data, error } = await c.signInWithOAuth({ provider: 'google', options: { redirectTo: back(), skipBrowserRedirect: true, queryParams: email ? { login_hint: email } : { prompt: 'select_account' } } });
+  if (error) throw explain(error);
+  return data.url!;
+}
+/** Turns what Google's page sent back into a sign-in. It only works in the browser that asked. */
+export async function fromGoogle(visiting: boolean, code: string): Promise<User> {
+  const c = await (visiting ? visitors() : auth());
+  const { data, error } = await c.exchangeCodeForSession(code);
+  if (error) throw error.name === 'AuthPKCECodeVerifierMissingError' ? new Error('That sign-in was started somewhere else. Try again here.') : explain(error);
+  if (visiting) visitor = c;
+  const { id, email, user_metadata: m } = data.user;
+  return { id, email: email!, name: String(m.full_name ?? m.name ?? '') };
+}
 /** Signs out here only. Other devices stay signed in. */
 export const signOut = async () => { await (await auth()).signOut({ scope: 'local' }); };
 export async function changePassword(password: string) {
   const { error } = await (await auth()).updateUser({ password });
+  if (error) throw explain(error);
+}
+
+/** Asks whether this sign-in still holds. A pull can't tell, because an ended sign-in just finds nothing new. */
+export async function check() {
+  const { error } = await (await auth()).getUser();
   if (error) throw explain(error);
 }
 
@@ -70,6 +99,7 @@ async function call(path: string, init: RequestInit & { json?: unknown } = {}): 
 async function fine(res: Response): Promise<Response> {
   if (res.ok) return res;
   const body = await res.text();
+  if (body.includes('Sign in first.')) throw new SignedOut();
   if (body.includes('"54000"')) throw new Error('Your account is full. Delete a few things you no longer need.');
   throw new TypeError(`${res.status} from ${new URL(res.url).pathname}: ${body.slice(0, 300)}`);
 }
@@ -131,8 +161,13 @@ export async function disconnect(id: string) {
 /** Someone who signs in only to answer a request. It is kept apart from the wardrobe on this device, and forgotten when the page closes. */
 let visitor: GoTrueClient | undefined;
 const answering = async () => visitor ?? auth();
+const seen = new Map<string, string>();
+/** Only the half-finished step of a Google sign-in survives leaving the page, and only in this tab. */
+const place = (key: string) => (key.endsWith('-code-verifier') ? sessionStorage : { getItem: (k: string) => seen.get(k) ?? null, setItem: (k: string, v: string) => void seen.set(k, v), removeItem: (k: string) => void seen.delete(k) });
+let visiting: Promise<GoTrueClient> | undefined;
+const visitors = () => (visiting ??= make('clothcare-visit', { getItem: (k) => place(k).getItem(k), setItem: (k, v) => place(k).setItem(k, v), removeItem: (k) => place(k).removeItem(k) }).catch((e) => { visiting = undefined; throw navigator.onLine ? e : new Offline(); }));
 export async function visit(email: string, password: string) {
-  const c = await make('clothcare-visit', false).catch((e) => { throw navigator.onLine ? e : new Offline(); });
+  const c = await visitors();
   const { error } = await c.signInWithPassword({ email: email.trim(), password });
   if (error) throw explain(error);
   visitor = c;

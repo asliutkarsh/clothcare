@@ -59,3 +59,4 @@
 .allow-can { display:grid; gap:10px; margin:20px 0 0; padding:0; list-style:none; font-size:15px; line-height:1.45; } .allow-can li { display:flex; gap:10px; } .allow-can .ic { flex:none; margin-top:3px; } .allow-can li[data-can='true'] .ic { color:var(--color-clean); } .allow-can li[data-can='false'] { color:var(--color-ink-soft); }
 .allow-acts { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:26px; } .allow-in .start-form { margin-top:22px; } .allow-in .start-note { margin-top:18px; }
 .hows .hows-note { margin:-8px 0 18px; font-size:13.5px; }
+.g-mark { display:inline-block; flex:none; width:18px; height:18px; margin-right:10px; vertical-align:-3.5px; } .entry-google { display:flex; flex-direction:column; gap:14px; } .entry-google .btn { width:100%; }

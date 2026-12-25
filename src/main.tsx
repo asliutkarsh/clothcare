@@ -18,6 +18,7 @@ import { Page, Shell } from './components/shell';
 import { Button, Empty } from './components/ui';
 import { keepSynced, useAccount } from './lib/account';
 import { enter, entered, started } from './lib/front';
+import { onAppOpened } from './lib/google';
 import { onReminderTap } from './lib/reminder';
 import { applyTheme, handleBackButton, native, savedTheme } from './lib/native';
 import { DataProvider, useData } from './lib/store';
@@ -38,6 +39,7 @@ import PieceEdit from './screens/PieceEdit';
 import Recap from './screens/Recap';
 import Privacy from './screens/Privacy';
 import Settings from './screens/Settings';
+import SignedIn from './screens/SignedIn';
 import Start from './screens/Start';
 import Today from './screens/Today';
 import Trip from './screens/Trip';
@@ -81,8 +83,9 @@ const router = createBrowserRouter([{
     { path: '/outfits', element: <Outfits /> }, { path: '/outfits/new', element: <Builder /> }, { path: '/outfits/:id', element: <Look /> }, { path: '/outfits/:id/edit', element: <Builder /> },
     { path: '/calendar', element: <Calendar /> }, { path: '/laundry', element: <Laundry /> }, { path: '/shuffle', element: <Mix /> }, { path: '/let-go', element: <LetGo /> }, { path: '/insights', element: <Insights /> }, { path: '/trips', element: <Trips /> }, { path: '/trips/:id', element: <Trip /> },
     { path: '/more', element: <More /> }, { path: '/settings', element: <Settings /> }, { path: '/privacy', element: <Privacy /> }, { path: '/connect', element: <Connect /> }, { path: '*', element: <Lost /> },
-  ] }, { path: '/start', element: <Start />, errorElement: <Oops /> }, { path: '/connect/allow', element: <Allow />, errorElement: <Oops /> }, { path: '/recap', element: <Recap />, errorElement: <Oops /> }, { path: '/welcome', element: <Front />, errorElement: <Oops /> }],
+  ] }, { path: '/start', element: <Start />, errorElement: <Oops /> }, { path: '/connect/allow', element: <Allow />, errorElement: <Oops /> }, { path: '/signed-in', element: <SignedIn />, errorElement: <Oops /> }, { path: '/recap', element: <Recap />, errorElement: <Oops /> }, { path: '/welcome', element: <Front />, errorElement: <Oops /> }],
 }]);
 
 onReminderTap((to) => void router.navigate(to));
+onAppOpened((to) => void router.navigate(to, { replace: true }));
 createRoot(document.getElementById('root')!).render(<StrictMode><MotionConfig reducedMotion="user"><RouterProvider router={router} /></MotionConfig></StrictMode>);

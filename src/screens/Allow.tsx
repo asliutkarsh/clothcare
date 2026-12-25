@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Google, OrEmail } from '../components/account';
 import { useDialogs } from '../components/dialog';
 import { Brand } from '../components/shell';
 import { Button, Field, Icon } from '../components/ui';
@@ -47,7 +48,9 @@ export default function Allow() {
             : ask.kind === 'signed-out' ? <>
               <div className="start-says"><div className="kicker">Connect an assistant</div><h1>First, <em>sign in.</em></h1><p>Use your ClothCare account. The assistant never sees your password.</p></div>
               <form className="start-form" noValidate onSubmit={(e) => { e.preventDefault(); if (!busy) enter(); }}>
-                <Field label="Email" type="email" name="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Google request={id} disabled={!!busy} />
+                <OrEmail />
+                <Field label="Email" type="email" name="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />
                 <Field label="Password" type="password" name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                 <Button size="lg" arrow type="submit" disabled={!!busy}>{busy ? 'One moment…' : 'Sign in'}</Button>
               </form>

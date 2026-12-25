@@ -210,10 +210,10 @@ export async function sync(server: Server, { onlyIfChanged, onPhoto }: Options =
 }
 
 /** Ties this device to an account. Coming back to the same one carries on where it stopped. */
-export const joinAccount = (id: string, email: string) => db.transaction('rw', db.meta, db.synced, async () => {
+export const joinAccount = (id: string, email: string, google = false) => db.transaction('rw', db.meta, db.synced, async () => {
   const was = await db.meta.get('account');
   if (was?.id !== id) await db.synced.clear();
-  await db.meta.put({ key: 'account', id, email, cursor: was?.id === id ? was.cursor : 0, at: was?.id === id ? was.at : undefined });
+  await db.meta.put({ key: 'account', id, email, ...(google && { google: 1 as const }), cursor: was?.id === id ? was.cursor : 0, at: was?.id === id ? was.at : undefined });
 });
 
 /** Stops syncing and keeps the wardrobe here. */

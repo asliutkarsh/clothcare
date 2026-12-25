@@ -6,7 +6,7 @@
 
 A digital wardrobe: photograph what you own, shuffle and plan looks, keep laundry moving, pack for trips, see what each piece costs per wear, weigh up the next thing before you buy it and let go of what you don't wear. It runs as a website and as an Android app from the same code.
 
-Everything is stored on the device and works offline. An account is optional: sign in and the same wardrobe appears on every device, kept in a [Supabase](https://supabase.com) project. The only other outside service is [Open-Meteo](https://open-meteo.com), for the weather, and only once a town is set.
+Everything is stored on the device and works offline. An account is optional: sign in and the same wardrobe appears on every device, kept in a [Supabase](https://supabase.com) project. You can sign in with Google or with an email address and a password. The only other outside service is [Open-Meteo](https://open-meteo.com), for the weather, and only once a town is set.
 
 ## Use it from Claude
 
@@ -60,6 +60,8 @@ The app is set up for the ClothCare project on Supabase. To use another one, run
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_KEY=sb_publishable_your_key
 ```
+
+For “Continue with Google”, make a web client in the [Google Cloud console](https://console.cloud.google.com/auth/clients) with `https://your-project.supabase.co/auth/v1/callback` as its redirect address, and enter it under Authentication → Providers → Google. Set the site URL to your website, and add `app.clothcare.wardrobe://signed-in` to the redirect URLs for the Android app. Google sign-in only comes back to those addresses, so it doesn't work from `localhost` unless you add that too.
 
 For assistants, turn on the OAuth server and dynamic client registration under Authentication, set the authorization path to `/connect/allow` and the site URL to your website, then run `npm run build:mcp` and `node scripts/publish-mcp.mjs` with `SUPABASE_PROJECT` and `SUPABASE_ACCESS_TOKEN` set. The function reads `CLOTHCARE_KEY` (the publishable key) and `CLOTHCARE_MCP` (the address people use) from its secrets.
 

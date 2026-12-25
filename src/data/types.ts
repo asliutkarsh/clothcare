@@ -137,6 +137,8 @@ export interface Account {
   key: 'account';
   id: string;
   email: string;
+  /** Signed in through Google, so there may be no password. */
+  google?: 1;
   /** The last change number read from the account. */
   cursor: number;
   /** When the last full pass finished. */

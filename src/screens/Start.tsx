@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { addPieces } from '../data/actions';
 import { saveSettings } from '../data/db';
 import { here } from '../data/days';
-import { useEntry } from '../components/account';
+import { Google, OrEmail, useEntry } from '../components/account';
 import { useDialogs } from '../components/dialog';
 import { Bar, ease } from '../components/motion';
 import { PlaceField } from '../components/place';
@@ -30,8 +30,10 @@ export default function Start() {
   const [q] = useSearchParams();
   const step: Step = steps.find((s) => s === q.get('step')) ?? 'account';
   /** Set while a wardrobe may be on its way from an account that already existed. */
-  const [waiting, setWaiting] = useState(false);
-  const known = useRef(false);
+  const from = useLocation().state as { arriving?: boolean; name?: string } | null;
+  const [waiting, setWaiting] = useState(!!from?.arriving);
+  const [name] = useState(from?.name?.split(' ')[0] ?? '');
+  const known = useRef(waiting);
   const to = (s: Step) => void go(`/start?step=${s}`);
   useEffect(() => { document.title = 'Welcome · ClothCare'; }, []);
   useEffect(() => { scrollTo(0, 0); }, [step]);
@@ -57,7 +59,7 @@ export default function Start() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.main key={waiting ? 'waiting' : step} id="main" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14, transition: { duration: 0.12 } }} transition={{ duration: 0.26, ease }}>
             {waiting ? <Says kicker="Signed in" title="Bringing your" accent="wardrobe over." sub="This takes a moment the first time." /> : step === 'account' ? <AccountStep first={q.has('sign-in') ? 'signIn' : 'signUp'} done={(how) => { if (how === 'signIn') { known.current = true; setWaiting(true); } else to('you'); }} next={() => to('you')} />
-              : step === 'you' ? <YouStep next={() => to('clothes')} /> : <ClothesStep skip={skip} />}
+              : step === 'you' ? <YouStep called={name} next={() => to('clothes')} /> : <ClothesStep skip={skip} />}
           </motion.main>
         </AnimatePresence>
       </div>
@@ -80,20 +82,21 @@ function AccountStep({ first, done, next }: { first: 'signUp' | 'signIn'; done: 
     <>
       <Says kicker="Welcome to ClothCare" title="Your wardrobe," accent="wherever you are." sub="Make an account and it’s the same on your phone and on the website." />
       <div className="start-form">
+        <Google disabled={entry.busy} />
+        <OrEmail />
         {entry.form}
         <Button size="lg" arrow type="submit" form="account" disabled={entry.busy}>{entry.label}</Button>
-        <div className="start-or"><span>or</span></div>
-        <Button size="lg" tone="outline" disabled={entry.busy} onClick={next}>Continue without an account</Button>
+        <Button size="lg" tone="ghost" disabled={entry.busy} onClick={next}>Continue without an account</Button>
         <p className="start-note">Without one, everything stays on this device. You can make one later in Settings. <Link to="/privacy">How your data is kept</Link></p>
       </div>
     </>
   );
 }
 
-function YouStep({ next }: { next: () => void }) {
+function YouStep({ called, next }: { called: string; next: () => void }) {
   const { settings: s } = useData();
   const { attempt } = useDialogs();
-  const [name, setName] = useState(s.name);
+  const [name, setName] = useState(s.name || called);
   const [town, setTown] = useState(s.place?.name ?? '');
   const [place, setPlace] = useState(s.place);
   // Nothing has been chosen yet, so the clock is the best guess there is.

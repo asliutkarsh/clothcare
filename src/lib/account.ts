@@ -21,11 +21,13 @@ export function useAccount() {
   const row = useLiveQuery(async () => (await db.meta.get('account')) ?? null, []);
   const now = useSyncExternalStore(subscribe, () => state);
   if (!row || row.out) return row && null;
-  return { id: row.id, email: row.email, at: row.at, state: now, reason };
+  return { id: row.id, email: row.email, google: !!row.google, at: row.at, state: now, reason };
 }
 
 /** The time zone is noted once per visit. Checking more often would have two devices in different places keep changing it. */
 let placed = false;
+/** The sign-in this visit has made sure of. */
+let sure = '';
 let running: Promise<void> | undefined;
 /** Runs one pass, or joins the one that is going. Only one tab does the work at a time. */
 export function syncNow(onlyIfChanged = false): Promise<void> {
@@ -36,6 +38,7 @@ export function syncNow(onlyIfChanged = false): Promise<void> {
     // Most passes are over in a moment, and saying so each time would only flicker.
     const slow = setTimeout(() => set('busy'), 600);
     try {
+      if (sure !== account.id) { await cloud.check(); sure = account.id; }
       await navigator.locks.request('clothcare-sync', () => sync(cloud.server(account.id), { onPhoto: photoArrived }));
       clearTimeout(slow);
       set('idle');
@@ -88,9 +91,12 @@ export function keepSynced() {
 
 /** Signs in or signs up, then brings the two wardrobes together. */
 export async function enterAccount(how: 'signUp' | 'signIn', email: string, password: string) {
-  const user = await cloud[how](email, password);
+  await enterWith(await cloud[how](email, password));
+}
+/** `google`: signed in through Google, so there may be no password. */
+export async function enterWith(user: cloud.User, google = false) {
   if (await inSample()) await clearSample();
-  await joinAccount(user.id, user.email);
+  await joinAccount(user.id, user.email, google);
   set('idle');
   await running;
   void syncNow();

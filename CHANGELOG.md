@@ -4,6 +4,21 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+### Added
+
+- **Continue with Google**, on the website, in the Android app and when you connect an assistant. If you already have an account with the same email address, Google opens that one, with everything in it.
+- **A way back in** if you forgot your password: choose Google, if it's the same address. You can set a password again in Settings.
+
+### Changed
+
+- The first time you use Google with an account that had a password, the old password stops working and your other devices ask you to sign in again. Google has shown the address is yours, and a password on its own never did.
+
+### Security
+
+- A device or assistant that has been signed out can no longer read or change anything, from that moment. Before, a signed-out device could carry on for up to an hour.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
@@ -62,6 +77,7 @@ What changed in each version, for the people who use ClothCare. The format follo
 - The first version, as a website and an Android app: wardrobe, outfits, calendar, laundry, trips with packing lists, insights with cost per wear, weather, and backups with an optional passphrase.
 
 [Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.5.0...HEAD
+[0.6.0]: https://github.com/asliutkarsh/clothcare/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/asliutkarsh/clothcare/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/asliutkarsh/clothcare/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/asliutkarsh/clothcare/compare/v0.2.0...v0.3.0
