@@ -80,7 +80,8 @@ export async function changePassword(password: string) {
 /** Asks whether this sign-in still holds. A pull can't tell, because an ended sign-in just finds nothing new. */
 export async function check() {
   const { error } = await (await auth()).getUser();
-  if (error) throw explain(error);
+  // The account may also be gone, after it was deleted on another device.
+  if (error) throw error.status === 401 || error.status === 403 ? new SignedOut() : explain(error);
 }
 
 async function call(path: string, init: RequestInit & { json?: unknown } = {}): Promise<Response> {
