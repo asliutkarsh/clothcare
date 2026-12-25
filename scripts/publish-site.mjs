@@ -11,7 +11,8 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 const files = {};
 for (const e of readdirSync('dist', { recursive: true, withFileTypes: true })) {
-  if (!e.isFile()) continue;
+  // Files like _headers are notes for Cloudflare, not part of the site.
+  if (!e.isFile() || e.name.startsWith('_')) continue;
   const full = `${e.parentPath}/${e.name}`, path = full.slice('dist'.length), type = types[extname(e.name)];
   if (!type) throw new Error(`No type for ${path}`);
   const data = readFileSync(full), binary = /image\/(png|webp|jpeg)|woff2/.test(type);
