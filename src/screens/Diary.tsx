@@ -1,5 +1,6 @@
 import { EntryPic, SnapView } from '../components/diary';
 import { useDialogs } from '../components/dialog';
+import { OnThisDay } from '../components/play';
 import { Page } from '../components/shell';
 import { Button, Empty, Head, IconButton, SectionTitle } from '../components/ui';
 import { fromDay } from '../data/days';
@@ -16,6 +17,7 @@ export default function Diary() {
   return (
     <Page slug="diary" title="Outfit diary" back={{ to: '/calendar', label: 'Outfit diary' }} actions={all.length > 0 && <IconButton icon="plus" tone="ghost" label="Add today" to="/diary/new" />}>
       <Head kicker={all.length ? plural(all.length, 'photo') : 'Outfit diary'} title="What you" accent="really wore." sub={wide ? 'One photo a day is enough to see what you reach for, and what works.' : undefined}>{wide && all.length > 0 && <Button arrow to="/diary/new">Add today</Button>}</Head>
+      {all.length > 0 && <OnThisDay />}
       {months.map(([month, list]) => (
         <section key={month} className="diarymonth"><SectionTitle note={plural(list.length, 'photo')}>{monthYear(`${month}-01`)}</SectionTitle>
           <div className="diarygrid">{list.map((e) => { const name = lookName(e, d.outfit, d.piece); return (

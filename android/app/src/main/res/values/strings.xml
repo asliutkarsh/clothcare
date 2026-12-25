@@ -4,4 +4,13 @@
     <string name="title_activity_main">ClothCare</string>
     <string name="package_name">app.clothcare.wardrobe</string>
     <string name="custom_url_scheme">app.clothcare.wardrobe</string>
+    <string name="widget_about">Today’s look, with a button that logs it</string>
+    <string name="widget_wear">Wore it</string>
+    <string name="widget_undo">Undo</string>
+    <string name="widget_worn">Worn today</string>
+    <string name="widget_empty_title">Today’s look</string>
+    <string name="widget_empty_text">Open ClothCare to bring it here.</string>
+    <string name="widget_example_kicker">Planned for today</string>
+    <string name="widget_example_title">Gallery Day</string>
+    <string name="widget_example_detail">Blue tee, navy trousers</string>
 </resources>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { bringBack, deletePiece, setCare, updatePiece } from '../data/actions';
+import { labelText } from '../data/care';
 import { daysBetween, today } from '../data/days';
 import { washEvery } from '../data/rules';
 import { costPerWear } from '../data/stats';
@@ -8,6 +9,7 @@ import { DayDialog, useWear } from '../components/dialogs';
 import { useDialogs } from '../components/dialog';
 import { AwayDialog, goneWord, LetGoDialog } from '../components/extras';
 import { Rise, Rising } from '../components/motion';
+import { ListingDialog } from '../components/play';
 import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, Metric, Money, OutfitRow, Pic, Tags, useBack } from '../components/ui';
 import { agoText, awayText, dayMonth, dayMonthYear, money, nearDay, plural, stateOf, washText } from '../lib/format';
@@ -35,7 +37,7 @@ export default function PieceScreen() {
   const months = Array.from({ length: 12 }, (_, i) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 11 + i); const key = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; return { key, letter: x.toLocaleDateString('en', { month: 'narrow' }), name: x.toLocaleDateString('en-GB', { month: 'long' }), n: worn.filter((e) => e.day.startsWith(key)).length }; });
   const peak = Math.max(1, ...months.map((m) => m.n));
   const planned = d.entries.find((e) => e.kind === 'planned' && e.day >= today() && e.pieceIds.includes(id));
-  const facts: [string, string | undefined][] = [['Category', p.category], ['Size', p.size], ['Colour', p.colour], ['Fabric', p.fabric], ['Bought', p.boughtOn && dayMonthYear(p.boughtOn)], ['Price', p.price === undefined ? undefined : money(p.price, cur)], ['Care', p.careNotes], ['Goes to the wash', d.settings.autoCare && p.washEvery !== undefined ? washText(p.washEvery) : undefined], ['After washing', p.needsPress ? 'Needs pressing' : undefined]];
+  const facts: [string, string | undefined][] = [['Category', p.category], ['Size', p.size], ['Colour', p.colour], ['Fabric', p.fabric], ['Bought', p.boughtOn && dayMonthYear(p.boughtOn)], ['Price', p.price === undefined ? undefined : money(p.price, cur)], ['Care label', p.label && labelText(p.label)], ['Care', p.careNotes], ['Goes to the wash', d.settings.autoCare && p.washEvery !== undefined ? washText(p.washEvery) : undefined], ['After washing', p.needsPress ? 'Needs pressing' : undefined]];
   const known = facts.filter(([, v]) => v);
   const fav = () => attempt(() => updatePiece(id, { favourite: !p.favourite }));
   const remove = async () => { if (await confirm({ title: `Delete ${p.name}?`, body: 'It leaves your wardrobe, looks and plans. Days you already logged stay on the calendar.', action: 'Delete', danger: true }) && await attempt(() => deletePiece(id))) { back(); toast(`${p.name} deleted.`); } };
@@ -78,7 +80,7 @@ export default function PieceScreen() {
           </div>
           {worn.length > 0 && <details className="log"><summary>Every wear ({worn.length})</summary><ul>{worn.toReversed().map((e) => <li key={e.id}><Link to={`/calendar?day=${e.day}`}>{dayMonthYear(e.day)}<span>{daysBetween(e.day, today()) < 31 ? agoText(e.day) : ''}</span></Link></li>)}</ul></details>}
           {!wide && !gone && <Button tone="outline" onClick={() => open(<DayDialog look={{ pieceIds: [id] }} name={p.name} />)}>Plan for a day</Button>}
-          <div className="endlinks">{!gone && !p.away && <button type="button" className="more" onClick={() => open(<AwayDialog piece={p} />)}><Icon name="luggage" />Lent, in repair or stored</button>}{!gone && <button type="button" className="more" onClick={() => open(<LetGoDialog piece={p} />)}><Icon name="give" />Let it go</button>}<button type="button" className="danger-link" onClick={() => void remove()}>{gone ? 'Delete for good' : 'Delete this piece'}</button></div>
+          <div className="endlinks">{!gone && !p.away && <button type="button" className="more" onClick={() => open(<AwayDialog piece={p} />)}><Icon name="luggage" />Lent, in repair or stored</button>}{!gone && <button type="button" className="more" onClick={() => open(<LetGoDialog piece={p} />)}><Icon name="give" />Let it go</button>}{!gone && <button type="button" className="more" onClick={() => open(<ListingDialog piece={p} />)}><Icon name="tag" />Sell it</button>}<button type="button" className="danger-link" onClick={() => void remove()}>{gone ? 'Delete for good' : 'Delete this piece'}</button></div>
         </div>
       </div>
     </Page>

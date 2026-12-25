@@ -13,7 +13,7 @@ import { Tour } from './tour';
 import { Button, Icon, useBack, type IconName } from './ui';
 
 const nav: { to: string; icon: IconName; label: string; count?: 'pieces' | 'waiting' }[] = [
-  { to: '/', icon: 'home', label: 'Today' }, { to: '/wardrobe', icon: 'shirt', label: 'Wardrobe', count: 'pieces' }, { to: '/outfits', icon: 'sparkles', label: 'Outfits' }, { to: '/shuffle', icon: 'shuffle', label: 'Shuffle' },
+  { to: '/', icon: 'home', label: 'Today' }, { to: '/wardrobe', icon: 'shirt', label: 'Wardrobe', count: 'pieces' }, { to: '/outfits', icon: 'sparkles', label: 'Outfits' }, { to: '/shuffle', icon: 'shuffle', label: 'Shuffle' }, { to: '/ideas', icon: 'wand', label: 'Ideas' },
   { to: '/calendar', icon: 'calendar', label: 'Calendar' }, { to: '/laundry', icon: 'wash', label: 'Laundry', count: 'waiting' }, { to: '/insights', icon: 'chart', label: 'Insights' }, { to: '/trips', icon: 'plane', label: 'Trips' }, { to: '/wishlist', icon: 'bag', label: 'Wishlist' },
 ];
 

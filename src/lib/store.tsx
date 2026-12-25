@@ -5,6 +5,7 @@ import { today } from '../data/days';
 import { shape, type Data } from '../data/shape';
 import { syncSoon } from './account';
 import { remindSoon } from './reminder';
+import { widgetSoon } from './widget';
 
 export { lookPieces, nextPlan, type Data } from '../data/shape';
 
@@ -35,7 +36,7 @@ export function DataProvider({ children, loading }: { children: ReactNode; loadi
   const raw = useLiveQuery(read, []);
   useEffect(() => { if (raw) syncSoon(); }, [raw]);
   const data = useMemo(() => raw && shape(raw, day), [raw, day]);
-  useEffect(() => { if (data) remindSoon(data); }, [data]);
+  useEffect(() => { if (data) { remindSoon(data); widgetSoon(data); } }, [data]);
   return data ? <Ctx value={data}>{children}</Ctx> : loading;
 }
 

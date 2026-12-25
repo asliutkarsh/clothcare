@@ -83,10 +83,10 @@ export function ShareDialog({ title, file, make }: { title: string; file: string
 export const goneWord: Record<Gone['how'], string> = { sold: 'Sold', donated: 'Donated', given: 'Given away', worn: 'Worn out' };
 const ways: [Gone['how'], IconName, string][] = [['donated', 'give', 'To a charity or a clothes bank'], ['given', 'user', 'To someone who’ll wear it'], ['sold', 'tag', 'It comes off what the piece cost you'], ['worn', 'repeat', 'Had a full life. Recycle it if you can']];
 
-export function LetGoDialog({ piece, onDone }: { piece: Piece; onDone?: () => void }) {
+export function LetGoDialog({ piece, onDone, start = 'donated' }: { piece: Piece; onDone?: () => void; start?: Gone['how'] }) {
   const d = useData();
   const { attempt, close, toast } = useDialogs();
-  const [how, setHow] = useState<Gone['how']>('donated');
+  const [how, setHow] = useState(start);
   const [got, setGot] = useState('');
   const n = d.wears.get(piece.id)?.count ?? 0;
   const amount = readPrice(got), wrong = how === 'sold' && amount !== undefined && !(amount >= 0 && Number.isFinite(amount));

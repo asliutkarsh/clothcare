@@ -4,4 +4,9 @@
     <color name="logo_blue">#8E9DFF</color>
     <color name="logo_ink">#F2EFE6</color>
     <color name="logo_butter">#DDBE5A</color>
+    <color name="widget_card">#1E201B</color>
+    <color name="widget_ink">#F2EFE6</color>
+    <color name="widget_soft">#B3B4A8</color>
+    <color name="widget_quiet">#33352D</color>
+    <color name="widget_on_accent">#12130F</color>
 </resources>

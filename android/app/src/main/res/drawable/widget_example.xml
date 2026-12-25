@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A top and trousers on a card, for the widget list. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="86dp" android:height="96dp" android:viewportWidth="86" android:viewportHeight="96">
+    <path android:fillColor="#E3DDCF" android:pathData="M14,0h58a14,14 0,0 1,14 14v68a14,14 0,0 1,-14 14h-58a14,14 0,0 1,-14 -14v-68a14,14 0,0 1,14 -14z" />
+    <path android:fillColor="#2348D8" android:pathData="M33,14l-13,6 -5,13 8,4 3,-5v18h34v-18l3,5 8,-4 -5,-13 -13,-6c-2,4 -18,4 -20,0z" />
+    <path android:fillColor="#26345C" android:pathData="M27,54h32l3,32h-13l-6,-22 -6,22h-13z" />
+</vector>

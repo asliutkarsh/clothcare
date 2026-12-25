@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { Link, useSearchParams } from 'react-router';
 import { finishWash, setCare } from '../data/actions';
+import { sortWash, type WashLoad } from '../data/care';
 import { washEvery } from '../data/rules';
 import type { Piece } from '../data/types';
 import { useDialogs } from '../components/dialog';
@@ -26,6 +27,7 @@ export default function Laundry() {
   const soon = d.settings.autoCare ? clean.filter((p) => worn(p) > 0 && every(p) > 1).sort((a, b) => every(a) - worn(a) - (every(b) - worn(b))) : [];
   const [also, setAlso] = useState<string[]>([]);
   const chosen = [...dirty.filter((p) => !off.includes(p.id)), ...soon.filter((p) => also.includes(p.id))];
+  const loads = useMemo(() => sortWash(dirty), [d]);
   const load = d.loads.find((l) => l.id === q.get('done'));
 
   if (load) return <Washed ids={load.pieceIds} litres={load.litres} />;
@@ -33,6 +35,7 @@ export default function Laundry() {
 
   const wash = () => attempt(async () => { const id = await finishWash(chosen.map((p) => p.id)); setOff([]); setAlso([]); setQ({ done: id }); });
   const pressed = (ps: Piece[]) => attempt(async () => { const undo = await setCare(ps.map((p) => p.id), 'clean'); toast(`${ps.length === 1 ? ps[0].name : plural(ps.length, 'piece')} pressed and ready.`, undo); });
+  const washRow = (p: Piece) => <Row key={p.id}><LaundryRow piece={p} checked={!off.includes(p.id)} onToggle={() => setOff((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} /></Row>;
   const top = clean.slice(0, wide ? 6 : 0);
   const laneBox = (kind: string, icon: IconName, title: string, count: number, sub: string, body: React.ReactNode, foot?: React.ReactNode) => (
     <section className={`lane ${kind}`}><div className="lane-head"><div className="lane-title"><span className="lane-ic"><Icon name={icon} /></span><h3>{title}</h3><span className="lane-count">{count}</span></div></div><p className="lane-sub">{sub}</p>{body}{foot && <div className="lane-foot">{foot}</div>}</section>
@@ -44,8 +47,10 @@ export default function Laundry() {
       </Head>
       {!wide && <div className="msum"><Link className="tile t-clean" to="/wardrobe?care=clean"><span className="tl">Clean</span><span className="tv"><Count value={clean.length} /></span></Link><Link className="tile t-press" to="/wardrobe?care=press"><span className="tl">To press</span><span className="tv"><Count value={press.length} /></span></Link><Link className="tile t-dirty" to="/wardrobe?care=dirty"><span className="tl">To wash</span><span className="tv"><Count value={dirty.length} /></span></Link></div>}
       <div className="lanes">
-        {laneBox('dirty', 'wash', 'In the wash', dirty.length, dirty.length ? 'Untick anything that isn’t going in this time.' : 'Nothing waiting.',
-          <div className="lane-list"><Rows>{dirty.map((p) => <Row key={p.id}><LaundryRow piece={p} checked={!off.includes(p.id)} onToggle={() => setOff((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} /></Row>)}</Rows>
+        {laneBox('dirty', 'wash', 'In the wash', dirty.length, loads.length > 1 ? 'Sorted by care label and colour. Do one load, or untick what waits.' : dirty.length ? 'Untick anything that isn’t going in this time.' : 'Nothing waiting.',
+          <div className="lane-list">{loads.length > 1 ? loads.map((l) => { const only = chosen.length === l.pieces.length && l.pieces.every((p) => chosen.includes(p)); return (
+              <section className="wload" key={l.key} data-on={l.pieces.some((p) => chosen.includes(p))}><div className="wload-head"><i data-shade={l.key.split('-')[0]} /><div><h4>{l.title}</h4><small>{loadNote(l)}</small></div><button type="button" aria-pressed={only} onClick={() => { setAlso([]); setOff(only ? [] : dirty.filter((p) => !l.pieces.includes(p)).map((p) => p.id)); }}>{only ? 'Everything' : 'Only these'}</button></div><Rows>{l.pieces.map(washRow)}</Rows></section>
+            ); }) : <Rows>{dirty.map(washRow)}</Rows>}
             {soon.length > 0 && <details className="soonlist" open={!dirty.length}><summary>Room for more? <span>{plural(soon.length, 'piece')} worn, not due yet</span></summary><Rows>{soon.map((p) => <Row key={p.id}><LaundryRow piece={p} checked={also.includes(p.id)} note={every(p) > worn(p) ? `${plural(every(p) - worn(p), 'wear')} to go` : 'Due a wash'} onToggle={() => setAlso((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} /></Row>)}</Rows></details>}</div>,
           dirty.length + chosen.length > 0 && <><span className="mono">About {chosen.length * 12} L of water</span><Button arrow size={wide ? 'sm' : 'md'} disabled={!chosen.length} onClick={() => void wash()}>{chosen.length ? `Washed ${plural(chosen.length, 'piece')}` : 'Choose pieces'}</Button></>)}
         {laneBox('press', 'iron', 'Needs pressing', press.length, press.length ? 'Clean but creased. Tap a piece when it’s done.' : 'Nothing to iron.',
@@ -56,6 +61,8 @@ export default function Laundry() {
     </Page>
   );
 }
+
+const loadNote = (l: WashLoad) => (l.key === 'dry' ? 'These can’t go in at home' : l.key === 'hand' ? 'Cool water and a little soap' : l.key === 'wipe' ? 'A damp cloth will do' : [`Wash at ${l.temp}°`, l.unsure > 0 && (l.unsure === l.pieces.length ? 'no labels, so on the safe side' : `${l.unsure} without a label`)].filter(Boolean).join(', '));
 
 function Washed({ ids, litres }: { ids: string[]; litres: number }) {
   const d = useData();

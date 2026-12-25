@@ -46,7 +46,7 @@ function Arrived() {
           {n > 1 ? <>
             <MenuRow icon="shirt" label={`${plural(n, 'piece')} of mine`} detail="Each photo becomes one" onClick={to('/wardrobe/new/many')} />
             {n <= MAX_PHOTOS && <MenuRow icon="photo" label="One piece, seen from all sides" detail="All of them on the same piece" onClick={to('/wardrobe/new')} />}
-          </> : n ? <>{own}<MenuRow icon="camera" label="It’s what I wore" detail="Put it in your outfit diary" onClick={to('/diary/new')} />{wish}</> : <>{wish}{own}</>}
+          </> : n ? <>{own}<MenuRow icon="camera" label="It’s what I wore" detail="Put it in your outfit diary" onClick={to('/diary/new')} /><MenuRow icon="wand" label="Dress me in its colours" detail="A look like this from what you own" onClick={to('/ideas/picture')} />{wish}</> : <>{wish}{own}</>}
         </div>
       </div>
     </Page>

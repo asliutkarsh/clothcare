@@ -70,12 +70,21 @@ const layouts: Record<number, [number, number, number, number][]> = {
   5: [[0, 0, 0.5, 0.55], [0.5, 0, 0.5, 0.55], [0, 0.55, 1 / 3, 0.45], [1 / 3, 0.55, 1 / 3, 0.45], [2 / 3, 0.55, 1 / 3, 0.45]],
   6: [[0, 0, 1 / 3, 0.5], [1 / 3, 0, 1 / 3, 0.5], [2 / 3, 0, 1 / 3, 0.5], [0, 0.5, 1 / 3, 0.5], [1 / 3, 0.5, 1 / 3, 0.5], [2 / 3, 0.5, 1 / 3, 0.5]],
 };
-function collage(c: Ctx, imgs: HTMLImageElement[], x: number, y: number, w: number, h: number) {
+function collage(c: Ctx, imgs: HTMLImageElement[], x: number, y: number, w: number, h: number, round = 44) {
   const gap = 6, boxes = layouts[Math.min(6, imgs.length)] ?? [];
-  c.save(); c.beginPath(); c.roundRect(x, y, w, h, 44); c.clip();
+  c.save(); c.beginPath(); c.roundRect(x, y, w, h, round); c.clip();
   c.fillStyle = '#D7D1C3'; c.fillRect(x, y, w, h);
   boxes.forEach(([a, b, p, q], i) => { const l = a ? gap / 2 : 0, t = b ? gap / 2 : 0, r = a + p < 0.99 ? gap / 2 : 0, u = b + q < 0.99 ? gap / 2 : 0; cover(c, imgs[i], x + a * w + l, y + b * h + t, p * w - l - r, q * h - t - u); });
   c.restore();
+}
+
+/** A look for the home screen widget: a small PNG in base64, with see-through corners. */
+export async function small(pieces: Piece[]): Promise<string> {
+  const canvas = document.createElement('canvas');
+  canvas.width = 258; canvas.height = 288;
+  const some = pieces.slice(0, 4);
+  collage(canvas.getContext('2d')!, await Promise.all(some.map(picture)), 0, 0, 258, 288, 42);
+  return canvas.toDataURL('image/png').split(',')[1];
 }
 
 export const lookPoster = (name: string, note: string, pieces: Piece[]) => sheet(async (c) => {

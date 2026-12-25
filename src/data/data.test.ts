@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
-import { addPiece, deleteOutfit, deletePiece, finishWash, logWear, packPieces, planLook, removeEntry, saveCategories, saveOutfit, saveTrip, setCare, setSnap, setTripDay, updatePiece } from './actions';
+import { clearEverything, addPiece, deleteOutfit, deletePiece, finishWash, logWear, packPieces, planLook, removeEntry, saveCategories, saveOutfit, saveTrip, setCare, setSnap, setTripDay, updatePiece } from './actions';
 import { clearSample, loadSample } from '../lib/sample';
 import { exportBackup, readBackup, restoreBackup } from './backup';
 import { addDays, daysBetween, today, weekOf } from './days';
@@ -342,4 +342,17 @@ test('backups carry diary photos, and one without photos keeps those already her
   expect([await db.photos.count(), await db.snaps.count()]).toEqual([1, 1]);
   expect((await db.snaps.toArray())[0].id).toBe((await db.entries.toArray())[0].photo);
   expect(() => readBackup(full.replace(/"photo":"[^"]+"/, '"photo":5'))).toThrow('entries');
+});
+
+test('a backup keeps care labels, the challenge and what was won, and lets go of a challenge it can’t read', async () => {
+  const id = await addPiece({ name: 'Knit', category: 'Tops', label: { how: 'machine', temp: 30, gentle: true } });
+  await saveSettings({ challenge: { kind: 'ten', start: '2026-12-01', pieceIds: [id] }, medals: [{ kind: 'fresh', on: '2026-11-01' }] });
+  const text = JSON.stringify(await exportBackup());
+  await clearEverything();
+  await restoreBackup(readBackup(text));
+  expect((await db.pieces.get(id))!.label).toEqual({ how: 'machine', temp: 30, gentle: true });
+  expect(await getSettings()).toMatchObject({ challenge: { kind: 'ten', pieceIds: [id] }, medals: [{ kind: 'fresh', on: '2026-11-01' }] });
+  await restoreBackup(readBackup(text.replace('"pieceIds":["' + id + '"]', '"pieceIds":7')));
+  expect((await getSettings()).challenge).toBeUndefined();
+  expect(() => readBackup(text.replace('"how":"machine"', '"how":"boil"'))).toThrow('pieces can’t be read');
 });

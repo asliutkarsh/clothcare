@@ -1,0 +1,35 @@
+import { useMemo } from 'react';
+import { Link } from 'react-router';
+import { today } from '../data/days';
+import { progress } from '../data/challenge';
+import { DareCard, Dots, gameName, OnThisDay, standing } from '../components/play';
+import { Page } from '../components/shell';
+import { Button, Empty, Head, Icon, Pic } from '../components/ui';
+import { capsule } from '../lib/capsule';
+import { colours } from '../lib/colours';
+import { useData, useWide } from '../lib/store';
+
+const dusk = ['Navy', 'Purple', 'Pink', 'Orange', 'Yellow'];
+
+/** New ways to use what's already hanging there. */
+export default function Ideas() {
+  const d = useData();
+  const wide = useWide();
+  const ten = useMemo(() => capsule(d, { size: 10 }), [d]);
+  const c = d.settings.challenge, p = useMemo(() => c && progress(c, d, today()), [d]);
+  return (
+    <Page slug="ideas" title="Ideas" back={wide ? undefined : { to: '/more', label: 'Ideas' }}>
+      <Head kicker="Nothing to buy" title="New ideas," accent="same clothes." sub={wide ? 'Different ways into the wardrobe you already have.' : undefined} />
+      {d.home.length < 4 ? <Empty icon="wand" title="Add a few clothes first" action={<Button arrow to="/wardrobe/new/many">Add your clothes</Button>}>With a top, bottoms and shoes in here, these start to work.</Empty> : <>
+        <DareCard big />
+        <div className="ideagrid">
+          <Link className="idea" to="/ideas/picture"><span className="idea-art dusk" aria-hidden="true">{dusk.map((n) => <i key={n} style={{ background: colours[n] }} />)}</span><strong>Look from a <em>picture</em></strong><p>A sunset, a film still, someone’s outfit. Get dressed in its colours.</p><Icon name="arrow" /></Link>
+          <Link className="idea" to="/ideas/capsule"><span className="idea-art caps" aria-hidden="true">{ten.pieces.slice(0, 10).map((x) => <Pic key={x.id} piece={x} />)}</span><strong>Capsule <em>maker</em></strong><p>{ten.count > 1 ? `Ten of your pieces make ${ten.count} looks. See which ones.` : 'The fewest pieces that make the most looks.'}</p><Icon name="arrow" /></Link>
+          <Link className="idea" to="/ideas/challenge"><span className="idea-art game">{p ? <Dots p={p} /> : <b aria-hidden="true">10<i>×</i>10</b>}</span><strong>{c ? <>{gameName[c.kind].title} <em>{gameName[c.kind].accent}</em></> : <>Take a <em>challenge</em></>}</strong><p>{p ? standing(p) : 'Ten pieces for ten days, a week without repeats, or five you forgot.'}</p><Icon name="arrow" /></Link>
+          <Link className="idea" to="/shuffle"><span className="idea-art spin" aria-hidden="true"><Icon name="shuffle" /></span><strong>Shuffle <em>a look</em></strong><p>Lock what you like, and spin the rest.</p><Icon name="arrow" /></Link>
+        </div>
+        <OnThisDay />
+      </>}
+    </Page>
+  );
+}

@@ -18,6 +18,7 @@ import { useData, useWide } from '../lib/store';
 import { todayLook } from '../lib/suggest';
 import { clearSample, loadSample } from '../lib/sample';
 import { EntryPic, SnapDialog } from '../components/diary';
+import { ChallengeCard, OnThisDay } from '../components/play';
 import { drawing } from '../lib/photos';
 import { skyIcon, skyWord, useWeather } from '../lib/weather';
 
@@ -106,6 +107,7 @@ export default function Today() {
           ) : (
             <section className="nolook"><Empty icon="sparkles" title={d.outfits.length ? 'No look is ready to wear' : 'Build your first look'} action={<><Button arrow to="/shuffle">Shuffle a look</Button><Button tone="outline" to="/outfits/new">Build a look</Button>{dirty > 0 && <Button tone="outline" to="/laundry">Open laundry</Button>}</>}>{d.outfits.length ? 'The pieces in your saved looks are waiting for a wash.' : 'Put a few pieces together and they’ll be suggested here when they suit the day.'}</Empty></section>
           )}
+          <OnThisDay />
           {again.length > 0 && <section className="repeat"><SectionTitle note="Saved and loved" action={<MoreLink to="/outfits">All outfits</MoreLink>}>Wear again</SectionTitle><div className="repeat-list">{again.map((o) => <OutfitRow key={o.id} outfit={o} />)}</div></section>}
         </div>
         <div className="col">
@@ -120,6 +122,7 @@ export default function Today() {
             </div>
             <div className="week-foot"><div className="week-legend"><span><i className="dot-worn" />{count('worn')} worn</span><span><i className="dot-plan" />{count('plan')} planned</span><span><i className="dot-open" />{count('open')} open</span></div>{d.outfits.some((o) => !o.draft) && <button type="button" className="sec-link week-plan" onClick={() => open(<WeekDialog />)}>Plan my week <Icon name="arrow" /></button>}</div>
           </section>
+          <ChallengeCard />
           <section className="laundry" data-calm={!dirty && !toPress}>
             <div className="laundry-top"><span className="laundry-ic"><Icon name="wash" /></span><Badge tone={dirty ? 'dirty' : toPress ? 'press' : 'clean'} dot>{dirty ? 'To wash' : toPress ? 'To press' : 'All clean'}</Badge></div>
             <h3>{dirty ? `${plural(dirty, 'piece')} ready for a wash.` : toPress ? `${plural(toPress, 'piece')} to press.` : 'Nothing waiting.'}</h3>

@@ -84,7 +84,7 @@ export function toneAt({ data, width: w, height: h }: ImageData, x: number, y: n
   return { name: nameOf(rgb[0], rgb[1], rgb[2]), hex: hex(rgb), share: 0.2 };
 }
 /** The colours that make a picture what it is, the strongest first. A small bright patch counts for more than a large grey one. */
-export function tones({ data, width, height }: ImageData, most = 5): Tone[] {
+export function tones({ data, width, height }: ImageData, most = 6): Tone[] {
   const found = new Map<string, { n: number; rgb: number[]; vivid: number }>(), all = width * height;
   for (let i = 0; i < all; i++) {
     const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2], at = lab(r, g, b), name = nearest(at);
@@ -96,10 +96,12 @@ export function tones({ data, width, height }: ImageData, most = 5): Tone[] {
   // Two names for nearly the same colour would only repeat each other.
   return list.filter((t, i) => list.findIndex((o) => kin(o.name) === kin(t.name)) === i).slice(0, most).map(({ name, hex, share }) => ({ name, hex, share }));
 }
+/** From here on, two colours pass for the same. */
+export const CLOSE = 0.57;
 /** How close a piece's colour is to one from a picture, from 0 to 1. */
 export function match(colour: string | undefined, tone: string): number {
   if (!colour || !shades[colour]) return colour === 'Multi' ? 0.3 : 0;
   if (colour === tone) return 1;
   const near = Math.min(...named.filter((c) => c.name === colour).flatMap((a) => named.filter((c) => c.name === tone).map((b) => Math.hypot((a.at[0] - b.at[0]) * 0.55, a.at[1] - b.at[1], a.at[2] - b.at[2]))));
-  return Math.exp(-((near / 0.045) ** 2)) * 0.9;
+  return Math.max(Math.exp(-((near / 0.065) ** 2)) * 0.9, kin(colour) === kin(tone) ? 0.4 : 0);
 }

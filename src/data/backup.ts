@@ -1,5 +1,5 @@
 import { db, defaults, wardrobe } from './db';
-import type { Entry, Load, Outfit, Photo, Piece, Settings, Trip } from './types';
+import type { Challenge, Entry, Load, Outfit, Photo, Piece, Settings, Trip } from './types';
 
 const VERSION = 4;
 const tables = ['pieces', 'outfits', 'entries', 'loads', 'trips'] as const;
@@ -43,8 +43,11 @@ const isIds = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 's
 const isWish = (v: unknown) => v === undefined || (typeof v === 'object' && v !== null && isDay((v as Record<string, unknown>).on));
 const isAway = (v: unknown) => v === undefined || (typeof v === 'object' && v !== null && isDay((v as Record<string, unknown>).since) && ['lent', 'repair', 'stored'].includes((v as Record<string, unknown>).how as string));
 
+const isLabel = (v: unknown) => v === undefined || (typeof v === 'object' && v !== null && ['machine', 'hand', 'dry'].includes((v as Record<string, unknown>).how as string));
+const isGame = (v: unknown): v is Challenge => typeof v === 'object' && v !== null && ['ten', 'fresh', 'forgotten'].includes((v as Challenge).kind) && isDay((v as Challenge).start) && isIds((v as Challenge).pieceIds);
+
 const checks: Record<(typeof tables)[number] | 'photos', (r: Record<string, unknown>) => boolean> = {
-  pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags) && isIds(r.photoIds) && isWish(r.wish) && isAway(r.away),
+  pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags) && isIds(r.photoIds) && isWish(r.wish) && isAway(r.away) && isLabel(r.label),
   outfits: (r) => typeof r.name === 'string' && isIds(r.pieceIds) && isIds(r.tags),
   entries: (r) => isDay(r.day) && ['planned', 'worn'].includes(r.kind as string) && isIds(r.pieceIds) && (r.photo === undefined || typeof r.photo === 'string'),
   loads: (r) => isIds(r.pieceIds) && typeof r.finishedAt === 'number',
@@ -77,6 +80,7 @@ export async function restoreBackup(b: Backup) {
     for (const name of tables) await db.table(name).bulkAdd(b[name] ?? []);
     await db.photos.bulkAdd([...photos.filter((p) => !worn.has(p.id)), ...kept]);
     await db.snaps.bulkAdd([...photos.filter((p) => worn.has(p.id)), ...keptWorn]);
-    if (b.settings) await db.settings.put({ ...defaults, ...b.settings, id: 'me' });
+    // A challenge that can't be read isn't worth losing the rest for.
+    if (b.settings) await db.settings.put({ ...defaults, ...b.settings, challenge: isGame(b.settings.challenge) ? b.settings.challenge : undefined, id: 'me' });
   });
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useSearchParams } from 'react-router';
 import { daysBetween, today } from '../data/days';
 import type { Piece } from '../data/types';
 import { DayDialog, useWear } from '../components/dialogs';
@@ -26,11 +27,13 @@ export default function Mix() {
   const sky: Sky = use && weather ? { temp: weather.temp, rain: (weather.days[today()]?.rain ?? 0) >= 50 } : {};
   const pieces = (ids: string[]) => ids.map((id) => d.piece.get(id)).filter((p) => p && !p.archived && !p.away) as Piece[];
   const deal = (t?: Turn): Turn => ({ locked: [], want: [], skip: [], ...t, ids: mix(d, { ...sky, keep: t && pieces(t.locked), want: t?.want, skip: t?.skip, seen: seen() }).map((p) => p.id) });
-  const [{ turns, at }, setState] = useState(() => (last && pieces(last.turns[last.at].ids).length ? last : { turns: [deal()], at: 0 }));
+  // Opened from a piece: that one is locked in, and the rest is dealt round it.
+  const [q] = useSearchParams(), round = pieces([q.get('with') ?? ''])[0];
+  const [{ turns, at }, setState] = useState(() => (round ? { turns: [deal({ ids: [], locked: [round.id], want: [], skip: [] })], at: 0 } : last && pieces(last.turns[last.at].ids).length ? last : { turns: [deal()], at: 0 }));
   function seen() { return (last?.turns ?? []).map((t) => lookKey(pieces(t.ids))); }
   const now = turns[at];
   const look = pieces(now.ids);
-  const fresh = useRef(!last);
+  const fresh = useRef(!last && !round);
   useEffect(() => { last = { turns, at }; }, [turns, at]);
   // The forecast can arrive after the first look. It gets one say, as long as nothing has been touched.
   useEffect(() => {

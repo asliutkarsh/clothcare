@@ -17,6 +17,7 @@ import { useAccount, wipeEverything } from '../lib/account';
 import { applyTheme, native } from '../lib/native';
 import { reminderAt, setReminder } from '../lib/reminder';
 import { useData, useWide } from '../lib/store';
+import { addWidget, widgetState } from '../lib/widget';
 
 const prefs: ['weekStartsMonday' | 'autoCare' | 'weatherEdits' | 'nudges', string, string][] = [
   ['weekStartsMonday', 'Week starts on Monday', 'Used in the calendar and weekly charts.'],
@@ -70,7 +71,7 @@ export default function Settings() {
             <p className="data-desc">Ask Claude what to wear, plan your week in a sentence, or check a coat before you buy it.</p>
             <div className="data-actions"><Button tone="ink" arrow to="/connect">Connect one</Button></div>
           </section>
-          {native && <Reminder />}
+          {native && <><Reminder /><HomeScreen /></>}
           <section className="scard">
             <div className="scard-head"><h3>Appearance</h3></div>
             <div className="themes" role="radiogroup" aria-label="Appearance">{themes.map(([k, label, look]) => (
@@ -106,6 +107,27 @@ function Reminder() {
       <div className="scard-head"><h3>Daily reminder</h3><Toggle on={!!time} onChange={(v) => void set(v ? '20:00' : undefined)} label="Daily reminder" /></div>
       <p className="data-desc">{time ? 'What you’ve planned and whether it’s ready, or a nudge to plan something. Before noon it’s about today, after that about tomorrow.' : 'A short note each day about what you’ve planned, and whether it’s clean.'}</p>
       {time && <Field label="Around" type="time" value={time} hint="Android may bring it a few minutes late." onChange={(e) => { if (e.target.value) void set(e.target.value); }} />}
+    </section>
+  );
+}
+
+/** The Android app only: today's look on the home screen. */
+function HomeScreen() {
+  const { attempt } = useDialogs();
+  const [state, setState] = useState<{ widgets: number; canAdd: boolean }>();
+  useEffect(() => {
+    const look = () => void widgetState().then(setState, () => {});
+    look();
+    // Android adds it in its own window, after which this one comes back.
+    document.addEventListener('visibilitychange', look); window.addEventListener('focus', look);
+    return () => { document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look); };
+  }, []);
+  if (!state) return null;
+  return (
+    <section className="scard">
+      <div className="scard-head"><h3>Home screen widget</h3>{state.widgets > 0 && <Badge tone="clean" dot>Added</Badge>}</div>
+      <p className="data-desc">Today’s look on your home screen, with a “Wore it” button. {!state.widgets && !state.canAdd && 'Hold an empty spot on your home screen, choose Widgets, then ClothCare.'}</p>
+      {!state.widgets && state.canAdd && <div className="data-actions"><Button tone="outline" onClick={() => void attempt(addWidget)}>Add to home screen</Button></div>}
     </section>
   );
 }

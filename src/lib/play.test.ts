@@ -8,7 +8,7 @@ import type { Entry, Piece } from '../data/types';
 import { capsule, countLooks, every } from './capsule';
 import { listing } from './listing';
 import { mix, slotOf } from './mix';
-import { match, nameOf, toneAt, tones } from './tone';
+import { CLOSE, match, nameOf, toneAt, tones } from './tone';
 
 const D = today(), long = Date.now() - 400 * 864e5;
 const piece = (name: string, category: string, more: Partial<Piece> = {}): Piece => ({ ...newPiece({ name, category }), createdAt: long, ...more });
@@ -33,10 +33,10 @@ test('care notes are read the way people write them', () => {
 
 test('the wash is split by label and shade, at the coolest any piece takes', () => {
   const white = piece('Shirt', 'Tops', { colour: 'White', careNotes: '60°' }), cream = piece('Tee', 'Tops', { colour: 'Cream', careNotes: '40°' }), black = piece('Jeans', 'Bottoms', { colour: 'Black', careNotes: '40°' }), plain = piece('Socks', 'Accessories', { colour: 'Navy' });
-  const red = piece('Dress', 'Dresses', { colour: 'Red', careNotes: '30° delicate' }), knit = piece('Knit', 'Tops', { careNotes: 'Hand wash' }), coat = piece('Coat', 'Outerwear', { careNotes: 'Dry clean' }), shoes = piece('Runners', 'Shoes', { colour: 'White' });
-  const loads = sortWash([white, cream, black, plain, red, knit, coat, shoes]);
+  const red = piece('Dress', 'Dresses', { colour: 'Red', careNotes: '30° delicate' }), knit = piece('Knit', 'Tops', { careNotes: 'Hand wash' }), coat = piece('Coat', 'Outerwear', { careNotes: 'Dry clean' }), shoes = piece('Runners', 'Shoes', { colour: 'White' }), belt = piece('Woven Belt', 'Accessories', { colour: 'Brown' });
+  const loads = sortWash([white, cream, black, plain, red, knit, coat, shoes, belt]);
   expect(loads.map((l) => [l.title, l.temp, l.unsure, l.pieces.map((p) => p.name).join()])).toEqual([
-    ['Lights', 40, 0, 'Shirt,Tee'], ['Darks', 30, 1, 'Jeans,Socks'], ['Gentle colours', 30, 0, 'Dress'], ['By hand', undefined, 0, 'Knit,Runners'], ['For the dry cleaner', undefined, 0, 'Coat'],
+    ['Lights', 40, 0, 'Shirt,Tee'], ['Darks', 30, 1, 'Jeans,Socks'], ['Gentle colours', 30, 0, 'Dress'], ['By hand', undefined, 0, 'Knit'], ['Wipe clean', undefined, 0, 'Runners,Woven Belt'], ['For the dry cleaner', undefined, 0, 'Coat'],
   ]);
   expect(sortWash([])).toEqual([]);
   expect([shadeOf('Black'), shadeOf('White'), shadeOf('Red'), shadeOf()]).toEqual(['darks', 'lights', 'colours', 'colours']);
@@ -147,7 +147,10 @@ test('a picture is boiled down to the colours people would name', () => {
   expect(toneAt(dusk, 0, 0).name).toBe('Navy');
   expect(nameOf(255, 255, 255)).toBe('White');
   expect([match('Navy', 'Navy'), match(undefined, 'Navy'), match('Multi', 'Navy')]).toEqual([1, 0, 0.3]);
-  expect(match('Indigo', 'Navy')).toBeGreaterThan(match('Red', 'Navy'));
+  expect(match('Indigo', 'Navy')).toBeGreaterThan(CLOSE);
+  expect(match('Red', 'Navy')).toBeLessThan(0.2);
+  // Tan leans towards a sunset without being called orange.
+  expect(match('Cognac', 'Orange')).toBeGreaterThan(0.3); expect(match('Cognac', 'Orange')).toBeLessThan(CLOSE);
 });
 
 test('a look can be steered towards colours', () => {

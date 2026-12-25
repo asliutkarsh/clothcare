@@ -8,6 +8,13 @@ export interface Forecast {
 }
 
 const HOUR = 3_600_000;
+/** What was last heard about the weather there today, without asking again. */
+export function cached(place: Place): Forecast | undefined {
+  try {
+    const hit = JSON.parse(localStorage.getItem(`weather:${place.lat.toFixed(2)},${place.lon.toFixed(2)}`) ?? 'null') as Forecast | null;
+    return hit && Date.now() - hit.at < 12 * HOUR ? hit : undefined;
+  } catch { return undefined; }
+}
 /** The weather for the next two weeks. Asked for once an hour where there is somewhere to keep it. */
 export async function forecast(place: Place): Promise<Forecast> {
   const at = `${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;

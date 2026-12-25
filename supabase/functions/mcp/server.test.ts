@@ -112,6 +112,21 @@ test('the overview reads the whole wardrobe, however many pages it takes', async
   expect((await call('search_wardrobe', { text: 'tee 120', limit: 2 }))).toMatchObject({ found: 5, more: true });
 });
 
+test('the wash comes sorted into loads, by what the labels say', async () => {
+  piece('White Shirt', 'Tops', { status: 'dirty', colour: 'White', careNotes: '40°, iron damp' }); piece('Black Jeans', 'Bottoms', { status: 'dirty', colour: 'Black' });
+  expect((await call('update_piece', { piece: 'Black Jeans', care_label: { how: 'machine', max_temperature: 30, gentle: true } })).changed).toMatchObject({ care_label: '30°, gentle' });
+  expect((await call('get_overview')).wash_loads).toEqual([{ load: 'Lights', degrees: 40, pieces: ['White Shirt'] }, { load: 'Gentle darks', degrees: 30, pieces: ['Black Jeans'] }]);
+  expect((await call('update_piece', { piece: 'Black Jeans', care_label: { how: 'dry_clean', max_temperature: 30 } })).changed).toMatchObject({ care_label: 'Dry clean' });
+  expect(a.of<Piece>('pieces').find((p) => p.name === 'Black Jeans')!.label).toEqual({ how: 'dry' });
+});
+
+test('the overview knows the challenge they are doing', async () => {
+  const ten = Array.from({ length: 10 }, (_, i) => piece(`Piece ${i}`, i < 5 ? 'Tops' : 'Bottoms'));
+  settings({ challenge: { kind: 'ten', start: addDays(today(), -1), pieceIds: ten.map((p) => p.id) } });
+  await call('log_wear', { pieces: ['Piece 0', 'Piece 5'], day: addDays(today(), -1) });
+  expect((await call('get_overview')).challenge).toMatchObject({ done: 1, of: 10, ends: addDays(today(), 12), pieces: ten.map((p) => p.name) });
+});
+
 test('dates go by the clock where they live', async () => {
   vi.useFakeTimers({ now: new Date('2026-12-24T23:30:00Z'), toFake: ['Date'] });
   try {

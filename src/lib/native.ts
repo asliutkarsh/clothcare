@@ -52,6 +52,17 @@ export async function sharePicture(name: string, title: string, blob: Blob): Pro
   } catch (e) { if (cancelled(e)) return false; throw e; }
 }
 
+/** Hands an advert to the share sheet, with its photos where the other app takes them. */
+export async function shareListing(title: string, text: string, photos: File[]): Promise<boolean> {
+  try {
+    if (native) {
+      const files = await Promise.all(photos.map(async (f, i) => (await Filesystem.writeFile({ path: `listing-${i + 1}.${f.name.split('.').at(-1)}`, data: await toBase64(f), directory: Directory.Cache })).uri));
+      await Share.share({ title, text, ...(files.length && { files }), dialogTitle: title });
+    } else await navigator.share({ title, text, ...(photos.length && navigator.canShare?.({ files: photos }) && { files: photos }) });
+    return true;
+  } catch (e) { if (cancelled(e)) return false; throw e; }
+}
+
 export function download(name: string, blob: Blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

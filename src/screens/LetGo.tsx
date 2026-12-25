@@ -6,6 +6,7 @@ import { DayDialog } from '../components/dialogs';
 import { useDialogs } from '../components/dialog';
 import { goneWord, LetGoDialog } from '../components/extras';
 import { Row, Rows } from '../components/motion';
+import { ListingDialog } from '../components/play';
 import { Page } from '../components/shell';
 import { Button, Empty, Head, IconButton, Pic, SectionTitle } from '../components/ui';
 import { agoText, dayMonthYear, money, plural } from '../lib/format';
@@ -29,7 +30,7 @@ export default function LetGo() {
         <article key={p.id} className="idlecard">
           <Link className="idle-pic" to={`/wardrobe/${p.id}`} aria-label={p.name}><Pic piece={p} /></Link>
           <div className="idle-txt"><strong>{p.name}</strong><small>{w?.last ? `Last worn ${agoText(w.last)}` : 'No wear logged'}{p.price !== undefined && ` · ${money(p.price, cur)}`}</small></div>
-          <div className="idle-acts"><Button size="sm" tone="outline" onClick={() => open(<DayDialog look={{ pieceIds: [p.id] }} name={p.name} />)}>Plan it</Button><Button size="sm" tone="ink" onClick={() => open(<LetGoDialog piece={p} />)}>Let it go</Button></div>
+          <div className="idle-acts"><Button size="sm" tone="outline" onClick={() => open(<DayDialog look={{ pieceIds: [p.id] }} name={p.name} />)}>Plan it</Button><Button size="sm" tone="outline" onClick={() => open(<ListingDialog piece={p} />)}>Sell it</Button><Button size="sm" tone="ink" onClick={() => open(<LetGoDialog piece={p} />)}>Let it go</Button></div>
         </article>
       ); })}</div> : <Empty icon="give" title="Everything earns its place" action={<Button tone="outline" to="/wardrobe">Open wardrobe</Button>}>Pieces you haven’t worn for 12 months show up here. You can let any other piece go from its own page.</Empty>}
       {gone.length > 0 && <section className="gonelist">

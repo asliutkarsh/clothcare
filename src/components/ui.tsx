@@ -5,6 +5,7 @@ import {
   Copy, Link2, MessageCircle, Archive, ArrowLeft, ArrowRight, ArrowUpRight, Bell, CalendarDays, CalendarPlus, Camera, ChartColumn, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Cloud, CloudFog, CloudRain, CloudSnow, CloudSun, Download, Droplet, Ellipsis, FileDown, FileJson, FileUp, HandHeart, House, ImagePlus, Info, LayoutGrid, Leaf, List, Lock, LockOpen, LogOut, Luggage, MapPin, Moon, Pencil, Plane, Play, Plus, RefreshCw, Repeat, Scissors, Search, Settings, Share2, ShieldCheck, Shirt, ShoppingBag, Shuffle, SlidersHorizontal, Sparkles, Sun, Tag as TagIcon, Trash2, Undo2, Upload, User, WandSparkles, WashingMachine, X, type LucideIcon,
 } from 'lucide-react';
 import { drawing, usePhoto } from '../lib/photos';
+import { labelText } from '../data/care';
 import type { Care, Outfit, Piece } from '../data/types';
 import { costPerWear, lookCost } from '../data/stats';
 import { agoText, describe, money, nearDay, plural, stateOf } from '../lib/format';
@@ -231,7 +232,7 @@ export function LaundryRow({ piece, checked, onToggle, note }: { piece: Piece; c
   const inner = (
     <div className="lrow" data-status={piece.status} data-checked={!!checked}>
       {onToggle && <span className="lcheck">{checked && <span className="lcheck-on"><Icon name="check" /></span>}</span>}<Pic className="lthumb" piece={piece} />
-      <div className="lbody"><span className="lname">{piece.name}</span><span className="lmeta"><span>{note ?? (last ? `Worn ${agoText(last)}` : 'Not worn yet')}</span>{piece.careNotes && <><span className="lsep">·</span><span>{piece.careNotes}</span></>}</span></div>
+      <div className="lbody"><span className="lname">{piece.name}</span><span className="lmeta"><span>{note ?? (last ? `Worn ${agoText(last)}` : 'Not worn yet')}</span>{(piece.careNotes || piece.label) && <><span className="lsep">·</span><span>{piece.careNotes || labelText(piece.label!)}</span></>}</span></div>
     </div>
   );
   return onToggle ? <button type="button" className="card-link" role="checkbox" aria-checked={!!checked} onClick={onToggle}>{inner}</button> : <Link className="card-link" to={`/wardrobe/${piece.id}`}>{inner}</Link>;

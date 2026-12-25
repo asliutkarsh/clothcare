@@ -1,6 +1,8 @@
 import { McpServer, type CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { addDays, daysBetween, today, weekOf } from '../../../src/data/days';
+import { labelOf, labelText, sortWash } from '../../../src/data/care';
+import { progress } from '../../../src/data/challenge';
 import { cared, dueWash, newLoad, newPiece, packed, sameLook, stamp, toOutfit, toTrip, washed, washEvery, type Look } from '../../../src/data/rules';
 import { lookPieces } from '../../../src/data/shape';
 import { costPerWear, health, lookCost, spentIn } from '../../../src/data/stats';
@@ -51,10 +53,10 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
   const sets = { ...adds, idempotentHint: true };
 
   const about = (p: Piece, w: Wardrobe) => {
-    const n = w.d.wears.get(p.id);
+    const n = w.d.wears.get(p.id), label = labelOf(p);
     return {
       id: p.id, name: p.name, category: p.category, colour: p.colour, status: p.status === 'press' ? 'needs_pressing' : p.status, away: p.away && awayText(p.away), due_back: p.away?.back,
-      worn_since_wash: w.d.unwashed.get(p.id), washed_after_wears: washEvery(p, w.d.settings) || undefined,
+      worn_since_wash: w.d.unwashed.get(p.id), washed_after_wears: washEvery(p, w.d.settings) || undefined, care_label: label && labelText(label),
       favourite: p.favourite || undefined, tags: p.tags.length ? p.tags : undefined, price: p.price, worn: n?.count ?? 0, last_worn: n?.last, cost_per_wear: round(costPerWear(p.price, n?.count ?? 0)),
       wishlist: p.wish && (p.wish.passed ? `decided against on ${p.wish.passed}` : `wanted since ${p.wish.on}`), let_go: p.gone && `${p.gone.how} on ${p.gone.on}`,
     };
@@ -82,11 +84,14 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
     const w = await open(), { d } = w, now = w.here(today), weather = await sky(w, now);
     const look = w.here(() => todayLook(d, weather?.feels)), h = health(d.pieces, d.wears, now), trip = d.trips.find((t) => t.end >= now), s = d.settings;
     const wants = d.wishes.filter((p) => !p.wish!.passed), month = now.slice(0, 7);
+    const washing = sortWash(d.home.filter((p) => p.status === 'dirty')), game = s.challenge && progress(s.challenge, d, now);
     return say({
       today: now, weekday: new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${now}T12:00Z`)), time_zone: s.zone ?? 'not known, so dates go by UTC', name: s.name || undefined, currency: s.currency, lives_in: s.place?.name, weather,
       todays_look: look && { kind: look.kind, look: look.outfit?.name, pieces: look.pieces.map((p) => p.name), to_sort_out: look.kind === 'worn' ? undefined : trouble(look.pieces) },
       this_week: weekOf(now, s.weekStartsMonday).flatMap((x) => (d.byDay.get(x) ?? []).map((e) => planned(e, w))),
       pieces: { owned: d.pieces.length, by_category: Object.fromEntries([...new Set([...s.categories, ...d.pieces.map((p) => p.category)])].map((c) => [c, d.pieces.filter((p) => p.category === c).length])), to_wash: d.home.filter((p) => p.status === 'dirty').map((p) => p.name), to_press: d.home.filter((p) => p.status === 'press').map((p) => p.name) },
+      wash_loads: washing.length > 1 ? washing.map((l) => ({ load: l.title, degrees: l.temp, pieces: l.pieces.map((p) => p.name), without_a_label: l.unsure || undefined })) : undefined,
+      challenge: game && { what: { ten: 'Dress from only these ten pieces, ten days', fresh: 'Seven days without repeating a top, bottoms or dress', forgotten: 'Wear each of these forgotten pieces once' }[s.challenge!.kind], done: game.got, of: game.target, ends: game.end, pieces: s.challenge!.pieceIds.length ? names(s.challenge!.pieceIds, w) : undefined },
       away: d.pieces.filter((p) => p.away).map((p) => ({ name: p.name, where: awayText(p.away!), due_back: p.away!.back })),
       saved_looks: d.outfits.filter((o) => !o.draft).length, not_worn_this_past_year: h.unworn.length, wishlist: wants.length,
       next_trip: trip && { id: trip.id, name: trip.name || trip.city, start: trip.start, end: trip.end }, spent_this_month: round(spentIn(month, d.piece.values())), monthly_budget: s.budget,
@@ -214,10 +219,10 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
     return say({ saved: { id: o.id, name: o.name, pieces: pieces.map((p) => p.name) } });
   });
 
-  const details = { colour: colour.optional(), size: text(30).optional(), fabric: text(80).optional(), care_notes: text(300).optional(), price: price.optional(), bought_on: day.optional(), tags: z.array(text(30)).max(12).optional(), favourite: z.boolean().optional(), needs_pressing_after_wash: z.boolean().optional(), wash_after_wears: z.number().int().min(0).max(100).optional().describe('How many wears it gets before it goes on the wash pile. 0 means only when they put it there. Without it, it follows its category') };
+  const details = { colour: colour.optional(), size: text(30).optional(), fabric: text(80).optional(), care_notes: text(300).optional(), care_label: z.object({ how: z.enum(['machine', 'hand', 'dry_clean']), max_temperature: z.number().int().min(20).max(95).optional().describe('In °C, for the machine'), gentle: z.boolean().optional() }).optional().describe('What the label sewn into it says. Sorts the wash into loads'), price: price.optional(), bought_on: day.optional(), tags: z.array(text(30)).max(12).optional(), favourite: z.boolean().optional(), needs_pressing_after_wash: z.boolean().optional(), wash_after_wears: z.number().int().min(0).max(100).optional().describe('How many wears it gets before it goes on the wash pile. 0 means only when they put it there. Without it, it follows its category') };
   type Details = z.infer<z.ZodObject<typeof details>>;
   const known = (x: object) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined));
-  const patch = (q: Details) => known({ colour: q.colour, size: q.size, fabric: q.fabric, careNotes: q.care_notes, price: q.price, boughtOn: q.bought_on, tags: q.tags?.map((t) => t.replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-')), favourite: q.favourite, needsPress: q.needs_pressing_after_wash, washEvery: q.wash_after_wears });
+  const patch = (q: Details) => known({ colour: q.colour, size: q.size, fabric: q.fabric, careNotes: q.care_notes, label: q.care_label && (q.care_label.how === 'machine' ? known({ how: 'machine', temp: q.care_label.max_temperature, gentle: q.care_label.gentle || undefined }) : { how: q.care_label.how === 'hand' ? 'hand' : 'dry' }), price: q.price, boughtOn: q.bought_on, tags: q.tags?.map((t) => t.replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-')), favourite: q.favourite, needsPress: q.needs_pressing_after_wash, washEvery: q.wash_after_wears });
   const category = (w: Wardrobe, given: string) => {
     const all = [...new Set([...w.d.settings.categories, ...w.d.pieces.map((p) => p.category)])], c = all.find((x) => x.toLowerCase() === given.trim().toLowerCase());
     if (!c) throw new Error(`There is no category "${given}". Theirs are: ${all.join(', ')}.`);

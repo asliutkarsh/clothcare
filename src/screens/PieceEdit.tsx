@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { addPiece, MAX_PHOTOS, updatePiece, type NewPhoto, type PieceInput } from '../data/actions';
+import { fromKey, labelChoices, labelKey, labelText, readLabel } from '../data/care';
 import { today } from '../data/days';
 import { db } from '../data/db';
 import { useDialogs, useGuard } from '../components/dialog';
@@ -36,9 +37,10 @@ function Form({ id }: { id?: string }) {
   const { shared, start } = (useLocation().state ?? {}) as Arrival;
   const back = useBack(id ? `/wardrobe/${id}` : '/wardrobe');
   const [f, setF] = useState(() => ({
-    name: old?.name ?? start?.name ?? '', category: old?.category ?? q.get('category') ?? guessCategory(start?.name, d.settings.categories), colour: old?.colour ?? start?.colour ?? '', size: old?.size ?? '', fabric: old?.fabric ?? '', careNotes: old?.careNotes ?? '',
+    name: old?.name ?? start?.name ?? '', category: old?.category ?? q.get('category') ?? guessCategory(start?.name, d.settings.categories), colour: old?.colour ?? start?.colour ?? '', size: old?.size ?? '', fabric: old?.fabric ?? '', careNotes: old?.careNotes ?? '', label: labelKey(old?.label),
     price: (old ? old.price : start?.price)?.toString() ?? '', boughtOn: old?.boughtOn ?? '', tags: old?.tags ?? [], favourite: old?.favourite ?? false, needsPress: old?.needsPress ?? false, washEvery: old?.washEvery?.toString() ?? '', clean: (old?.status ?? 'clean') === 'clean',
   }));
+  const noted = readLabel(f.careNotes);
   const [shots, setShots] = useState<Shot[]>(old?.photoIds ?? []);
   const [tag, setTag] = useState('');
   const [tried, setTried] = useState(false);
@@ -95,7 +97,7 @@ function Form({ id }: { id?: string }) {
     try {
       const tags = tag.trim() ? [...new Set([...f.tags, cleanTag(tag)])] : f.tags;
       const input: PieceInput = {
-        name: f.name, category: f.category, colour: f.colour || undefined, size: f.size.trim() || undefined, fabric: f.fabric.trim() || undefined, careNotes: f.careNotes.trim() || undefined,
+        name: f.name, category: f.category, colour: f.colour || undefined, size: f.size.trim() || undefined, fabric: f.fabric.trim() || undefined, careNotes: f.careNotes.trim() || undefined, label: fromKey(f.label),
         price, boughtOn: f.boughtOn || undefined, tags, favourite: f.favourite, needsPress: f.needsPress, washEvery: f.washEvery ? Number(f.washEvery) : undefined,
         status: f.clean ? 'clean' : old && old.status !== 'clean' ? old.status : 'dirty',
       };
@@ -151,6 +153,7 @@ function Form({ id }: { id?: string }) {
             <Field label="Bought on" type="date" max={today()} value={f.boughtOn} onChange={(e) => set('boughtOn', e.target.value)} />
             <Field label="Fabric" value={f.fabric} maxLength={80} placeholder="100% cotton" onChange={(e) => set('fabric', e.target.value)} />
             <Field label="Care notes" value={f.careNotes} maxLength={160} placeholder="30° gentle, line dry" onChange={(e) => set('careNotes', e.target.value)} />
+            <Select label="Care label" value={f.label} onChange={(v) => set('label', v)} placeholder={noted ? `${labelText(noted)}, from your notes` : 'Not set'} options={labelChoices(old?.label)} hint="Sorts your laundry into loads." />
             {d.settings.autoCare && <Select label="Goes to the wash" value={f.washEvery} onChange={(v) => set('washEvery', v)} placeholder={f.category ? `${washText(categoryWash(f.category, d.settings))}, like other ${f.category.toLowerCase()}` : 'Like the rest of its category'} options={washChoices(old?.washEvery)} />}
             <datalist id="sizes">{usual.map((s) => <option key={s} value={s} />)}</datalist>
           </div>
