@@ -49,4 +49,4 @@
   .yearside { grid-template-columns:minmax(0,1fr); }
 }
 @media (max-width:559px) { .feelcard .feel-ask .ic { display:none; } }
-@media (max-width:359px) { .feelcard { grid-template-columns:minmax(0,1fr); } .feel-pic { display:none; } .reccode span { font-size:17px; } }
+@media (max-width:359px) { .s-today .page-head { flex-wrap:wrap; } .feelcard { grid-template-columns:minmax(0,1fr); } .feel-pic { display:none; } .reccode span { font-size:17px; } }
