@@ -4,6 +4,19 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
+### Added
+
+- **Updates from inside the Android app.** When there's a new version, Today says so. You see what's new, tap Update, and Android's own installer does the rest. Your wardrobe stays as it is.
+  - Settings has "Check now", and a switch for the daily look. Nothing about you goes with the question.
+  - The app checks the download before it opens the installer, and Android only accepts an update signed with the same key.
+  - You need to install this version by hand one last time. After that the app does it.
+
+### Changed
+
+- People who have been to the website before no longer load the front page's pictures.
+
 ## [0.9.0] - 2026-12-25
 
 ### Added
@@ -128,7 +141,8 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 - The first version, as a website and an Android app: wardrobe, outfits, calendar, laundry, trips with packing lists, insights with cost per wear, weather, and backups with an optional passphrase.
 
-[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/asliutkarsh/clothcare/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/asliutkarsh/clothcare/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/asliutkarsh/clothcare/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/asliutkarsh/clothcare/compare/v0.6.0...v0.7.0

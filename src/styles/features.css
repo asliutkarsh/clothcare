@@ -228,3 +228,8 @@ a.mfoot-note { text-decoration:underline; text-underline-offset:3px; }
 .legal footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 24px; margin-top:auto; padding-top:22px; border-top:1px solid var(--color-line); font-size:14px; color:var(--color-ink-soft); } .legal-links { display:flex; gap:16px; }
 /* A page that arrived already written out shows until the app has drawn it. See scripts/prerender.mjs. */
 #written ~ #root { display:none; } [data-past] #written[data-for='/'] { display:none; } [data-past] #written[data-for='/'] ~ #root { display:block; }
+
+/* A new version of the Android app */
+.uprow { position:relative; } .uprow .askrow { width:100%; padding-right:52px; text-align:left; font:inherit; font-size:14px; } .uprow .askrow > .ic:last-child { display:none; } .uprow .icon-btn { position:absolute; right:6px; top:50%; translate:0 -50%; color:var(--color-ink); }
+.upnews { display:grid; gap:10px; margin:0; padding:0; list-style:none; } .upnews li { display:flex; gap:10px; font-size:15px; line-height:1.45; } .upnews .ic { flex:none; margin-top:3px; color:var(--color-accent); }
+.upsay { margin-top:18px; font-size:13px; line-height:1.5; color:var(--color-ink-soft); } .upbar { display:flex; align-items:center; gap:14px; margin-top:22px; font-family:var(--font-mono); font-size:12px; color:var(--color-ink-soft); } .upbar > div { flex:1; height:8px; border-radius:4px; overflow:hidden; background:var(--color-line); } .upbar i { display:block; height:100%; border-radius:4px; background:var(--color-accent); transition:width .25s linear; } .upbar span { min-width:44px; text-align:right; }

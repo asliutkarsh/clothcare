@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { headlines } from './news.mjs';
 import { site } from './worker.js';
 
 const page = ['text/html; charset=utf-8', '"a"', '<p>app</p>', 0];
@@ -96,4 +97,21 @@ test('public pages are written out, and someone’s own screens stay out of sear
   expect((await at('/privacy.html')).slice(0, 3)).toEqual([308, '', '/privacy']);
   expect((await at('/index.html')).slice(0, 3)).toEqual([308, '', '/']);
   expect((await at('/constructor'))[2]).toBe('shell');
+});
+
+test('the app can ask what the newest version is', async () => {
+  const about = { size: 4, version: '1.2.3', sha256: 'a'.repeat(64), news: ['Something'] }, cancel = vi.fn(), kv = (metadata, value = { cancel }) => ({ DOWNLOADS: { getWithMetadata: async (k) => (k === 'ClothCare.apk' ? { value, metadata } : {}) } });
+  const res = await worker.fetch(new Request(`${O}/app.json`), kv(about));
+  expect([res.status, res.headers.get('Content-Type'), await res.json()]).toEqual([200, 'application/json', about]);
+  expect(cancel).toHaveBeenCalledTimes(1);
+  // An app from before this has no checksum, and there may be none at all.
+  expect((await worker.fetch(new Request(`${O}/app.json`), kv({ size: 4, version: '0.9.0' }))).status).toBe(404);
+  expect((await worker.fetch(new Request(`${O}/app.json`), kv(null, null))).status).toBe(404);
+});
+
+test('the notice says what is new in that version', () => {
+  const log = '# Changelog\n\n## [1.1.0] - 2026-01-01\n\n### Added\n\n- **Big thing.** It does a lot.\n  - **A detail**, left out.\n- **Another**, and more.\n\n### Fixed\n\n- A `small` thing works again. It did not before.\n\n## [1.0.0]\n\n- **Old.**\n\n[1.1.0]: https://example.com\n';
+  expect(headlines(log, '1.1.0')).toEqual(['Big thing', 'Another', 'A small thing works again']);
+  expect(headlines(log, '1.0.0')).toEqual(['Old']);
+  expect(headlines(log, '2.0.0')).toEqual([]);
 });

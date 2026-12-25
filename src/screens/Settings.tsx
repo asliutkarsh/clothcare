@@ -10,6 +10,7 @@ import { Modal, useDialogs } from '../components/dialog';
 import { PlaceField } from '../components/place';
 import { Avatar, Page } from '../components/shell';
 import { Badge, Button, Field, Head, Icon, IconButton, Select, Toggle } from '../components/ui';
+import { UpdateCard } from '../components/update';
 import { dayMonthYear, plural, currencies, washChoices } from '../lib/format';
 import { apk, askTour } from '../lib/front';
 import { toDay } from '../data/days';
@@ -78,7 +79,7 @@ export default function Settings() {
             <p className="data-desc">Ask Claude what to wear, plan your week in a sentence, or check a coat before you buy it.</p>
             <div className="data-actions"><Button tone="ink" arrow to="/connect">Connect one</Button></div>
           </section>
-          {native && <><Reminder /><HomeScreen /></>}
+          {native && <><UpdateCard /><Reminder /><HomeScreen /></>}
           <section className="scard">
             <div className="scard-head"><h3>Appearance</h3></div>
             <div className="themes" role="radiogroup" aria-label="Appearance">{themes.map(([k, label, look]) => (

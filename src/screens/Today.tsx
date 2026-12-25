@@ -11,6 +11,7 @@ import { WeekDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
 import { useEntering } from '../components/motion';
 import { Page } from '../components/shell';
+import { UpdateRow } from '../components/update';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, MoreLink, OutfitRow, SectionTitle } from '../components/ui';
 import { awayText, dayMonth, inDays, lookName, money, nearDay, plural, range, weekday, weekdayLong } from '../lib/format';
 import { useAccount } from '../lib/account';
@@ -87,6 +88,7 @@ export default function Today() {
         {weather ? <div className="weather"><span className="wic"><Icon name={skyIcon(weather.code)} /></span><div><b>{weather.temp}°C</b><span>{d.settings.place!.name} · {skyWord(weather.code)}</span></div></div>
           : !d.settings.place && <Link className="weather" to="/settings#place"><span className="wic"><Icon name="cloud-sun" /></span><div><b>Add weather</b><span>Set your town</span></div></Link>}
       </div>
+      <UpdateRow />
       <Firsts />
       {smart && <Link className="askrow" to="/ideas/ask"><Icon name="sparkles" /><span>{wide ? 'What’s the occasion? Or say what you wore' : 'What’s the occasion?'}</span><Icon name="arrow" /></Link>}
       {turn && <Link className="askrow turnrow" to="/ideas/season"><Icon name={turn.to === 'cold' ? 'snow' : 'sun'} /><span><b>It’s getting {turn.to === 'cold' ? 'colder' : 'warmer'}.</b> {swapText(turn.swap)}</span><Icon name="arrow" /></Link>}

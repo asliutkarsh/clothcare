@@ -25,6 +25,7 @@ import { onAppOpened } from './lib/google';
 import { onReminderTap } from './lib/reminder';
 import { onWidget } from './lib/widget';
 import { applyTheme, handleBackButton, native, savedTheme } from './lib/native';
+import { watchUpdates } from './lib/update';
 import { onShared } from './lib/shared';
 import { DataProvider, useData } from './lib/store';
 import AddMany from './screens/AddMany';
@@ -106,6 +107,7 @@ onReminderTap((to) => void router.navigate(to));
 onShared((to) => void router.navigate(to));
 onWidget((to) => void router.navigate(to));
 onAppOpened((to) => void router.navigate(to, { replace: true }));
+watchUpdates();
 const root = document.getElementById('root')!, written = document.getElementById('written');
 // A public page arrives already written out. It makes way once the real one is there.
 if (written) { const o = new MutationObserver(() => { if (root.firstElementChild && !root.querySelector('.boot')) { o.disconnect(); written.remove(); } }); o.observe(root, { childList: true, subtree: true }); }

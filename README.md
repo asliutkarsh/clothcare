@@ -14,7 +14,7 @@ Everything is stored on the device and works offline. An account is optional: si
 2. Android asks once whether your browser may install apps. Allow it.
 3. Google Play Protect may not know the app, because it isn't from the Play Store. Let it scan, or choose "More details" and then "Install anyway".
 
-[SECURITY.md](SECURITY.md#check-the-android-app) has the fingerprint to check that a file is ours. New versions install over the old one and keep your wardrobe.
+[SECURITY.md](SECURITY.md#check-the-android-app) has the fingerprint to check that a file is ours. New versions install over the old one and keep your wardrobe. From 0.10.0 on, the app tells you when there is one and gets it for you.
 
 ## Use it from Claude
 
@@ -57,6 +57,7 @@ npm run dev
 - `src/lib/mix.ts` picks shuffled looks and fills a week, `recap.ts` writes the recap, `cutout.ts` clears plain backgrounds and `poster.ts` draws the pictures people share. `capsule.ts` finds the few pieces that make the most looks, `tone.ts` names the colours in a photo, `wish.ts` weighs up something on the wishlist, and `reminder.ts` writes the Android app's daily reminder. `shared.ts` takes in photos and links from other apps: `src/sw.js` receives them on the website, and `ShareInPlugin.java` on Android. All of it runs on the device.
 - `src/lib/ai.ts` lists the AI companies people can use with their own key and keeps the key in localStorage, `ask.ts` puts a question to any of them, and `readers.ts` has the questions. The Android app and the companies that answer web pages are reached directly; the others go through `/ai/` in `scripts/worker.js`, which passes a request on to a fixed address and keeps nothing.
 - `src/lib/season.ts` says when the season turns, and what to pack away and bring out.
+- `src/lib/update.ts` asks `/app.json` whether there's a newer Android app, and `AppUpdatePlugin.java` downloads and checks it and opens Android's installer. If you build your own app, change the address in both that file and `src/lib/site.ts`.
 - `src/lib/widget.ts` decides what the Android home screen widget says, and `LookWidget.java` draws it.
 - `src/screens/Legal.tsx` has the privacy page and the terms. `scripts/prerender.mjs` writes them and the front page out as plain HTML, from `src/written.tsx`.
 - `src/landing` is the website's front page. New visitors see it at `/` until they open the app, and it is always at `/welcome`. The Android app leaves it out.

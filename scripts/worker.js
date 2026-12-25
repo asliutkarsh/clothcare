@@ -74,6 +74,13 @@ export const site = (files, mcp, get = (...a) => fetch(...a)) => { let policy; r
       if (!value) return new Response('Not found', { status: 404, headers: safe });
       return new Response(req.method === 'HEAD' ? null : value, { headers: { ...safe, 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': String(metadata.size), 'Content-Disposition': `attachment; filename="ClothCare-${metadata.version}.apk"`, 'Cache-Control': 'public, max-age=300' } });
     }
+    // What the button gives, for the Android app to see whether there's something newer. See src/lib/update.ts.
+    if (path === '/app.json') {
+      const { value, metadata } = await env.DOWNLOADS.getWithMetadata('ClothCare.apk', { type: 'stream', cacheTtl: 300 });
+      await value?.cancel();
+      if (!metadata?.sha256) return new Response('{}', { status: 404, headers: plain });
+      return new Response(req.method === 'HEAD' ? null : JSON.stringify(metadata), { headers: { ...plain, 'Cache-Control': 'public, max-age=300' } });
+    }
     if (Object.hasOwn(written, path) && files[written[path]]) path = written[path];
     else if (!Object.hasOwn(files, path)) {
       if (path.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(path)) return new Response('Not found', { status: 404, headers: safe });

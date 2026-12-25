@@ -13,7 +13,7 @@ const swap = (html, find, put) => { if (html.split(find).length !== 2) throw new
 
 for (const [at, { file, title, about }] of Object.entries(open)) {
   // Hidden for people who have been here before, and then a lazy picture isn't loaded at all.
-  const body = write(at).replaceAll('loading="eager"', 'loading="lazy"');
+  const body = write(at).replaceAll('loading="eager"', 'loading="lazy"').replace(/<link rel="preload"[^>]*>/g, '');
   // Pictures get their names in two separate builds, so make sure they agree.
   for (const [, f] of body.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) if (!existsSync(`dist${f}`)) throw new Error(`${at} points to ${f}, which isn't there.`);
   let html = shell;

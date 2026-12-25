@@ -50,6 +50,8 @@ npm run build && node scripts/publish-site.mjs "$(git rev-parse HEAD)"
 node scripts/publish-apk.mjs ClothCare.apk 1.2.3
 ```
 
+Publish the website before the APK. As soon as the APK is up, installed apps offer it as an update, with the headlines from `CHANGELOG.md`.
+
 They need `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_DOWNLOADS` (the KV namespace that holds the APK) and `SUPABASE_ACCESS_TOKEN`.
 
 ### The signing key

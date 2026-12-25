@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ShareInPlugin.class);
         registerPlugin(HomeWidgetPlugin.class);
+        registerPlugin(AppUpdatePlugin.class);
         super.onCreate(savedInstanceState);
         // Matches the page, so opening the app in the dark doesn't flash white.
         getBridge().getWebView().setBackgroundColor(getColor(R.color.ground));
