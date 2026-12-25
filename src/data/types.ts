@@ -35,6 +35,13 @@ export interface Away {
   back?: Day;
 }
 
+/** How to wash something, as its care label says. */
+export interface Label { how: 'machine' | 'hand' | 'dry'; temp?: number; gentle?: boolean }
+
+/** A game with the clothes they own. How it's going is worked out from what they log. */
+export interface Challenge { kind: 'ten' | 'fresh' | 'forgotten'; start: Day; pieceIds: string[] }
+export interface Medal { kind: Challenge['kind']; on: Day }
+
 export interface Piece extends Row {
   name: string;
   category: string;
@@ -44,6 +51,8 @@ export interface Piece extends Row {
   size?: string;
   fabric?: string;
   careNotes?: string;
+  /** Set by the person. Without it, the care notes are read for one. */
+  label?: Label;
   price?: number;
   boughtOn?: Day;
   tags: string[];
@@ -130,6 +139,9 @@ export interface Settings {
   categories: string[];
   /** Wears before a wash, for the categories where they changed it. */
   washAfter?: Record<string, number>;
+  challenge?: Challenge;
+  /** Challenges they finished, oldest first. */
+  medals?: Medal[];
   /** Insight cards the person has switched off. */
   hiddenInsights: string[];
   /** True while the sample wardrobe is loaded. */

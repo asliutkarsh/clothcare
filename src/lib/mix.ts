@@ -14,7 +14,8 @@ const kinds: [RegExp, Slot][] = [
 export const slotOf = (p: Pick<Piece, 'name' | 'category'>) => (kinds.find(([re]) => re.test(p.category)) ?? kinds.find(([re]) => re.test(p.name)))?.[1];
 
 const about = (p: Piece) => `${p.name} ${p.fabric ?? ''} ${p.tags.join(' ')}`;
-const warmth = (p: Piece) => (/wool|cashmere|down|puffer|parka|fleece|knit|merino|sweater|jumper|hoodie|winter|flannel|quilted|roll neck|shearling/i.test(about(p)) ? 3 : /linen|summer|tank|vest|shorts|sandal|sleeveless|slip/i.test(about(p)) ? 1 : 2);
+/** 1 for summer clothes, 3 for winter ones, 2 for the rest. */
+export const warmth = (p: Piece) => (/wool|cashmere|down|puffer|parka|fleece|knit|merino|sweater|jumper|hoodie|winter|flannel|quilted|roll neck|shearling/i.test(about(p)) ? 3 : /linen|summer|tank|vest|shorts|sandal|sleeveless|slip/i.test(about(p)) ? 1 : 2);
 export const quiet = new Set(['Black', 'White', 'Grey', 'Navy', 'Indigo', 'Sand', 'Cream', 'Oat', 'Brown', 'Cognac']);
 
 export interface Sky { temp?: number; rain?: boolean }
@@ -26,6 +27,8 @@ interface Wish extends Sky {
   want?: Slot[];
   /** Looks already shown, as made by `lookKey`. */
   seen?: Iterable<string>;
+  /** Anything else that makes one look better than another. A strong preference is about 100. */
+  prefer?: (pieces: Piece[]) => number;
   random?: () => number;
 }
 export const lookKey = (pieces: Piece[]) => pieces.map((p) => p.id).sort().join();
@@ -62,13 +65,13 @@ export function mix(d: Data, wish: Wish = {}): Piece[] {
   if (!two && !one) return [];
   const pick = (s: Slot) => { const all = pool(s); return all[Math.floor(random() * all.length)]; };
   let best: { pieces: Piece[]; score: number } | undefined;
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < (wish.prefer ? 600 : 90); i++) {
     const base: Slot[] = one && (!two || random() < Math.min(0.4, dresses.length / (tops.length + dresses.length))) ? ['dress'] : ['top', 'bottom'];
     const layer = kept.has('layer') || want.includes('layer') || (!skip.includes('layer') && (temp === undefined ? random() < 0.6 : temp < 17 || !!rain));
     const extra = kept.has('extra') || want.includes('extra') || (!skip.includes('extra') && random() < 0.5);
     const slots = [...base, 'shoes' as Slot, ...(layer ? ['layer' as Slot] : []), ...(extra ? ['extra' as Slot] : [])];
     const pieces = order.filter((s) => slots.includes(s)).map(pick).filter((p) => p !== undefined);
-    const score = rate(pieces, d, wish) / pieces.length + random() * 9 - (seen.has(lookKey(pieces)) ? 1000 : 0);
+    const score = rate(pieces, d, wish) / pieces.length + random() * 9 + (wish.prefer?.(pieces) ?? 0) - (seen.has(lookKey(pieces)) ? 1000 : 0);
     if (!best || score > best.score) best = { pieces, score };
   }
   return best!.pieces;

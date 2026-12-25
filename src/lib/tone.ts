@@ -20,6 +20,15 @@ const named = Object.entries(shades).flatMap(([name, all]) => all.map(([r, g, b]
 /** Names that people wouldn't call two different colours. */
 const family: Record<string, string> = { White: 'pale', Cream: 'pale', Oat: 'pale', Sand: 'earth', Brown: 'earth', Cognac: 'earth', Orange: 'earth', Navy: 'blue', Blue: 'blue', Indigo: 'blue', Red: 'red', Burgundy: 'red', Green: 'green', Olive: 'green', Black: 'dark', Grey: 'grey' };
 
+/** The nearest name for one colour, and how far off it is. */
+function nearest([L, A, B]: [number, number, number]) {
+  let best = named[0], near = Infinity;
+  // Folds and shadows change how light a fabric looks far more than its hue.
+  for (const c of named) { const q = Math.hypot((L - c.at[0]) * 0.55, A - c.at[1], B - c.at[2]); if (q < near) { near = q; best = c; } }
+  return best.name;
+}
+export const nameOf = (r: number, g: number, b: number) => nearest(lab(r, g, b));
+
 /** Two colours with the same kin pass for one another in a wardrobe. */
 export const kin = (colour: string) => family[colour] ?? colour;
 
@@ -35,11 +44,8 @@ export function nameColour(px: Uint8ClampedArray, w: number, h: number): string 
     const middle = Math.exp(-(((x / w - 0.5) / 0.26) ** 2 + ((y / h - 0.5) / 0.3) ** 2));
     const weight = plain ? (alpha[i] / 255) * (0.35 + middle) : middle;
     if (weight < 0.05) continue;
-    const [L, A, B] = lab(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
-    let best = named[0], near = Infinity;
-    // Folds and shadows change how light a fabric looks far more than its hue.
-    for (const c of named) { const q = Math.hypot((L - c.at[0]) * 0.55, A - c.at[1], B - c.at[2]); if (q < near) { near = q; best = c; } }
-    votes.set(best.name, (votes.get(best.name) ?? 0) + weight);
+    const name = nameOf(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+    votes.set(name, (votes.get(name) ?? 0) + weight);
     all += weight;
   }
   if (!all) return undefined;
@@ -52,14 +58,48 @@ export function nameColour(px: Uint8ClampedArray, w: number, h: number): string 
   return [...votes].filter(([n]) => kin(n) === first[0]).sort((a, b) => b[1] - a[1])[0][0];
 }
 
+/** A small copy of a photo, as pixels. */
+export async function pixels(photo: Blob | NewPhoto): Promise<ImageData> {
+  const bitmap = await createImageBitmap(photo instanceof Blob ? photo : new Blob([photo.data], { type: photo.type }));
+  const scale = Math.min(1, 220 / Math.max(bitmap.width, bitmap.height)), w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+  return ctx.getImageData(0, 0, w, h);
+}
+
 /** Reads a photo's colour on this device. Never fails: a photo it can't read just has no colour. */
 export async function readColour(photo: Blob | NewPhoto): Promise<string | undefined> {
-  try {
-    const bitmap = await createImageBitmap(photo instanceof Blob ? photo : new Blob([photo.data], { type: photo.type }));
-    const scale = Math.min(1, 220 / Math.max(bitmap.width, bitmap.height)), w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
-    const ctx = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!;
-    ctx.drawImage(bitmap, 0, 0, w, h);
-    bitmap.close();
-    return nameColour(ctx.getImageData(0, 0, w, h).data, w, h);
-  } catch { return undefined; }
+  try { const { data, width, height } = await pixels(photo); return nameColour(data, width, height); } catch { return undefined; }
+}
+
+export interface Tone { name: string; hex: string; /** How much of the picture it is, from 0 to 1. */ share: number }
+const hex = (rgb: number[]) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+/** One spot of a picture, averaged over its neighbours. */
+export function toneAt({ data, width: w, height: h }: ImageData, x: number, y: number): Tone {
+  const sum = [0, 0, 0];
+  let n = 0;
+  for (let j = Math.max(0, y - 2); j <= Math.min(h - 1, y + 2); j++) for (let i = Math.max(0, x - 2); i <= Math.min(w - 1, x + 2); i++, n++) for (let k = 0; k < 3; k++) sum[k] += data[(j * w + i) * 4 + k];
+  const rgb = sum.map((v) => v / Math.max(1, n));
+  return { name: nameOf(rgb[0], rgb[1], rgb[2]), hex: hex(rgb), share: 0.2 };
+}
+/** The colours that make a picture what it is, the strongest first. A small bright patch counts for more than a large grey one. */
+export function tones({ data, width, height }: ImageData, most = 5): Tone[] {
+  const found = new Map<string, { n: number; rgb: number[]; vivid: number }>(), all = width * height;
+  for (let i = 0; i < all; i++) {
+    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2], at = lab(r, g, b), name = nearest(at);
+    const f = found.get(name) ?? { n: 0, rgb: [0, 0, 0], vivid: 0 };
+    f.n++; f.rgb[0] += r; f.rgb[1] += g; f.rgb[2] += b; f.vivid += Math.hypot(at[1], at[2]);
+    found.set(name, f);
+  }
+  const list = [...found].map(([name, f]) => ({ name, hex: hex(f.rgb.map((v) => v / f.n)), share: f.n / all, pull: (f.n / all) * (1 + (f.vivid / f.n) * 14) })).filter((t) => t.share > 0.025).sort((a, b) => b.pull - a.pull);
+  // Two names for nearly the same colour would only repeat each other.
+  return list.filter((t, i) => list.findIndex((o) => kin(o.name) === kin(t.name)) === i).slice(0, most).map(({ name, hex, share }) => ({ name, hex, share }));
+}
+/** How close a piece's colour is to one from a picture, from 0 to 1. */
+export function match(colour: string | undefined, tone: string): number {
+  if (!colour || !shades[colour]) return colour === 'Multi' ? 0.3 : 0;
+  if (colour === tone) return 1;
+  const near = Math.min(...named.filter((c) => c.name === colour).flatMap((a) => named.filter((c) => c.name === tone).map((b) => Math.hypot((a.at[0] - b.at[0]) * 0.55, a.at[1] - b.at[1], a.at[2] - b.at[2]))));
+  return Math.exp(-((near / 0.045) ** 2)) * 0.9;
 }
