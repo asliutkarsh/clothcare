@@ -34,7 +34,7 @@ function Asks({ entry }: { entry: Entry }) {
 export function FeelCard() {
   const d = useData();
   const { attempt } = useDialogs();
-  const now = today(), ask = d.settings.askFeel === false || d.settings.sample && !d.entries.length ? undefined : toAsk(d, now, addDays(now, -1), new Date().getHours());
+  const now = today(), ask = d.settings.askFeel === false ? undefined : toAsk(d, now, addDays(now, -1), new Date().getHours());
   const [held, hold] = useState<string>();
   if (ask && !held) hold(ask.id);
   const entry = d.entries.find((e) => e.id === (held ?? ask?.id)), f = entry?.feel;
