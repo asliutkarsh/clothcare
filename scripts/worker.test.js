@@ -35,3 +35,51 @@ test('a person who opens the address gets the page about it', async () => {
   const res = await ask('/mcp', { headers: { Accept: 'text/html,*/*' } });
   expect([res.status, res.headers.get('Location')]).toEqual([302, '/connect']);
 });
+
+const O = 'https://clothcare.pages.dev', post = (path, headers = {}, body = '{"model":"m"}') => ask(path, { method: 'POST', body, headers: { Origin: O, 'Content-Type': 'application/json', 'X-Ai-Key': 'my-own-key', ...headers } });
+test('a question for an AI goes to one fixed address, with the person’s own key', async () => {
+  get.mockClear();
+  get.mockImplementation(async () => new Response('{"ok":true}', { status: 200, headers: { 'Set-Cookie': 'a=1', 'Access-Control-Allow-Origin': '*' } }));
+  const res = await post('/ai/openai', { Cookie: 'c=1', 'X-Forwarded-For': '1.2.3.4' });
+  expect([res.status, await res.text(), res.headers.get('Set-Cookie'), res.headers.get('Access-Control-Allow-Origin'), res.headers.get('Cache-Control')]).toEqual([200, '{"ok":true}', null, null, 'no-store']);
+  expect(get.mock.calls[0][0]).toBe('https://api.openai.com/v1/responses');
+  expect(get.mock.calls[0][1]).toMatchObject({ method: 'POST', redirect: 'manual' });
+  expect(get.mock.calls[0][1].headers).toEqual({ Authorization: 'Bearer my-own-key', 'User-Agent': 'ClothCare', Accept: 'application/json', 'Content-Type': 'application/json' });
+  await post('/ai/opencode-go', { 'X-Ai-Talk': 'abc-123' });
+  expect(get.mock.calls[1][0]).toBe('https://opencode.ai/inference/go/openai/v1/chat/completions');
+  expect(get.mock.calls[1][1].headers['x-opencode-session']).toBe('abc-123');
+  await post('/ai/azure', { 'X-Ai-At': 'mine.openai.azure.com' });
+  expect([get.mock.calls[2][0], get.mock.calls[2][1].headers['api-key']]).toEqual(['https://mine.openai.azure.com/openai/v1/responses', 'my-own-key']);
+  await post('/ai/cloudflare/models', { 'X-Ai-At': 'a'.repeat(32) });
+  expect(get.mock.calls[3][0]).toContain(`/accounts/${'a'.repeat(32)}/ai/models/search`);
+  expect(get.mock.calls[3][1].body).toBeUndefined();
+});
+
+test('it can’t be used for anything else, or by anyone else', async () => {
+  get.mockClear();
+  get.mockImplementation(async () => new Response('{}'));
+  for (const [path, headers, status] of [
+    ['/ai/openai', { Origin: 'https://evil.example' }, 405], ['/ai/openai', { Origin: '' }, 405], ['/ai/other', {}, 404], ['/ai/', {}, 404], ['/ai/constructor', {}, 404], ['/ai/openai/files', {}, 404], ['/ai/openai/models/x', {}, 404], ['/ai/azure/models', { 'X-Ai-At': 'mine.openai.azure.com' }, 404],
+    ['/ai/openai', { 'X-Ai-Key': '' }, 401], ['/ai/openai', { 'X-Ai-Key': 'has a space in it' }, 401], ['/ai/azure', { 'X-Ai-At': 'evil.example' }, 400], ['/ai/azure', { 'X-Ai-At': 'evil.example/a.openai.azure.com' }, 400], ['/ai/azure', { 'X-Ai-At': 'evil.example#.openai.azure.com' }, 400], ['/ai/cloudflare', { 'X-Ai-At': '../../user/tokens' }, 400],
+  ]) expect([path, JSON.stringify(headers), (await post(path, headers)).status]).toEqual([path, JSON.stringify(headers), status]);
+  expect((await ask('/ai/openai', { headers: { 'X-Ai-Key': 'my-own-key' } })).status).toBe(405);
+  expect((await ask('/ai/openai', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } })).status).toBe(405);
+  expect((await post('/ai/openai', {}, 'x'.repeat(12_000_001))).status).toBe(413);
+  expect(get).not.toHaveBeenCalled();
+  // A redirect could take the key somewhere else.
+  get.mockImplementation(async () => new Response(null, { status: 302, headers: { Location: 'https://evil.example' } }));
+  expect((await post('/ai/openai')).status).toBe(502);
+  get.mockImplementation(async () => { throw new Error('down'); });
+  expect((await post('/ai/openai')).status).toBe(502);
+});
+
+test('a page may only run its own scripts and talk to the places it needs', async () => {
+  const w = site({ '/index.html': ['text/html; charset=utf-8', '"a"', '<script>let a=1</script><script type="module" src="/x.js"></script>', 0], '/a.js': ['text/javascript', '"b"', 'x', 0] }, 'https://project.test/functions/v1/mcp', get);
+  const csp = async (p) => (await w.fetch(new Request(O + p), {})).headers.get('Content-Security-Policy');
+  const policy = await csp('/wardrobe');
+  expect(policy).toMatch(/script-src 'self' 'sha256-[A-Za-z0-9+/]{43}=';/);
+  expect(policy).toContain('https://project.test wss://project.test');
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(policy).not.toMatch(/script-src[^;]*unsafe/);
+  expect(await csp('/a.js')).toBeNull();
+});

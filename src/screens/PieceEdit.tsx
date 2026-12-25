@@ -10,9 +10,11 @@ import { Page } from '../components/shell';
 import { Badge, Button, Field, Head, Icon, Pic, Select, Toggle, useBack } from '../components/ui';
 import { categoryWash } from '../data/rules';
 import { cleanTag, plural, readPrice, washChoices, washText } from '../lib/format';
-import { colours, pictures, readPhoto, toShot, type Shot as New } from '../lib/photos';
+import { colours, pictures, readPhoto, storedPhoto, toShot, type Shot as New } from '../lib/photos';
+import { readCare, readPiece } from '../lib/readers';
 import { readColour } from '../lib/tone';
 import { useAccount } from '../lib/account';
+import { useAi } from '../lib/ai';
 import { guessCategory, takeIncoming, type Arrival } from '../lib/shared';
 import { useData, useWide } from '../lib/store';
 
@@ -47,7 +49,9 @@ function Form({ id }: { id?: string }) {
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [guessed, setGuessed] = useState(false);
-  const camera = useRef<HTMLInputElement>(null), gallery = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null), gallery = useRef<HTMLInputElement>(null), tagPhoto = useRef<HTMLInputElement>(null);
+  const smart = useAi();
+  const [asking, setAsking] = useState<'photo' | 'label'>();
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => { setDirty(true); setF((o) => ({ ...o, [k]: v })); };
 
   const leaving = useGuard(dirty);
@@ -81,6 +85,43 @@ function Form({ id }: { id?: string }) {
     const row = typeof s === 'string' ? await db.photos.get(s) : s;
     if (!row) throw new Error('This photo isn’t on this device.');
     open(<CleanDialog photo={new Blob([row.data], { type: row.type })} onDone={(p) => { setDirty(true); setShots((v) => v.map((x) => (x === s ? toShot(p) : x))); }} />);
+  });
+
+  /** Fills in what is still empty, and says what that was. */
+  const fill = (got: Partial<typeof f>, more?: string) => {
+    const was = f, now = { ...f }, did: string[] = [];
+    for (const [k, word] of [['name', 'the name'], ['category', 'the category'], ['colour', 'the colour'], ['fabric', 'the fabric'], ['label', 'the care label'], ['careNotes', 'the care notes']] as const) {
+      const v = got[k];
+      if (!v || v === now[k] || (now[k] && !(k === 'colour' && guessed))) continue;
+      now[k] = v; did.push(word);
+    }
+    const tags = (got.tags ?? []).filter((t) => !now.tags.includes(t));
+    if (tags.length) { now.tags = [...now.tags, ...tags]; did.push(tags.length > 1 ? 'tags' : 'a tag'); }
+    if (!did.length) return toast(more ?? 'Nothing to add. It was all filled in already.');
+    const had = guessed;
+    setF(now); setDirty(true); setGuessed(false);
+    toast(`Filled in ${new Intl.ListFormat('en-GB').format(did)}. Check it before you save.`, () => { setF(was); setGuessed(had); });
+  };
+  const fromPhoto = () => attempt(async () => {
+    if (!smart) return;
+    setAsking('photo');
+    try {
+      const all = (await Promise.all(shots.slice(0, 2).map((s) => (typeof s === 'string' ? storedPhoto(s) : s)))).filter((p) => p !== undefined);
+      if (!all.length) throw new Error('This photo isn’t on this device.');
+      const got = await readPiece(smart, all, d.settings.categories);
+      if (!got) throw new Error('No clothes were recognised in this photo. Try one that shows the whole piece.');
+      fill(got);
+    } finally { setAsking(undefined); }
+  });
+  const fromLabel = (files: FileList | null) => attempt(async () => {
+    const [file] = pictures(files);
+    if (!file || !smart) return;
+    setAsking('label');
+    try {
+      const got = await readCare(smart, await readPhoto(file));
+      if (!got) throw new Error('That label couldn’t be read. Try again closer, flat and in good light.');
+      fill({ label: labelKey(got.label), fabric: got.fabric, careNotes: got.notes }, 'The label says what you already had.');
+    } finally { setAsking(undefined); }
   });
 
   const price = readPrice(f.price);
@@ -130,12 +171,14 @@ function Form({ id }: { id?: string }) {
             {i === 0 ? <figcaption>Cover</figcaption> : <button type="button" className="mk-cover" onClick={() => { setDirty(true); setShots((v) => [s, ...v.filter((x) => x !== s)]); }}>Make cover</button>}
             <button type="button" className="wand" aria-label={`Clean the background of photo ${i + 1}`} title="Clean background" onClick={() => void clean(s)}><Icon name="wand" /></button>
             <button type="button" className="rm" aria-label={`Remove photo ${i + 1}`} onClick={() => { setDirty(true); setShots((v) => v.filter((x) => x !== s)); }}><Icon name="x" /></button></figure>)}</div>}
+          {smart && shots.length > 0 && <Button tone="ink" disabled={!!asking || busy} onClick={() => void fromPhoto()}><span className="spinlabel"><Icon name="sparkles" />{asking === 'photo' ? `${smart.provider.name} is looking…` : 'Fill in from the photo'}</span></Button>}
           {shots.length < MAX_PHOTOS && <div className="dropzone" data-small={shots.length > 0} onDragOver={(e) => { e.preventDefault(); e.currentTarget.dataset.over = 'true'; }} onDragLeave={(e) => { delete e.currentTarget.dataset.over; }} onDrop={(e) => { e.preventDefault(); delete e.currentTarget.dataset.over; void add(e.dataTransfer.files); }}>
             {!shots.length && <><span className="dz-ic"><Icon name={wide ? 'photo' : 'camera'} /></span><h3>{wide ? 'Drop photos here' : 'Start with a photo'}</h3><p>{wide ? 'JPG, PNG or WebP. A plain background and daylight look best.' : 'Lay it flat or hang it up, in daylight if you can.'}</p></>}
             <div className="dz-btn">{!wide && <Button size={shots.length ? 'md' : 'lg'} disabled={busy} onClick={() => camera.current?.click()}>Take photo</Button>}<Button size={wide || shots.length ? 'md' : 'lg'} tone={wide ? 'solid' : 'outline'} disabled={busy} onClick={() => gallery.current?.click()}>{wide ? 'Choose photos' : 'Gallery'}</Button></div>
             {wide && !shots.length && <small>or drag, drop and paste</small>}
           </div>}
           {!id && !shots.length && <Link className="more manylink" to="/wardrobe/new/many" replace>Got a pile? Add many at once <Icon name="arrow" /></Link>}
+          {smart && !id && !shots.length && <Link className="more manylink" to="/wardrobe/new/order" replace>Just bought it? Read the receipt <Icon name="arrow" /></Link>}
           <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const x = [...(e.target.files ?? [])]; e.target.value = ''; void add(x); }} />
           <input ref={gallery} type="file" accept="image/*" multiple hidden onChange={(e) => { const x = [...(e.target.files ?? [])]; e.target.value = ''; void add(x); }} />
         </aside>
@@ -145,7 +188,8 @@ function Form({ id }: { id?: string }) {
             <Field label="Piece name" value={f.name} maxLength={80} hint="A name you’ll recognise at a glance." error={tried ? errors.name : ''} onChange={(e) => set('name', e.target.value)} />
             <Select label="Category" value={f.category} onChange={(v) => set('category', v)} placeholder="Choose a category" options={cats} error={tried ? errors.category : ''} hint="Name and category are all you need." />
           </div>
-          <div className="form-sec">Details <small>Optional</small></div>
+          <div className="form-sec">Details <small>Optional</small>{smart && <button type="button" className="smartlink" disabled={!!asking} onClick={() => tagPhoto.current?.click()}><Icon name="camera" />{asking === 'label' ? 'Reading…' : 'Read the care label'}</button>}</div>
+          {smart && <input ref={tagPhoto} type="file" accept="image/*" hidden aria-label="Photo of the care label" onChange={(e) => { const x = e.target.files; void fromLabel(x).then(() => { if (tagPhoto.current) tagPhoto.current.value = ''; }); }} />}
           <div className="fgrid pairs">
             <Select label="Colour" value={f.colour} onChange={(v) => { setGuessed(false); set('colour', v); }} hint={guessed ? 'Read from the photo.' : undefined} placeholder="Choose" options={[...new Set([...Object.keys(colours), ...(f.colour ? [f.colour] : [])])]} />
             <Field label="Size" value={f.size} maxLength={20} list="sizes" placeholder="M, 28, EU 39" onChange={(e) => set('size', e.target.value)} />

@@ -10,7 +10,9 @@ import { Page } from '../components/shell';
 import { Button, Chip, Chips, Empty, Head, Icon, Pic, useBack } from '../components/ui';
 import { dayMonth, nearDay, plural } from '../lib/format';
 import { takeIncoming } from '../lib/shared';
+import { useAi } from '../lib/ai';
 import { readPhoto, toShot, type Shot } from '../lib/photos';
+import { readWorn } from '../lib/readers';
 import { lookPieces, useData, useWide } from '../lib/store';
 
 /** Logs a day from a photo: take it, then tick what is in it. */
@@ -29,7 +31,7 @@ export default function Snap() {
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const leaving = useGuard(!!shot || ids.length > 0);
-  const read = (file: File) => attempt(async () => { setBusy(true); try { setShot(toShot(await readPhoto(file))); } finally { setBusy(false); } });
+  const read = (file: File) => attempt(async () => { setBusy(true); try { setShot(toShot(await readPhoto(file))); setOthers([]); } finally { setBusy(false); } });
   // A photo shared from another app comes along.
   const once = useRef(false);
   useEffect(() => { if (once.current) return; once.current = true; const [file] = takeIncoming(); if (file) void read(file); }, []);
@@ -42,6 +44,21 @@ export default function Snap() {
   const toggle = (id: string) => setIds((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   // The same pieces as a saved look count as that look.
   const saved = d.outfits.find((o) => !o.draft && o.pieceIds.length === ids.length && o.pieceIds.every((x) => ids.includes(x)));
+  const smart = useAi();
+  const [looking, setLooking] = useState(false), [others, setOthers] = useState<string[]>([]);
+  const find = () => attempt(async () => {
+    if (!smart || !shot) return;
+    setLooking(true);
+    try {
+      const got = await readWorn(smart, shot, [...d.home].sort((a, b) => +planned.has(b.id) - +planned.has(a.id) || last(b.id).localeCompare(last(a.id))));
+      setOthers(got.others);
+      const fresh = got.ids.filter((x) => !ids.includes(x)), was = ids;
+      if (!got.ids.length) throw new Error('None of your pieces were recognised. Tick them yourself, or try a photo that shows the whole look.');
+      if (!fresh.length) return toast('That’s what you already ticked.');
+      setIds([...ids, ...fresh]);
+      toast(`Ticked ${plural(fresh.length, 'piece')}. Is that right?`, () => setIds(was));
+    } finally { setLooking(false); }
+  });
   const save = () => attempt(async () => {
     if (!ids.length) throw new Error('Tick what you’re wearing first.');
     setBusy(true);
@@ -65,6 +82,8 @@ export default function Snap() {
             {!shot && <p>A mirror photo is plenty. It’s only for you, and you can leave it out.</p>}
             <PhotoButtons onFile={(f) => void read(f)} busy={busy} again={!!shot} />
           </div>
+          {smart && shot && <Button tone="ink" disabled={looking || busy} onClick={() => void find()}><span className="spinlabel"><Icon name="sparkles" />{looking ? `${smart.provider.name} is looking…` : 'Find my pieces'}</span></Button>}
+          {others.length > 0 && <p className="msub">Not in your wardrobe yet: {new Intl.ListFormat('en-GB').format(others.map((x) => x.toLowerCase()))}.</p>}
           <label className="daterow"><span className="dl"><Icon name="calendar" />{nearDay(day)} · {dayMonth(day)}</span><span className="date-change">Change day</span>
             <input type="date" value={day} max={today()} min={addDays(today(), -3650)} aria-label="Day" onChange={(e) => { if (e.target.value) setDay(e.target.value); }} onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* opens by itself */ } }} />
           </label>

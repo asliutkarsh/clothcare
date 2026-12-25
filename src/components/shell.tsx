@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useNavigationType, useViewTransitionState } from 'react-router';
 import { today } from '../data/days';
 import { health } from '../data/stats';
 import { awayText, inDays, initials, plural } from '../lib/format';
 import { useAccount } from '../lib/account';
+import { cached } from '../lib/forecast';
+import { swapDue, swapText } from '../lib/season';
 import { useData, useWide } from '../lib/store';
 import { AccountDialog, LeaveDialog, syncText } from './account';
 import { useDialogs } from './dialog';
@@ -57,6 +59,8 @@ function useNotices() {
   else if (press) out.push({ icon: 'iron', title: `${plural(press, 'piece')} to press`, text: 'Open the laundry room', to: '/laundry' });
   if (trip) out.push({ icon: 'luggage', title: `${trip.name || trip.city}: ${inDays(trip.start).toLowerCase()}`, text: left ? `${plural(left, 'thing')} left to pack` : 'Open the trip', to: `/trips/${trip.id}` });
   for (const p of d.pieces) if (p.away?.back && p.away.back <= today()) out.push({ icon: 'undo', title: `${p.name} is due back`, text: awayText(p.away), to: `/wardrobe/${p.id}` });
+  const { place } = d.settings, turn = useMemo(() => swapDue(d, place && cached(place)), [d]);
+  if (turn) out.push({ icon: 'box', title: turn.to === 'cold' ? 'It’s getting colder' : 'It’s getting warmer', text: swapText(turn.swap), to: '/ideas/season' });
   if (idle.length && d.entries.length) out.push({ icon: 'shirt', title: `${plural(idle.length, 'piece')} not worn this past year`, text: 'Plan one, or let it go', to: '/let-go' });
   return out;
 }

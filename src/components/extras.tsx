@@ -7,6 +7,7 @@ import type { Away, Day, Gone, Piece } from '../data/types';
 import { cleanBackground } from '../lib/cutout';
 import { agoText, lookName, money, plural, readPrice, weekday } from '../lib/format';
 import { canSharePictures, download, native, sharePicture } from '../lib/native';
+import { boxes, LOOSE } from '../lib/season';
 import { lookPieces, useData } from '../lib/store';
 import { planWeek } from '../lib/suggest';
 import { skyIcon, useWeather } from '../lib/weather';
@@ -110,6 +111,7 @@ const places: [Away['how'], IconName, string, string, string][] = [['lent', 'use
 
 /** Takes a piece out of suggestions and the laundry for a while, without it leaving the wardrobe. */
 export function AwayDialog({ piece }: { piece: Piece }) {
+  const d = useData();
   const { attempt, close, toast } = useDialogs();
   const [f, setF] = useState<Away>(() => piece.away ?? { how: 'lent', since: today() });
   const now = places.find(([k]) => k === f.how)!;
@@ -123,8 +125,9 @@ export function AwayDialog({ piece }: { piece: Piece }) {
       foot={<><span /><Button onClick={() => void save()}>Save</Button></>}>
       <div className="opts" role="radiogroup" aria-label="Where it is">{places.map(([k, icon, title, text]) => <button key={k} type="button" role="radio" aria-checked={f.how === k} className={`opt way${f.how === k ? ' on' : ''}`} onClick={() => setF({ ...f, how: k })}><span className="act-ic"><Icon name={icon} /></span><span className="opt-txt"><strong className="opt-title">{title}</strong><span>{text}</span></span><span className="radio"><Icon name="check" /></span></button>)}</div>
       <div className="fgrid pairs">
-        <Field label={now[4]} value={f.where ?? ''} maxLength={40} placeholder="Optional" onChange={(e) => setF({ ...f, where: e.target.value })} />
+        <Field label={now[4]} value={f.where ?? ''} maxLength={40} placeholder="Optional" list={f.how === 'stored' ? 'boxes' : undefined} onChange={(e) => setF({ ...f, where: e.target.value })} />
         <Field label="Due back" type="date" min={today()} value={f.back ?? ''} onChange={(e) => setF({ ...f, back: e.target.value })} />
+        <datalist id="boxes">{boxes(d).map((b) => b.name !== LOOSE && <option key={b.name} value={b.name} />)}</datalist>
       </div>
     </Modal>
   );

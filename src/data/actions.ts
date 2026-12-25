@@ -100,6 +100,14 @@ export const setAway = (id: string, away?: Away): Promise<() => Promise<unknown>
     return () => db.pieces.update(id, { away: piece.away, ...touch() });
   });
 
+/** Puts pieces in a box, or with no box named, takes them out again. Returns a way to undo it. */
+export const setBox = (ids: string[], box?: string): Promise<() => Promise<unknown>> =>
+  db.transaction('rw', db.pieces, async () => {
+    const was = await db.pieces.where('id').anyOf(ids).toArray(), where = box?.trim();
+    await db.pieces.bulkPut(was.map((p) => ({ ...p, away: where === undefined ? undefined : { how: 'stored' as const, since: p.away?.how === 'stored' ? p.away.since : today(), where: where || undefined }, ...touch() })));
+    return () => db.transaction('rw', db.pieces, async () => { for (const p of was) await db.pieces.update(p.id, { away: p.away, ...touch() }); });
+  });
+
 /** Adds something to the wishlist. It is a piece like any other, only not in the wardrobe yet. */
 export const addWish = (input: PieceInput, link?: string, photos: NewPhoto[] = []) => addPiece({ ...input, archived: true, wish: { on: today(), link } }, photos);
 

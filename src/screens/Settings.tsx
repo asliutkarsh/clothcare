@@ -14,6 +14,7 @@ import { dayMonthYear, plural, currencies, washChoices } from '../lib/format';
 import { apk, askTour } from '../lib/front';
 import { toDay } from '../data/days';
 import { useAccount, wipeEverything } from '../lib/account';
+import { useAi } from '../lib/ai';
 import { applyTheme, native } from '../lib/native';
 import { reminderAt, setReminder } from '../lib/reminder';
 import { useData, useWide } from '../lib/store';
@@ -34,6 +35,7 @@ export default function Settings() {
   const { open, attempt, confirm, toast } = useDialogs();
   const go = useNavigate();
   const account = useAccount();
+  const smart = useAi();
   const [name, setName] = useState(s.name);
   const [town, setTown] = useState(s.place?.name ?? '');
   const save = (patch: Partial<Omit<Prefs, 'id'>>) => void attempt(() => saveSettings(patch));
@@ -67,7 +69,12 @@ export default function Settings() {
         <div className="scol">
           <AccountCard />
           <section className="scard">
-            <div className="scard-head"><h3>Claude and other assistants</h3><Badge>New</Badge></div>
+            <div className="scard-head"><h3>AI features</h3>{smart ? <Badge tone="clean" dot>{smart.provider.name}</Badge> : <Badge>New</Badge>}</div>
+            <p className="data-desc">Recognises your clothes in photos, reads labels and receipts, and answers when you ask what to wear. You bring the key, and it stays on this device.</p>
+            <div className="data-actions"><Button tone={smart ? 'outline' : 'ink'} arrow={!smart} to="/settings/ai">{smart ? 'Change' : 'Add your key'}</Button>{smart && <Button tone="ink" to="/ideas/ask">Ask something</Button>}</div>
+          </section>
+          <section className="scard">
+            <div className="scard-head"><h3>Claude and other assistants</h3></div>
             <p className="data-desc">Ask Claude what to wear, plan your week in a sentence, or check a coat before you buy it.</p>
             <div className="data-actions"><Button tone="ink" arrow to="/connect">Connect one</Button></div>
           </section>

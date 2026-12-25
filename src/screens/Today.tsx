@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router';
 import { updatePiece, saveOutfit } from '../data/actions';
@@ -14,7 +14,9 @@ import { Page } from '../components/shell';
 import { Badge, Bar, Button, Empty, Icon, IconButton, LookPic, MoreLink, OutfitRow, SectionTitle } from '../components/ui';
 import { awayText, dayMonth, inDays, lookName, money, nearDay, plural, range, weekday, weekdayLong } from '../lib/format';
 import { useAccount } from '../lib/account';
+import { useAi } from '../lib/ai';
 import { useData, useWide } from '../lib/store';
+import { swapDue, swapText } from '../lib/season';
 import { todayLook } from '../lib/suggest';
 import { clearSample, loadSample } from '../lib/sample';
 import { EntryPic, SnapDialog } from '../components/diary';
@@ -32,8 +34,10 @@ export default function Today() {
   const { open, attempt } = useDialogs();
   const { wear, back: home } = useWear();
   const account = useAccount();
+  const smart = useAi();
   const weather = useWeather(d.settings.place);
   const [busy, setBusy] = useState(false);
+  const turn = useMemo(() => swapDue(d, weather), [d, weather]);
   const now = today();
   const first = d.settings.name.split(' ')[0];
 
@@ -84,6 +88,8 @@ export default function Today() {
           : !d.settings.place && <Link className="weather" to="/settings#place"><span className="wic"><Icon name="cloud-sun" /></span><div><b>Add weather</b><span>Set your town</span></div></Link>}
       </div>
       <Firsts />
+      {smart && <Link className="askrow" to="/ideas/ask"><Icon name="sparkles" /><span>{wide ? 'What’s the occasion? Or say what you wore' : 'What’s the occasion?'}</span><Icon name="arrow" /></Link>}
+      {turn && <Link className="askrow turnrow" to="/ideas/season"><Icon name={turn.to === 'cold' ? 'snow' : 'sun'} /><span><b>It’s getting {turn.to === 'cold' ? 'colder' : 'warmer'}.</b> {swapText(turn.swap)}</span><Icon name="arrow" /></Link>}
       <div className="grid">
         <div className="col">
           {look ? (

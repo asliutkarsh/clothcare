@@ -142,6 +142,8 @@ export interface Settings {
   challenge?: Challenge;
   /** Challenges they finished, oldest first. */
   medals?: Medal[];
+  /** The last time they swapped seasons, or said it wasn't needed. */
+  swapped?: { to: 'warm' | 'cold'; on: Day };
   /** Insight cards the person has switched off. */
   hiddenInsights: string[];
   /** True while the sample wardrobe is loaded. */

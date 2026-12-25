@@ -5,6 +5,7 @@ import { here } from '../data/days';
 import { db, getSettings, inSample, saveSettings } from '../data/db';
 import { changes, forgetAccount, joinAccount, leaveAccount, Stopped, sync } from '../data/sync';
 import * as cloud from './cloud';
+import { forgetKeys } from './ai';
 import { photoArrived } from './photos';
 import { clearSample } from './sample';
 
@@ -111,7 +112,8 @@ async function settled(what: string) {
 /** With `wipe` the wardrobe leaves this device, but only once the account has all of it. */
 export async function leave(wipe: boolean) {
   if (wipe) await settled('Some changes haven’t reached your account yet, so nothing was removed. Try again once you’re online.');
-  if (wipe) await forgetAccount(true); else await leaveAccount();
+  // Keys for the AI features belong to whoever is leaving, too.
+  if (wipe) { await forgetAccount(true); forgetKeys(); } else await leaveAccount();
   set('idle');
   void listen();
   await cloud.signOut().catch(() => {});
@@ -129,6 +131,7 @@ export async function closeAccount() {
 /** Empties the wardrobe, and the account with it. */
 export async function wipeEverything() {
   await clearEverything();
+  forgetKeys();
   void syncNow();
 }
 export const { changePassword, apps, disconnect } = cloud;

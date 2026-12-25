@@ -9,12 +9,15 @@ import { Button, Chip, Chips, Head, Icon, IconButton, useBack } from '../compone
 import { cleanBackground } from '../lib/cutout';
 import { plural } from '../lib/format';
 import { slotOf, type Slot } from '../lib/mix';
+import { useAi } from '../lib/ai';
+import { AskError } from '../lib/ask';
 import { colours, pictures, readPhoto, toShot, type Shot } from '../lib/photos';
+import { readPiece } from '../lib/readers';
 import { guessCategory, takeIncoming, type Arrival } from '../lib/shared';
 import { useData, useWide } from '../lib/store';
 import { readColour } from '../lib/tone';
 
-interface Draft { key: string; shots: Shot[]; /** The photos before their backgrounds were taken off. */ before?: Shot[]; name: string; category: string; colour: string }
+interface Draft { key: string; shots: Shot[]; /** The photos before their backgrounds were taken off. */ before?: Shot[]; name: string; category: string; colour: string; fabric?: string; tags?: string[]; /** Has been filled in from its photos. */ read?: boolean }
 const MOST = 60;
 const one: Record<Slot, string> = { layer: 'layer', top: 'top', dress: 'dress', bottom: 'bottoms', shoes: 'shoes', extra: 'accessory' };
 
@@ -110,6 +113,34 @@ export default function AddMany() {
     if (kept) toast(`${plural(kept, 'photo')} stayed as ${kept === 1 ? 'it was' : 'they were'}. ${kept === 1 ? 'Its background wasn’t' : 'Their backgrounds weren’t'} plain enough.`);
   });
 
+  const smart = useAi(), unread = list.filter((x) => !x.read);
+  /** Three at a time, and slower when the company asks for that. What the person typed stays. */
+  const fill = () => attempt(async () => {
+    if (!smart) return;
+    const todo = [...unread], of = todo.length;
+    let n = 0, blind = 0, stop: unknown;
+    setBusy({ what: `${smart.provider.name} is looking`, n: 0, of });
+    const work = async () => {
+      for (let x = todo.shift(); x && !stop && live.current; x = todo.shift()) {
+        for (let tries = 0; ; tries++) {
+          try {
+            const got = await readPiece(smart, x.shots, cats), { key } = x;
+            if (got) setList((v) => v.map((y) => (y.key === key ? { ...y, name: y.name.trim() || got.name, category: y.category || got.category, colour: got.colour || y.colour, fabric: got.fabric || undefined, tags: got.tags, read: true } : y))); else blind++;
+            break;
+          } catch (e) {
+            if (e instanceof AskError && e.kind === 'limit' && tries < 4 && live.current) { await new Promise((ok) => setTimeout(ok, 12_000)); continue; }
+            if (e instanceof AskError && (e.kind === 'refused' || e.kind === 'muddle')) { blind++; break; }
+            stop = e; break;
+          }
+        }
+        setBusy({ what: `${smart.provider.name} is looking`, n: ++n, of });
+      }
+    };
+    try { await Promise.all([work(), work(), work()]); } finally { setBusy(undefined); }
+    if (stop) throw stop;
+    toast(blind ? `${plural(blind, 'photo')} couldn’t be recognised. The rest is filled in.` : 'Filled in. Check the names before you save.');
+  });
+
   const save = () => attempt(async () => {
     setTried(true);
     if (blank) {
@@ -119,7 +150,7 @@ export default function AddMany() {
     setBusy({ what: 'Saving', n: 0, of: 0 });
     let ids: string[];
     try {
-      ids = await addPieces(list.map((x, i) => ({ input: { name: names[i], category: x.category, colour: x.colour || undefined }, photos: x.shots.map(({ type, data }) => ({ type, data })) })));
+      ids = await addPieces(list.map((x, i) => ({ input: { name: names[i], category: x.category, colour: x.colour || undefined, fabric: x.fabric, tags: x.tags ?? [] }, photos: x.shots.map(({ type, data }) => ({ type, data })) })));
     } finally { setBusy(undefined); }
     leaving();
     void navigator.storage?.persist?.();
@@ -141,7 +172,7 @@ export default function AddMany() {
       {list.length > 0 && <>
         <div className="manybar">
           {blank > 0 ? <div className="manyset"><span id="set-all">Put {blank === list.length ? 'all of them' : blank === 1 ? 'the last one' : `the other ${blank}`} in</span><Chips role="group" aria-labelledby="set-all">{cats.map((c) => <Chip key={c} onClick={() => setList((v) => v.map((x) => (x.category ? x : { ...x, category: c })))}>{c}</Chip>)}</Chips></div> : <span className="manyset"><Icon name="checks" />Everything has a place.</span>}
-          <div className="manytools"><Button size="sm" tone="outline" disabled={!!busy} onClick={() => input.current?.click()}>More photos</Button>{cleaned ? <Button size="sm" tone="outline" disabled={!!busy} onClick={() => setList((v) => v.map((x) => (x.before ? { ...x, shots: x.before, before: undefined } : x)))}>Put backgrounds back</Button> : <Button size="sm" tone="outline" disabled={!!busy} onClick={() => void clean()}>Clean backgrounds</Button>}</div>
+          <div className="manytools">{smart && <Button size="sm" tone="ink" disabled={!!busy || !unread.length} onClick={() => void fill()}><span className="spinlabel"><Icon name="sparkles" />{unread.length ? 'Fill in for me' : 'Filled in'}</span></Button>}<Button size="sm" tone="outline" disabled={!!busy} onClick={() => input.current?.click()}>More photos</Button>{cleaned ? <Button size="sm" tone="outline" disabled={!!busy} onClick={() => setList((v) => v.map((x) => (x.before ? { ...x, shots: x.before, before: undefined } : x)))}>Put backgrounds back</Button> : <Button size="sm" tone="outline" disabled={!!busy} onClick={() => void clean()}>Clean backgrounds</Button>}</div>
         </div>
         {busy && busy.of > 0 && <div className="manybusy" role="status"><span>{label}</span><i><b style={{ width: `${(busy.n / busy.of) * 100}%` }} /></i></div>}
         <ul className="many" {...over}><AnimatePresence initial={false} mode="popLayout">{list.map((x, i) => (

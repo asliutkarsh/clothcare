@@ -1,9 +1,9 @@
 /* Ideas: looks from a picture, the capsule maker, challenges */
-:is(.s-ideas,.s-picture,.s-capsule,.s-challenge) .page { flex:1; min-height:0; padding:18px 36px 32px 40px; display:flex; flex-direction:column; gap:20px; }
-:is(.s-ideas,.s-picture,.s-capsule,.s-challenge) .htitle { margin-top:6px; font-family:var(--font-display); font-size:38px; font-weight:700; letter-spacing:var(--tracking-tight); line-height:1.03; }
-:is(.s-ideas,.s-picture,.s-capsule,.s-challenge) .hsub { margin-top:6px; max-width:620px; font-size:13px; line-height:1.45; color:var(--color-ink-soft); text-wrap:pretty; }
-:is(.s-ideas,.s-picture,.s-capsule,.s-challenge) .hactions { display:flex; align-items:center; gap:9px; flex:none; }
-:is(.s-ideas,.s-picture,.s-capsule,.s-challenge) .sec-title { font-family:var(--font-display); font-size:18px; font-weight:700; letter-spacing:var(--tracking-snug); } :is(.s-capsule,.s-challenge) .sec-title small { margin-left:8px; font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:.02em; color:var(--color-ink-faint); }
+:is(.s-ideas,.s-picture,.s-capsule,.s-challenge,.s-ask,.s-order,.s-season) .page { flex:1; min-height:0; padding:18px 36px 32px 40px; display:flex; flex-direction:column; gap:20px; }
+:is(.s-ideas,.s-picture,.s-capsule,.s-challenge,.s-ask,.s-order,.s-season) .htitle { margin-top:6px; font-family:var(--font-display); font-size:38px; font-weight:700; letter-spacing:var(--tracking-tight); line-height:1.03; }
+:is(.s-ideas,.s-picture,.s-capsule,.s-challenge,.s-ask,.s-order,.s-season) .hsub { margin-top:6px; max-width:620px; font-size:13px; line-height:1.45; color:var(--color-ink-soft); text-wrap:pretty; }
+:is(.s-ideas,.s-picture,.s-capsule,.s-challenge,.s-ask,.s-order,.s-season) .hactions { display:flex; align-items:center; gap:9px; flex:none; }
+:is(.s-ideas,.s-picture,.s-capsule,.s-challenge,.s-ask,.s-order,.s-season) .sec-title { font-family:var(--font-display); font-size:18px; font-weight:700; letter-spacing:var(--tracking-snug); } :is(.s-capsule,.s-challenge) .sec-title small { margin-left:8px; font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:.02em; color:var(--color-ink-faint); }
 :is(.s-picture,.s-challenge,.s-ideas) .mixacts { flex-wrap:wrap; }
 
 /* Today's dare */
@@ -15,7 +15,7 @@
 .dare.big { grid-template-columns:210px minmax(0,1fr); gap:28px; padding:14px; } .dare.big .dare-pic { min-height:226px; border-radius:20px; } .dare.big h3 { font-size:34px; margin-top:8px; } .dare.big p { font-size:14.5px; margin-top:8px; } .dare.big .dare-acts { margin-top:20px; }
 
 /* The four ways in */
-.ideagrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.ideagrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
 .idea { position:relative; display:flex; flex-direction:column; gap:5px; padding:12px 18px 20px 12px; border:1px solid var(--color-line); border-radius:var(--radius-xl); background:var(--color-surface); color:inherit; transition:border-color .2s; }
 .idea:hover { border-color:var(--color-line-strong); } .idea strong { margin:11px 26px 0 6px; font-family:var(--font-display); font-size:18px; font-weight:700; line-height:1.15; letter-spacing:var(--tracking-snug); } .idea strong em,.game h3 em,.gcard em { font-family:var(--font-serif); font-weight:500; font-style:italic; } .idea p { margin-left:6px; font-size:13px; line-height:1.45; color:var(--color-ink-soft); text-wrap:pretty; }
 .idea > .ic { position:absolute; right:16px; top:171px; font-size:16px; color:var(--color-ink-soft); transition:transform .2s; } .idea:hover > .ic { transform:translateX(3px); color:var(--color-accent); }
@@ -72,7 +72,7 @@
 
 @media (max-width:1240px) { .ideagrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:899px) {
-  :is(.s-ideas,.s-picture,.s-capsule,.s-challenge) .page { padding:6px 18px 24px; gap:18px; } :is(.s-ideas,.s-picture,.s-capsule,.s-challenge) .htitle { font-size:31px; margin-top:5px; }
+  :is(.s-ideas,.s-picture,.s-capsule,.s-challenge,.s-ask,.s-order,.s-season) .page { padding:6px 18px 24px; gap:18px; } :is(.s-ideas,.s-picture,.s-capsule,.s-challenge,.s-ask,.s-order,.s-season) .htitle { font-size:31px; margin-top:5px; }
   .dare.big { grid-template-columns:minmax(0,1fr); gap:0; padding:10px 10px 18px; } .dare.big .dare-pic { min-height:0; aspect-ratio:1.45; } .dare.big .dare-txt { padding:16px 8px 0; } .dare.big h3 { font-size:28px; margin-top:6px; } .dare.big .dare-acts { margin-top:15px; }
   .ideagrid { gap:10px; } .idea { padding:8px 10px 15px 8px; border-radius:22px; } .idea > .ic { display:none; } .idea-art { height:104px; border-radius:16px; margin-right:-2px; } .idea strong { margin:9px 4px 0; font-size:16px; } .idea p { margin-left:4px; font-size:12.5px; } .idea-art.game { padding:0 12px; } .idea-art.game .gdots li { width:17px; height:17px; font-size:10px; } .idea-art.game .gdots { gap:4px; } .idea-art.game b { font-size:42px; }
   .games { grid-template-columns:minmax(0,1fr); gap:11px; } .game { padding:17px; border-radius:22px; } .game-ic { margin-bottom:5px; }

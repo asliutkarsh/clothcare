@@ -47,6 +47,8 @@ npm run dev
 - `scripts` publishes the website, the MCP server and the download. `scripts/worker.js` is what serves the website.
 - `src/screens` has one file per screen, `src/components` the shared parts.
 - `src/lib/mix.ts` picks shuffled looks and fills a week, `recap.ts` writes the recap, `cutout.ts` clears plain backgrounds and `poster.ts` draws the pictures people share. `capsule.ts` finds the few pieces that make the most looks, `tone.ts` names the colours in a photo, `wish.ts` weighs up something on the wishlist, and `reminder.ts` writes the Android app's daily reminder. `shared.ts` takes in photos and links from other apps: `src/sw.js` receives them on the website, and `ShareInPlugin.java` on Android. All of it runs on the device.
+- `src/lib/ai.ts` lists the AI companies people can use with their own key and keeps the key in localStorage, `ask.ts` puts a question to any of them, and `readers.ts` has the questions. The Android app and the companies that answer web pages are reached directly; the others go through `/ai/` in `scripts/worker.js`, which passes a request on to a fixed address and keeps nothing.
+- `src/lib/season.ts` says when the season turns, and what to pack away and bring out.
 - `src/lib/widget.ts` decides what the Android home screen widget says, and `LookWidget.java` draws it.
 - `src/landing` is the website's front page. New visitors see it at `/` until they open the app, and it is always at `/welcome`. The Android app leaves it out.
 - Movement in the app uses [Motion](https://motion.dev) (`src/components/motion.tsx`), and the front page uses [GSAP](https://gsap.com) (`src/landing/scenes.ts`). Both stay still for people who ask their device for less movement.

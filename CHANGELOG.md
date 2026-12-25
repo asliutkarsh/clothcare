@@ -4,6 +4,23 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+### Added
+
+- **AI features, with your own key.** Choose Gemini, Claude, OpenAI, OpenCode, OpenCode Go, Azure or Cloudflare, paste your API key, and pick a model. The key stays in this browser or this app: it isn't in your account, in a backup or on your other devices. Everything is off until you add one. It's under Settings, and under More on a phone.
+  - **Fill in from the photo.** Name, category, colour, fabric and season of a new piece, or of a whole pile at once.
+  - **Read the care label** from a photo, for the laundry loads and your care notes.
+  - **Find my pieces.** Take a mirror photo for the diary, and what you have on gets ticked.
+  - **Ask.** "Dinner tonight, a bit dressed up" gives you looks from what's clean, with the reason. "I wore the grey jeans, spilled coffee on the tee" gets logged, and the tee goes to the laundry.
+  - **From a receipt.** A photo of a receipt or the text of an order email becomes pieces with sizes, prices and the date.
+  - You always see what it came up with before anything is saved, and most of it can be undone.
+- **Season swap.** When the weather turns, Today says so. It lists what to bring out and what to pack away, leaves out what you've planned to wear, and remembers which box each piece is in. Find it under Ideas.
+
+### Security
+
+- The website now tells your browser which scripts it may run and which addresses it may talk to, so nothing else can get at your wardrobe or your key.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added
@@ -107,7 +124,8 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 - The first version, as a website and an Android app: wardrobe, outfits, calendar, laundry, trips with packing lists, insights with cost per wear, weather, and backups with an optional passphrase.
 
-[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/asliutkarsh/clothcare/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/asliutkarsh/clothcare/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/asliutkarsh/clothcare/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/asliutkarsh/clothcare/compare/v0.5.0...v0.6.0

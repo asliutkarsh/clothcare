@@ -5,12 +5,12 @@ import { defineConfig, type Plugin } from 'vite';
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
-/** Writes /sw.js with the list of built files, so the website opens without a connection. The front page is left out: it is for people who aren't here yet. */
+/** Writes /sw.js with the list of built files, so the website opens without a connection. The front page is left out: it is for people who aren't here yet. So is Claude's SDK, which is large and only there for some. */
 const offline = (): Plugin => ({
   name: 'offline',
   apply: 'build',
   generateBundle(_, bundle) {
-    const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'index.html' && !/\.webp$|\/Landing-/.test(f));
+    const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'index.html' && !/\.webp$|\/(Landing|sdk)-/.test(f));
     const id = createHash('sha256').update(files.join() + readFileSync('index.html') + readFileSync('src/sw.js')).digest('hex').slice(0, 10);
     const list = ['/', '/icon.svg', '/manifest.webmanifest', ...files.map((f) => `/${f}`)];
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: readFileSync('src/sw.js', 'utf8').replace('__ID__', id).replace('__FILES__', JSON.stringify(list)) });
