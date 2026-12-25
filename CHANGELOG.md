@@ -4,6 +4,8 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
 ### Added
 
 - **Wash after a few wears.** Jeans don't need a wash every time. Set a number for a category or for a single piece, and it goes on the wash pile when it gets there. Each piece shows how many wears it has had since its last wash, and the laundry offers pieces that could fill up a load.
@@ -91,7 +93,8 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 - The first version, as a website and an Android app: wardrobe, outfits, calendar, laundry, trips with packing lists, insights with cost per wear, weather, and backups with an optional passphrase.
 
-[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/asliutkarsh/clothcare/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/asliutkarsh/clothcare/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/asliutkarsh/clothcare/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/asliutkarsh/clothcare/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/asliutkarsh/clothcare/compare/v0.3.0...v0.4.0
