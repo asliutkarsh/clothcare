@@ -1,12 +1,15 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { changePassword, closeAccount, enterAccount, enterByCode, leave, syncNow, useAccount, useByCode } from '../lib/account';
+import { changePassword, closeAccount, enterAccount, enterByCode, enterByRecovery, lacksCode, leave, newRecoveryCode, syncNow, useAccount, useByCode, useRecovery } from '../lib/account';
+import { toDay } from '../data/days';
 import { byCode, sendCode } from '../lib/cloud';
 import { onReturn, toGoogle } from '../lib/google';
+import { dayMonthYear } from '../lib/format';
+import { download, native, shareListing } from '../lib/native';
 import { useData } from '../lib/store';
 import { Modal, useDialogs } from './dialog';
 import { Pill } from './motion';
-import { Badge, Button, Field, Icon, Toggle } from './ui';
+import { Badge, Button, Field, Icon, IconButton, Toggle } from './ui';
 
 type Account = NonNullable<ReturnType<typeof useAccount>>;
 /** How syncing is going, in a few words. */
@@ -29,8 +32,8 @@ export type How = 'signUp' | 'signIn';
 /** How long a code is, and how long it works. scripts/email-on.mjs sets the project up the same way. */
 const DIGITS = 6, MINUTES = 15;
 /** The things that sign someone in. `code` says whether it made the account. */
-export interface Ways { password: (how: How, email: string, password: string) => Promise<void>; send: (email: string) => Promise<void>; code: (email: string, code: string) => Promise<boolean> }
-const own: Ways = { password: enterAccount, send: sendCode, code: enterByCode };
+export interface Ways { password: (how: How, email: string, password: string) => Promise<void>; send: (email: string) => Promise<void>; code: (email: string, code: string) => Promise<boolean>; recover: (email: string, code: string, password: string) => Promise<void> }
+const own: Ways = { password: enterAccount, send: sendCode, code: enterByCode, recover: enterByRecovery };
 
 /** An address a code was sent to. Reading the email can mean leaving the app, and that shouldn't lose your place. */
 const sent = {
@@ -47,6 +50,7 @@ export function useEntry({ start = 'signUp', known = '', focus = true, ways = ow
   const [email, setEmail] = useState(known || waiting?.email || '');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [lost, setLost] = useState(false);
   const [busy, setBusy] = useState(false);
   const pill = useId();
   const typing = codes !== false && !!waiting, fresh = how === 'signUp' && !visiting;
@@ -74,14 +78,21 @@ export function useEntry({ start = 'signUp', known = '', focus = true, ways = ow
   const go = () => (typing ? take(code) : run(async () => {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('Enter your email address.');
     if (codes ?? (await byCode())) return send();
+    if (lost) {
+      if (!code.trim()) throw new Error('Enter your recovery code.');
+      if (password.length < 8) throw new Error('Use a password of at least 8 characters.');
+      await ways.recover(email, code, password);
+      return 'signIn';
+    }
     if (fresh && password.length < 8) throw new Error('Use a password of at least 8 characters.');
     if (!password) throw new Error('Enter your password.');
     await ways.password(how, email, password);
     return how;
   }));
-  const tab = (k: How, label: string) => <button type="button" role="tab" aria-selected={how === k} className={how === k ? 'on' : ''} onClick={() => setHow(k)}>{how === k && <Pill id={pill} tone="surface" />}{label}</button>;
+  const swap = (on: boolean) => { setLost(on); setCode(''); setPassword(''); };
+  const tab = (k: How, label: string) => <button type="button" role="tab" aria-selected={how === k} className={how === k ? 'on' : ''} onClick={() => { setHow(k); if (lost) swap(false); }}>{how === k && <Pill id={pill} tone="surface" />}{label}</button>;
   return {
-    busy, label: busy ? 'One moment…' : typing ? 'Continue' : codes ? 'Email me a code' : codes === undefined ? 'Continue' : fresh ? 'Create account' : 'Sign in',
+    busy, label: busy ? 'One moment…' : typing ? 'Continue' : codes ? 'Email me a code' : codes === undefined ? 'Continue' : lost ? 'Set the new password' : fresh ? 'Create account' : 'Sign in',
     form: <>
       {codes === false && !visiting && <div className="tabs2" role="tablist" aria-label="Account">{tab('signUp', 'New account')}{tab('signIn', 'Sign in')}</div>}
       <form id="account" className="unlock" noValidate onSubmit={(e) => { e.preventDefault(); void go(); }}>
@@ -91,8 +102,11 @@ export function useEntry({ start = 'signUp', known = '', focus = true, ways = ow
           <div className="code-acts"><button type="button" className="sec-link" disabled={busy || left > 0} onClick={() => void run(send)}>{left > 0 ? `Send it again in ${left} s` : 'Send it again'}</button><button type="button" className="sec-link" disabled={busy} onClick={() => { sent.set(); setWaiting(undefined); }}>Use another email</button></div>
         </> : <>
           <Field label="Email" type="email" name="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} autoFocus={focus && !known} value={email} onChange={(e) => setEmail(e.target.value)} hint={codes ? 'You get a code to sign in with. There’s no password to remember.' : undefined} />
-          {codes === false && <Field label="Password" type="password" name="password" autoComplete={fresh ? 'new-password' : 'current-password'} autoFocus={focus && !!known} value={password} onChange={(e) => setPassword(e.target.value)}
-            hint={fresh ? 'At least 8 characters. Keep it safe: it can’t be reset by email yet.' : 'Forgot it? If this is your Google address, continue with Google instead.'} />}
+          {codes === false && lost && <Field label="Recovery code" name="recovery" className="field-input code-rec" autoComplete="off" autoCapitalize="characters" spellCheck={false} autoFocus maxLength={40} placeholder="XXXXX-XXXXX-XXXXX-XXXXX" value={code} onChange={(e) => setCode(e.target.value)} />}
+          {codes === false && <Field key={lost ? 'new' : 'now'} label={lost ? 'New password' : 'Password'} type="password" name="password" autoComplete={fresh || lost ? 'new-password' : 'current-password'} autoFocus={focus && !!known && !lost} value={password} onChange={(e) => setPassword(e.target.value)}
+            hint={lost || fresh ? 'At least 8 characters.' : undefined} />}
+          {codes === false && !fresh && <div className="code-acts"><button type="button" className="sec-link" disabled={busy} onClick={() => swap(!lost)}>{lost ? 'Back to signing in' : 'Forgot your password?'}</button></div>}
+          {lost && <p className="code-to">It’s the code you saved from Today or Settings. Without one, continue with Google if this is your Google address, or change your password in Settings on a device that’s still signed in.</p>}
         </>}
       </form>
     </>,
@@ -111,7 +125,8 @@ export const Agree = () => <>By making an account you agree to the <Link to="/te
 export function AccountDialog({ start, email }: { start?: How; email?: string }) {
   const { settings, piece } = useData();
   const { close, toast } = useDialogs();
-  const entry = useEntry({ start, known: email, done: (how) => { close(); toast(how === 'signUp' ? 'Account created. Sign in on your other devices too.' : 'Signed in. Your wardrobe is on its way.'); } });
+  const entry = useEntry({ start, known: email, done: (how) => { close(); toast(how === 'signUp' ? 'Account created. Sign in on your other devices too.' : 'Signed in. Your wardrobe is on its way.'); void lacksCode().then((yes) => { if (yes) void make(); }); } });
+  const make = useCodeMaker();
   return (
     <Modal kicker="Account" title="One wardrobe," accent="every device." sub="Sign in on your phone and on the website to keep them the same. Everything still works without a connection."
       foot={<><Button arrow type="submit" form="account" disabled={entry.busy}>{entry.label}</Button></>}>
@@ -122,6 +137,32 @@ export function AccountDialog({ start, email }: { start?: How; email?: string })
       <p className="agree"><Agree /></p>
     </Modal>
   );
+}
+
+/** Makes a recovery code and shows it, this once. */
+export function useCodeMaker() {
+  const { attempt, open } = useDialogs();
+  return () => attempt(async () => { const code = await newRecoveryCode(); open(<CodeDialog code={code} />); });
+}
+function CodeDialog({ code }: { code: string }) {
+  const { attempt, close, toast } = useDialogs();
+  const parts = code.match(/.{5}/g) ?? [code], text = parts.join('-');
+  const note = `ClothCare recovery code\n\n${text}\n\nIt sets a new password once, together with your email address. Keep it private.\n`;
+  const copy = () => attempt(async () => { await navigator.clipboard.writeText(text); toast('Copied. Paste it somewhere safe.'); });
+  const save = () => attempt(async () => { if (native) await shareListing('ClothCare recovery code', note, []); else download('clothcare-recovery-code.txt', new Blob([note], { type: 'text/plain' })); });
+  return (
+    <Modal kicker="Recovery code" title="Keep this" accent="somewhere safe." sub="If you ever forget your password, this code lets you set a new one. ClothCare can’t show it again."
+      foot={<><span /><Button onClick={close}>I’ve saved it</Button></>}>
+      <p className="reccode" aria-label={`Your code: ${text}`}>{parts.map((p, i) => <span key={i} aria-hidden="true">{p}</span>)}</p>
+      <div className="data-actions recacts"><Button tone="ink" onClick={() => void copy()}>Copy</Button><Button tone="outline" onClick={() => void save()}>{native ? 'Send to another app' : 'Save as a file'}</Button></div>
+    </Modal>
+  );
+}
+/** On Today, for an account that a forgotten password would lock. */
+export function CodeRow() {
+  const code = useRecovery(), make = useCodeMaker();
+  if (!code || code.at || code.later) return null;
+  return <div className="uprow"><button type="button" className="askrow turnrow" onClick={() => void make()}><Icon name="key" /><span><b>Save a recovery code.</b> It gets you back in if you forget your password</span><Icon name="arrow" /></button><IconButton icon="x" label="Not now" tone="ghost" onClick={code.putOff} /></div>;
 }
 
 export function LeaveDialog() {
@@ -143,13 +184,14 @@ export function LeaveDialog() {
 
 function PasswordDialog({ email, first }: { email: string; first: boolean }) {
   const { attempt, close, toast } = useDialogs();
+  const make = useCodeMaker();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
     const ok = await attempt(async () => { if (password.length < 8) throw new Error('Use a password of at least 8 characters.'); await changePassword(password); });
     setBusy(false);
-    if (ok) { close(); toast(first ? 'Password saved. You can use it or Google.' : 'Password changed.'); }
+    if (ok) { close(); toast(first ? 'Password saved. You can use it or Google.' : 'Password changed. Your old recovery code has ended, so here’s a new one.'); if (!first) void make(); }
   };
   return (
     <Modal size="sm" title={first ? 'Set a password' : 'New password'} sub={first ? 'You sign in with Google. With a password, your email works too.' : undefined} foot={<div className="mfoot-acts"><Button tone="ghost" onClick={close}>Cancel</Button><Button type="submit" form="password" disabled={busy}>{busy ? 'One moment…' : first ? 'Save password' : 'Change password'}</Button></div>}>
@@ -166,7 +208,7 @@ export function AccountCard() {
   const account = useAccount();
   const { settings } = useData();
   const { open, attempt, confirm, toast } = useDialogs();
-  const codes = useByCode();
+  const codes = useByCode(), code = useRecovery(), make = useCodeMaker();
   if (account === undefined) return null;
   if (!account) return (
     <section className="scard" id="account-card">
@@ -179,6 +221,7 @@ export function AccountCard() {
     if (!(await confirm({ title: 'Delete your account?', body: 'The account and its copy of your wardrobe are deleted for good, and your other devices stop syncing. The wardrobe on this device stays.', action: 'Delete account', danger: true }))) return;
     if (await attempt(closeAccount)) toast('Your account is deleted. Your wardrobe is still on this device.');
   };
+  const renew = async (old: string | null) => { if (!old || await confirm({ title: 'Make a new code?', body: 'The one you have stops working.', action: 'Make a new code' })) void make(); };
   const { state, email, google, reason } = account;
   const why = settings.sample ? 'The sample wardrobe stays on this device. Syncing starts once you clear it.' : { idle: 'Your wardrobe is the same on every device you’re signed in on.', busy: 'Bringing your devices together.', offline: 'Your account can’t be reached. Everything works, and changes sync once you’re back.', again: 'Your sign-in has run out. Nothing is lost.', stuck: reason }[state];
   return (
@@ -189,6 +232,7 @@ export function AccountCard() {
         {state === 'again' ? <Button tone="ink" onClick={() => open(<AccountDialog start="signIn" email={email} />)}>Sign in again</Button> : <Button tone="ink" disabled={state === 'busy'} onClick={() => void syncNow()}>Sync now</Button>}
         <Button tone="outline" onClick={() => open(<LeaveDialog />)}>Sign out</Button>
       </div>
+      {code && <div className="autorow recrow"><div className="autorow-txt"><strong>Recovery code</strong><span>{code.at ? `Made ${dayMonthYear(toDay(new Date(code.at)))}. It sets a new password if you forget yours.` : 'None yet. Without one, a forgotten password can’t be reset.'}</span></div><Button size="sm" tone={code.at ? 'outline' : 'ink'} onClick={() => void renew(code.at)}>{code.at ? 'New code' : 'Make one'}</Button></div>}
       <div className="scard-foot">{codes ? <span /> : <button type="button" className="sec-link" onClick={() => open(<PasswordDialog email={email} first={google} />)}>{google ? 'Set a password' : 'Change password'}</button>}<button type="button" className="danger-link" onClick={() => void remove()}>Delete account</button></div>
     </section>
   );

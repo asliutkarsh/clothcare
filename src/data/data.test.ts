@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
-import { clearEverything, addPiece, deleteOutfit, deletePiece, finishWash, logWear, packPieces, planLook, removeEntry, saveCategories, saveOutfit, saveTrip, setCare, setSnap, setTripDay, updatePiece } from './actions';
+import { clearEverything, addPiece, deleteOutfit, deletePiece, finishWash, logWear, packPieces, planLook, removeEntry, saveCategories, saveOutfit, saveTrip, setCare, setFeel, setMend, setSnap, setTripDay, updatePiece } from './actions';
 import { clearSample, loadSample } from '../lib/sample';
 import { exportBackup, readBackup, restoreBackup } from './backup';
 import { addDays, daysBetween, today, weekOf } from './days';
@@ -355,4 +355,30 @@ test('a backup keeps care labels, the challenge and what was won, and lets go of
   await restoreBackup(readBackup(text.replace('"pieceIds":["' + id + '"]', '"pieceIds":7')));
   expect((await getSettings()).challenge).toBeUndefined();
   expect(() => readBackup(text.replace('"how":"machine"', '"how":"boil"'))).toThrow('pieces can’t be read');
+});
+
+test('mending and answers are kept, can be undone, and travel in a backup', async () => {
+  const [tee, jeans] = [await addPiece({ name: 'Tee', category: 'Tops' }), await addPiece({ name: 'Jeans', category: 'Bottoms' })];
+  await expect(setMend('nope', 'Hole')).rejects.toThrow('no longer exists');
+  await setMend(tee, '  Small hole ');
+  expect((await db.pieces.get(tee))!.mend).toEqual({ what: 'Small hole', on: today() });
+  const back = await setMend(tee);
+  expect((await db.pieces.get(tee))!.mend).toBeUndefined();
+  await back();
+  await db.entries.bulkAdd([{ id: 'w', createdAt: 1, updatedAt: 1, day: today(), kind: 'worn', pieceIds: [tee, jeans] }, { id: 'p', createdAt: 1, updatedAt: 1, day: addDays(today(), 1), kind: 'planned', pieceIds: [jeans] }]);
+  await expect(setFeel('p', { love: 'yes' })).rejects.toThrow();
+  const undo = await setFeel('w', { warmth: 'cold', temp: 9 });
+  await setFeel('w', { warmth: 'cold', love: 'no', temp: 9 });
+  await undo();
+  expect((await db.entries.get('w'))!.feel).toBeUndefined();
+  await setFeel('w', { love: 'fine' });
+  const saved = JSON.parse(JSON.stringify(await exportBackup()));
+  await clearEverything();
+  await restoreBackup(readBackup(JSON.stringify(saved)));
+  expect((await db.entries.get('w'))!.feel).toEqual({ love: 'fine' });
+  expect((await db.pieces.get(tee))!.mend!.what).toBe('Small hole');
+  const wrong = (change: (b: typeof saved) => void) => { const b = structuredClone(saved); change(b); return () => readBackup(JSON.stringify(b)); };
+  const store = (b: typeof saved, name: string) => b[name] as Record<string, unknown>[];
+  expect(wrong((b) => { store(b, 'entries')[0].feel = { love: 'maybe' }; })).toThrow();
+  expect(wrong((b) => { store(b, 'pieces')[0].mend = 'hole'; })).toThrow();
 });

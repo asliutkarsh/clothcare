@@ -8,10 +8,11 @@ import { Count, Rise, Rising } from '../components/motion';
 import { Page } from '../components/shell';
 import { Bar, Button, Chip, Chips, Empty, Head, IconButton, Money, MoreLink, Pic, Toggle } from '../components/ui';
 import { Link } from 'react-router';
+import { leanText, taste } from '../lib/feel';
 import { dayMonth, money, plural, range } from '../lib/format';
 import { useData, useWide, type Data } from '../lib/store';
 
-const cards: [string, string, string][] = [['weeks', 'Wears per week', 'The last 12 weeks'], ['mix', 'What you own', 'Pieces by category'], ['most', 'Most worn', 'Your top five for the period'], ['cost', 'Still earning their keep', 'Highest cost per wear'], ['care', 'Care and use', 'Wardrobe in use, loads and water']];
+const cards: [string, string, string][] = [['weeks', 'Wears per week', 'The last 12 weeks'], ['mix', 'What you own', 'Pieces by category'], ['most', 'Most worn', 'Your top five for the period'], ['cost', 'Still earning their keep', 'Highest cost per wear'], ['feel', 'What feels right', 'From how your looks felt'], ['care', 'Care and use', 'Wardrobe in use, loads and water']];
 const periods: [string, string, number][] = [['30', '30 days', 30], ['365', '12 months', 365], ['all', 'All time', 0]];
 
 /** Total spent on priced pieces, spread over every wear they've had. */
@@ -46,6 +47,7 @@ export default function Insights() {
   const change = !prior ? `${plural(inside.length, 'look')} logged` : total === prior ? 'Same as the period before' : `${Math.abs(total - prior)} ${total > prior ? 'more' : 'fewer'} than the period before`;
   const avg = average(d);
   const show = (k: string) => !d.settings.hiddenInsights.includes(k);
+  const t = taste(d), loved = [...t.piece].map(([id, x]) => ({ p: d.piece.get(id), ...x })).filter((x): x is typeof x & { p: Piece } => !!x.p && !x.p.archived && x.yes > 0).sort((a, b) => b.score - a.score || b.n - a.n).slice(0, 4);
   const left = daysBetween(now, d.week[6]);
   const water = loads.reduce((a, l) => a + l.litres, 0);
 
@@ -74,6 +76,9 @@ export default function Insights() {
           {show('cost') && <section className="card"><div className="card-head"><div><span className="mono">Cost per wear</span><h2 className="ctitle">Still earning their keep</h2></div></div>
             {costs.length ? <div className="watch-list">{costs.map(({ p, n, c }) => <Link key={p.id} className="wrow2" to={`/wardrobe/${p.id}`}><div className="wrow2-top"><span className="wrow2-name">{p.name}</span><span className="wrow2-val">{money(c, cur)} · {n ? plural(n, 'wear') : 'not worn'}</span></div><div className="wrow2-bar"><Bar value={(c / costs[0].c) * 100} /></div></Link>)}</div> : <p className="chart-note">Add what you paid to see which pieces need more wear.</p>}
             <div className="card-foot"><span>Average <b>{money(avg, cur)}</b></span><MoreLink to="/wardrobe?sort=cost">All pieces</MoreLink></div></section>}
+          {show('feel') && (loved.length > 0 || t.answers > 0) && <section className="card"><div className="card-head"><div><span className="mono">How your looks felt</span><h2 className="ctitle">What feels right</h2></div></div>
+            {loved.length > 0 && <div className="rank-list">{loved.map(({ p, yes, n }, i) => <Link key={p.id} className="rank" to={`/wardrobe/${p.id}`}><span className="rank-n">{i + 1}</span><Pic piece={p} /><div className="rank-body"><div className="rank-top"><span className="rank-name">{p.name}</span><span className="rank-val">Loved {yes} of {n}</span></div><div className="rank-bar"><Bar value={(yes / n) * 100} /></div></div></Link>)}</div>}
+            {leanText(t) && <p className="chart-note">{leanText(t)}</p>}</section>}
           {show('care') && <section className="card impact"><div className="card-head"><div><span className="mono">Care and use · {name}</span><h2 className="ctitle">A wardrobe that <em>works for you.</em></h2></div></div>
             <div className="impact-big"><b><Count value={count.size} /></b><span>of {plural(d.pieces.length, 'piece')} worn</span></div>
             <div className="impact-rows"><div className="irow"><span>Looks logged</span><b>{inside.length}</b></div><div className="irow"><span>Loads washed</span><b>{loads.length}</b></div><div className="irow"><span>Pieces washed</span><b>{loads.reduce((a, l) => a + l.pieceIds.length, 0)}</b></div><div className="irow"><span>Not worn in 12 months</span><b>{h.unworn.length}</b></div></div>

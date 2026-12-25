@@ -1,6 +1,7 @@
 import { daysBetween, today } from '../data/days';
 import type { Piece } from '../data/types';
 import type { Data } from '../data/shape';
+import { fits, taste } from './feel';
 
 export type Slot = 'layer' | 'top' | 'dress' | 'bottom' | 'shoes' | 'extra';
 export const slotName: Record<Slot, string> = { layer: 'Layer', top: 'Top', dress: 'Dress', bottom: 'Bottoms', shoes: 'Shoes', extra: 'Accessory' };
@@ -34,11 +35,12 @@ interface Wish extends Sky {
 export const lookKey = (pieces: Piece[]) => pieces.map((p) => p.id).sort().join();
 
 /** How well a set of pieces works together today. Higher is better. */
-function rate(pieces: Piece[], d: Data, { temp, rain }: Sky) {
-  let s = 0;
+function rate(pieces: Piece[], d: Data, { temp: real, rain }: Sky) {
+  const t = taste(d), temp = real === undefined ? undefined : real + t.lean;
+  let s = fits(t, pieces, real) * pieces.length * 0.5;
   for (const p of pieces) {
     const last = d.wears.get(p.id)?.last;
-    s += Math.min(40, last ? daysBetween(last, today()) : 34) * 0.6 + (p.favourite ? 7 : 0) - (p.status === 'press' ? 12 : 0);
+    s += Math.min(40, last ? daysBetween(last, today()) : 34) * 0.6 + (p.favourite ? 7 : 0) - (p.status === 'press' ? 12 : 0) + (t.piece.get(p.id)?.score ?? 0) * 12;
     const slot = slotOf(p);
     if (temp !== undefined && slot !== 'extra') {
       const wanted = temp < 8 ? 3 : temp < 19 ? 2 : 1;
@@ -54,10 +56,10 @@ function rate(pieces: Piece[], d: Data, { temp, rain }: Sky) {
 
 /** Puts a look together from what is ready to wear: a top and bottoms or a dress, then a layer, shoes and an accessory where they fit. */
 export function mix(d: Data, wish: Wish = {}): Piece[] {
-  const { temp, rain, keep = [], skip = [], want = [], random = Math.random } = wish;
+  const { rain, keep = [], skip = [], want = [], random = Math.random } = wish, temp = wish.temp === undefined ? undefined : wish.temp + taste(d).lean;
   const seen = new Set(wish.seen);
   const kept = new Map(keep.map((p) => [slotOf(p), p]));
-  const ready = d.home.filter((p) => p.status !== 'dirty');
+  const ready = d.home.filter((p) => p.status !== 'dirty' && !p.mend);
   const pool = (s: Slot) => (kept.has(s) ? [kept.get(s)!] : ready.filter((p) => slotOf(p) === s));
   const dresses = pool('dress'), tops = pool('top'), bottoms = pool('bottom');
   const two = tops.length > 0 && bottoms.length > 0 && !kept.has('dress');
@@ -80,7 +82,7 @@ export function mix(d: Data, wish: Wish = {}): Piece[] {
 /** Another piece for one place in a look, leaving the rest as it is. */
 export function swapOne(look: Piece[], piece: Piece, d: Data, sky: Sky, tried: string[] = []): Piece | undefined {
   const slot = slotOf(piece), others = look.filter((p) => p !== piece);
-  const all = d.home.filter((p) => p.status !== 'dirty' && p.id !== piece.id && slotOf(p) === slot);
+  const all = d.home.filter((p) => p.status !== 'dirty' && !p.mend && p.id !== piece.id && slotOf(p) === slot);
   const fresh = all.filter((p) => !tried.includes(p.id));
   return (fresh.length ? fresh : all).map((p) => ({ p, s: rate([...others, p], d, sky) })).sort((a, b) => b.s - a.s)[0]?.p;
 }

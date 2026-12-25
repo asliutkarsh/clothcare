@@ -56,6 +56,7 @@ npm run dev
 - `src/screens` has one file per screen, `src/components` the shared parts.
 - `src/lib/mix.ts` picks shuffled looks and fills a week, `recap.ts` writes the recap, `cutout.ts` clears plain backgrounds and `poster.ts` draws the pictures people share. `capsule.ts` finds the few pieces that make the most looks, `tone.ts` names the colours in a photo, `wish.ts` weighs up something on the wishlist, and `reminder.ts` writes the Android app's daily reminder. `shared.ts` takes in photos and links from other apps: `src/sw.js` receives them on the website, and `ShareInPlugin.java` on Android. All of it runs on the device.
 - `src/lib/ai.ts` lists the AI companies people can use with their own key and keeps the key in localStorage, `ask.ts` puts a question to any of them, and `readers.ts` has the questions. The Android app and the companies that answer web pages are reached directly; the others go through `/ai/` in `scripts/worker.js`, which passes a request on to a fixed address and keeps nothing.
+- `src/lib/feel.ts` turns the answers to “How did it feel?” into what suggestions go by. `dry.ts` rates drying days, `missing.ts` finds the one piece that would add the most looks, and `year.ts` lays out a year in colours.
 - `src/lib/season.ts` says when the season turns, and what to pack away and bring out.
 - `src/lib/update.ts` asks `/app.json` whether there's a newer Android app, and `AppUpdatePlugin.java` downloads and checks it and opens Android's installer. If you build your own app, change the address in both that file and `src/lib/site.ts`.
 - `src/lib/widget.ts` decides what the Android home screen widget says, and `LookWidget.java` draws it.
@@ -74,9 +75,9 @@ VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_KEY=sb_publishable_your_key
 ```
 
-People sign in with a password until the project can send email. To switch to codes by email, fill in the SMTP settings in Supabase under Authentication → Emails, then run `node scripts/email-on.mjs` to set up the emails, and `node scripts/email-on.mjs --switch` once a test has arrived. The app notices by itself. From then on passwords no longer work, and people who had one sign in again with a code.
+People sign in with a password until the project can send email. A forgotten password is reset with a recovery code, which people make in the app and keep themselves. To switch to codes by email, fill in the SMTP settings in Supabase under Authentication → Emails, then run `node scripts/email-on.mjs` to set up the emails, and `node scripts/email-on.mjs --switch` once a test has arrived. The app notices by itself. From then on passwords no longer work, and people who had one sign in again with a code.
 
-Who runs the site and how to reach them is in `src/lib/site.ts`, and is shown on the privacy page and the terms. Set `VITE_CONTACT` to an email address to show one.
+Who runs the site and how to reach them is in `src/lib/site.ts`, and is shown on the privacy page and the terms. If you run your own copy, change it there, and set `VITE_CONTACT` to your own email address.
 
 For “Continue with Google”, make a web client in the [Google Cloud console](https://console.cloud.google.com/auth/clients) with `https://your-project.supabase.co/auth/v1/callback` as its redirect address, and enter it under Authentication → Providers → Google. Set the site URL to your website, and add `app.clothcare.wardrobe://signed-in` to the redirect URLs for the Android app. Google sign-in only comes back to those addresses, so it doesn't work from `localhost` unless you add that too.
 

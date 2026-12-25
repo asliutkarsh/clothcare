@@ -247,3 +247,12 @@ test('where something is, and that it came back', async () => {
   expect((await call('search_wardrobe', { where: 'away' })).found).toBe(0);
   expect((await call('get_insights')).of).toBe(1);
 });
+
+test('it knows what needs mending and how a look felt', async () => {
+  const tee = piece('White Tee', 'Tops'); piece('Striped Shirt', 'Tops', { mend: { what: 'Loose button', on: today() } }); const jeans = piece('Blue Jeans', 'Bottoms');
+  a.put('entries', 'e1', { id: 'e1', createdAt: 1, updatedAt: 1, day: addDays(today(), -1), kind: 'worn', pieceIds: [tee.id, jeans.id], feel: { warmth: 'cold', love: 'yes', temp: 12 } });
+  expect((await call('get_piece', { piece: 'Striped Shirt' })).to_mend).toBe('Loose button');
+  expect((await call('get_calendar', { from: addDays(today(), -2), to: today() })).entries[0].felt).toBe('Too cold, loved it');
+  const { looks } = await call('suggest_looks', { temperature: 18, rain: false, count: 3 });
+  expect(JSON.stringify(looks)).not.toContain('Striped Shirt');
+});

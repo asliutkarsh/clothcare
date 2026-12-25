@@ -44,7 +44,7 @@ export function forgotten(d: Data, now: Day, days = 30): { piece: Piece; last?: 
 /** One forgotten piece a day, the same one all day. Something in the wash isn't fair to ask for. */
 export function dare(d: Data, now: Day): { piece: Piece; last?: Day; done: boolean } | undefined {
   const today = new Set(worn(d, now).flatMap((e) => e.pieceIds));
-  const list = forgotten(d, now).filter(({ piece: p }) => p.status !== 'dirty' || today.has(p.id)).slice(0, 12);
+  const list = forgotten(d, now).filter(({ piece: p }) => (p.status !== 'dirty' && !p.mend) || today.has(p.id)).slice(0, 12);
   const pick = list[(daysBetween('2026-01-01', now) * 5 % list.length + list.length) % list.length];
   return pick && { ...pick, done: today.has(pick.piece.id) };
 }

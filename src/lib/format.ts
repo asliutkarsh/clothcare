@@ -41,7 +41,7 @@ export const awayLabel = { lent: 'Lent out', repair: 'In repair', stored: 'Store
 export const awayText = (a: Away) => `${a.how === 'lent' ? `Lent ${a.where ? `to ${a.where}` : 'out'}` : a.how === 'repair' ? `In repair${a.where ? ` at ${a.where}` : ''}` : `Stored${a.where ? ` in ${a.where}` : ''}`} since ${dayMonth(a.since)}`;
 export const careLabel = { clean: 'Clean', press: 'Needs pressing', dirty: 'Dirty' } as const;
 /** What a piece's label says: where it is if it's away, how clean it is otherwise. */
-export const stateOf = (p: Piece) => (p.away ? { status: 'away', label: awayLabel[p.away.how] } : { status: p.status, label: careLabel[p.status] });
+export const stateOf = (p: Piece) => (p.away ? { status: 'away', label: awayLabel[p.away.how] } : p.mend && p.status === 'clean' ? { status: 'press', label: 'To mend' } : { status: p.status, label: careLabel[p.status] });
 /** When a piece goes to the wash: "After every wear", "After 5 wears". */
 export const washText = (every: number) => (every === 0 ? 'When you put it there' : every === 1 ? 'After every wear' : `After ${every} wears`);
 /** The numbers to choose from, with the one already chosen among them. */

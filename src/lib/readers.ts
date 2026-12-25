@@ -120,7 +120,7 @@ export async function talk(ai: Ai, asked: string, d: Data, sky: Outside | undefi
   const now = today(), last = (p: Piece) => d.wears.get(p.id)?.last ?? '';
   // The most used come first, in case there are more than fit.
   const list = [...d.home].sort((a, b) => (d.wears.get(b.id)?.count ?? 0) - (d.wears.get(a.id)?.count ?? 0)).slice(0, 300), at = new Map(list.map((p, i) => [p.id, i + 1]));
-  const state = (p: Piece) => ` ${p.status === 'clean' ? 'clean' : p.status === 'press' ? 'needs pressing' : 'in the wash'}${['', ', light', '', ', warm'][warmth(p)]}${last(p) ? `, last worn ${last(p)}` : ''}`;
+  const state = (p: Piece) => ` ${p.mend && p.status !== 'dirty' ? 'needs mending' : p.status === 'clean' ? 'clean' : p.status === 'press' ? 'needs pressing' : 'in the wash'}${['', ', light', '', ', warm'][warmth(p)]}${last(p) ? `, last worn ${last(p)}` : ''}`;
   const day = (e: Entry) => `${e.day} ${e.kind === 'worn' ? 'wore' : 'planned'} ${e.pieceIds.map((id) => at.get(id)).filter(Boolean).join(' + ') || 'other pieces'}`;
   const near = d.entries.filter((e) => e.day >= addDays(now, -10) && e.day <= addDays(now, 7)).slice(-24);
   const week = Array.from({ length: 9 }, (_, i) => addDays(now, i - 1)).map((x) => `${new Date(`${x}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' })} ${x}`).join(', ');

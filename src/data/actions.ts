@@ -1,6 +1,6 @@
 import { db, getSettings, saveSettings, stamp, wardrobe } from './db';
 import { cared, dueWash, newLoad, newPiece, packed, sameLook, toOutfit, toTrip, washed, washEvery, wornSince, type OutfitInput, type PieceInput, type TripInput } from './rules';
-import type { Away, Care, Day, Entry, Gone, PackItem, Photo } from './types';
+import type { Away, Care, Day, Entry, Feel, Gone, PackItem, Photo } from './types';
 import { today } from './days';
 
 const touch = () => ({ updatedAt: Date.now() });
@@ -100,6 +100,15 @@ export const setAway = (id: string, away?: Away): Promise<() => Promise<unknown>
     return () => db.pieces.update(id, { away: piece.away, ...touch() });
   });
 
+/** Notes something to fix, or with nothing given, that it's done. Returns a way to undo it. */
+export const setMend = (id: string, what?: string): Promise<() => Promise<unknown>> =>
+  db.transaction('rw', db.pieces, async () => {
+    const piece = await db.pieces.get(id), said = what?.trim();
+    if (!piece) throw new Error('This piece no longer exists.');
+    await db.pieces.put({ ...piece, mend: said ? { what: said, on: piece.mend?.on ?? today() } : undefined, ...touch() });
+    return () => db.pieces.update(id, { mend: piece.mend, ...touch() });
+  });
+
 /** Puts pieces in a box, or with no box named, takes them out again. Returns a way to undo it. */
 export const setBox = (ids: string[], box?: string): Promise<() => Promise<unknown>> =>
   db.transaction('rw', db.pieces, async () => {
@@ -197,6 +206,15 @@ export const setSnap = (id: string, photo?: NewPhoto): Promise<() => Promise<unk
       if (old) await db.snaps.put(old);
       await put(now, entry.photo);
     });
+  });
+
+/** Notes how a worn look was, or with nothing given forgets it. Returns a way to undo it. */
+export const setFeel = (id: string, feel?: Feel): Promise<() => Promise<unknown>> =>
+  db.transaction('rw', db.entries, async () => {
+    const entry = await db.entries.get(id);
+    if (entry?.kind !== 'worn') throw new Error('This is no longer on your calendar.');
+    await db.entries.put({ ...entry, feel, ...touch() });
+    return () => db.entries.update(id, { feel: entry.feel, ...touch() });
   });
 
 const wearsOf = (pieceId: string) => db.entries.where('pieceIds').equals(pieceId).and((e) => e.kind === 'worn').toArray();

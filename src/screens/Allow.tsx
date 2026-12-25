@@ -4,10 +4,10 @@ import { Google, OrEmail, useEntry, type Ways } from '../components/account';
 import { useDialogs } from '../components/dialog';
 import { Brand } from '../components/shell';
 import { Button, Icon } from '../components/ui';
-import { answerRequest, readRequest, sendCode, takeCode, visit, type Request } from '../lib/cloud';
+import { answerRequest, readRequest, recover, sendCode, takeCode, visit, type Request } from '../lib/cloud';
 
 /** Signs in for this page only. The wardrobe on this device keeps its own account. */
-const ways: Ways = { password: (_, email, password) => visit(email, password), send: (email) => sendCode(email, true), code: async (email, code) => { await takeCode(email, code, true); return false; } };
+const ways: Ways = { password: (_, email, password) => visit(email, password), send: (email) => sendCode(email, true), code: async (email, code) => { await takeCode(email, code, true); return false; }, recover: async (email, code, password) => { await recover(email, code, password); await visit(email, password); } };
 
 /** Where an address leads, in words. A name can be made up, but this is where the answer really goes. */
 function destination(back: string) {

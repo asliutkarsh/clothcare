@@ -1,7 +1,7 @@
 /** Who runs this copy of ClothCare. Change these if you run your own. */
 export const owner = { name: 'asliutkarsh', url: 'https://github.com/asliutkarsh' };
 /** An address for questions and complaints, shown on the website. Without one, people are sent to GitHub. */
-export const contact: string | undefined = import.meta.env.VITE_CONTACT || undefined;
+export const contact: string | undefined = import.meta.env.VITE_CONTACT || 'utkarshjaiswal2580@gmail.com';
 export const code = 'https://github.com/asliutkarsh/clothcare';
 export const site = 'https://clothcare.pages.dev';
 /** The day the privacy page and the terms last changed. */

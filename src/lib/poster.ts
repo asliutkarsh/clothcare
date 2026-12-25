@@ -1,5 +1,6 @@
 import { db } from '../data/db';
 import type { Piece } from '../data/types';
+import { colours } from './colours';
 import { drawing } from './photos';
 
 const W = 1080, H = 1350, M = 64;
@@ -117,5 +118,34 @@ export const recapPoster = ({ title, accent: tail, facts, pieces, note }: RecapC
     line(c, big, x + 28, y + 84, sans, 60, col - 56, text);
     c.globalAlpha = 0.78; line(c, small, x + 28, y + 128, (px) => `400 ${px}px 'DM Sans Variable', system-ui, sans-serif`, 26, col - 56, text); c.globalAlpha = 1;
   });
+  brand(c, note);
+});
+
+export interface YearCard { title: string; accent: string; /** The month the first column is, from 0. */ first: number; days: { month: number; date: number; colours: string[] }[]; top: { name: string; days: number }[]; note: string }
+/** A column for each month, a row for each date, in the colours that were worn. */
+export const yearPoster = ({ title, accent: tail, first, days, top, note }: YearCard) => sheet((c) => {
+  const wide = line(c, title, M, 132, sans, 78, 520, ink);
+  line(c, tail, M + wide + 20, 132, serif, 78, W - M * 2 - wide - 20, accent);
+  const gap = 7, w = (W - M * 2 - gap * 11) / 12, h = 25, top0 = 214;
+  c.font = mono(20); c.fillStyle = soft; c.textAlign = 'center';
+  for (let i = 0; i < 12; i++) c.fillText('JFMAMJJASOND'[(first + i) % 12], M + i * (w + gap) + w / 2, top0 - 18);
+  c.textAlign = 'left';
+  for (const { month, date, colours: names } of days) {
+    const x = M + month * (w + gap), y = top0 + (date - 1) * (h + 4);
+    c.save(); c.beginPath(); c.roundRect(x, y, w, h, 7); c.clip();
+    if (!names.length) { c.fillStyle = '#E4DED0'; c.fillRect(x, y, w, h); }
+    names.forEach((n, i) => { c.fillStyle = colours[n]; c.fillRect(x + (i * w) / names.length, y, w / names.length + 1, h); });
+    c.restore();
+    if (names.length) { c.strokeStyle = 'rgba(23,24,19,.2)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, w, h, 7); c.stroke(); }
+  }
+  let x = M;
+  for (const t of top.slice(0, 5)) {
+    c.font = `500 25px 'DM Sans Variable', system-ui, sans-serif`;
+    const text = `${t.name} ${t.days}`, need = 38 + c.measureText(text).width + 26;
+    if (x + need > W - M + 26) break;
+    c.fillStyle = colours[t.name]; c.beginPath(); c.arc(x + 13, 1190, 13, 0, 7); c.fill(); c.strokeStyle = 'rgba(23,24,19,.22)'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = ink; c.fillText(text, x + 38, 1199);
+    x += need;
+  }
   brand(c, note);
 });

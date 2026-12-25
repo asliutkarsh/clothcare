@@ -4,6 +4,21 @@ What changed in each version, for the people who use ClothCare. The format follo
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-25
+
+### Added
+
+- **Suggestions that learn from you.** The day after you wear a look, Today asks how it felt: too cold, just right or too warm, and whether you loved it. Two taps, or wave it away.
+  - A look that left you cold isn't suggested again on a day like that. If you often feel the cold, every suggestion dresses you for a cooler day.
+  - What you love comes up more, and what isn't for you comes up less. Insights shows what feels right, and the calendar has your answers.
+  - You can switch the question off in Settings.
+- **Good drying days.** The laundry page says which day to hang the wash out. It looks at sun, wind and dry air, not only at rain. You need to have set your town.
+- **A mending list.** Note a loose button or a stuck zip on a piece. It goes on the list in the laundry room, and it isn't suggested until you say it's fixed.
+- **The missing piece.** The one thing that would make the most new looks with what you own, or word that you need nothing. It also shows what's hard to match, before you buy anything. It's under Ideas.
+- **A year in colour.** Every day in the colours you wore, to look back on or share as a picture. Also under Ideas.
+- **A recovery code.** Save it once, and you can set a new password if you forget yours. You find it on Today or in Settings, if you sign in with a password.
+- An address to write to, on the privacy page and at the bottom of the website.
+
 ## [0.10.0] - 2026-12-25
 
 ### Added

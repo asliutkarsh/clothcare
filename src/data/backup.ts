@@ -44,12 +44,15 @@ const isWish = (v: unknown) => v === undefined || (typeof v === 'object' && v !=
 const isAway = (v: unknown) => v === undefined || (typeof v === 'object' && v !== null && isDay((v as Record<string, unknown>).since) && ['lent', 'repair', 'stored'].includes((v as Record<string, unknown>).how as string));
 
 const isLabel = (v: unknown) => v === undefined || (typeof v === 'object' && v !== null && ['machine', 'hand', 'dry'].includes((v as Record<string, unknown>).how as string));
+const isMend = (v: unknown) => v === undefined || (typeof v === 'object' && v !== null && typeof (v as Record<string, unknown>).what === 'string' && isDay((v as Record<string, unknown>).on));
+const among = (v: unknown, list: string[]) => v === undefined || list.includes(v as string);
+const isFeel = (v: unknown) => { if (v === undefined) return true; const f = v as Record<string, unknown> | null; return typeof f === 'object' && f !== null && among(f.warmth, ['cold', 'right', 'warm']) && among(f.love, ['yes', 'fine', 'no']) && (f.temp === undefined || typeof f.temp === 'number'); };
 const isGame = (v: unknown): v is Challenge => typeof v === 'object' && v !== null && ['ten', 'fresh', 'forgotten'].includes((v as Challenge).kind) && isDay((v as Challenge).start) && isIds((v as Challenge).pieceIds);
 
 const checks: Record<(typeof tables)[number] | 'photos', (r: Record<string, unknown>) => boolean> = {
-  pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags) && isIds(r.photoIds) && isWish(r.wish) && isAway(r.away) && isLabel(r.label),
+  pieces: (r) => typeof r.name === 'string' && typeof r.category === 'string' && ['clean', 'press', 'dirty'].includes(r.status as string) && isIds(r.tags) && isIds(r.photoIds) && isWish(r.wish) && isAway(r.away) && isLabel(r.label) && isMend(r.mend),
   outfits: (r) => typeof r.name === 'string' && isIds(r.pieceIds) && isIds(r.tags),
-  entries: (r) => isDay(r.day) && ['planned', 'worn'].includes(r.kind as string) && isIds(r.pieceIds) && (r.photo === undefined || typeof r.photo === 'string'),
+  entries: (r) => isDay(r.day) && ['planned', 'worn'].includes(r.kind as string) && isIds(r.pieceIds) && (r.photo === undefined || typeof r.photo === 'string') && isFeel(r.feel),
   loads: (r) => isIds(r.pieceIds) && typeof r.finishedAt === 'number',
   trips: (r) => typeof r.city === 'string' && isDay(r.start) && isDay(r.end) && Array.isArray(r.days) && Array.isArray(r.packing),
   photos: (r) => typeof r.data === 'string' && /^image\/(jpeg|png|webp)$/.test(r.type as string),

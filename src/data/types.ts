@@ -38,6 +38,17 @@ export interface Away {
 /** How to wash something, as its care label says. */
 export interface Label { how: 'machine' | 'hand' | 'dry'; temp?: number; gentle?: boolean }
 
+/** Something small to fix. The piece is still here, but it isn't suggested until it's done. */
+export interface Mend { what: string; on: Day }
+
+/** How a worn look was. Without any answer, they were asked and didn't want to say. */
+export interface Feel {
+  warmth?: 'cold' | 'right' | 'warm';
+  love?: 'yes' | 'fine' | 'no';
+  /** How warm the day was, in °C, if that was known. */
+  temp?: number;
+}
+
 /** A game with the clothes they own. How it's going is worked out from what they log. */
 export interface Challenge { kind: 'ten' | 'fresh' | 'forgotten'; start: Day; pieceIds: string[] }
 export interface Medal { kind: Challenge['kind']; on: Day }
@@ -67,6 +78,7 @@ export interface Piece extends Row {
   gone?: Gone;
   wish?: Wish;
   away?: Away;
+  mend?: Mend;
   /** Up to four, the first is the cover. */
   photoIds: string[];
 }
@@ -96,6 +108,7 @@ export interface Entry extends Row {
   loggedAt?: number;
   /** A picture of the person wearing it. */
   photo?: string;
+  feel?: Feel;
 }
 
 export interface Load extends Row {
@@ -136,6 +149,8 @@ export interface Settings {
   autoCare: boolean;
   weatherEdits: boolean;
   nudges: boolean;
+  /** Whether Today asks how a look felt. Asked unless switched off. */
+  askFeel?: boolean;
   categories: string[];
   /** Wears before a wash, for the categories where they changed it. */
   washAfter?: Record<string, number>;

@@ -1,7 +1,7 @@
 import { clearEverything } from '../data/actions';
 import { db, getSettings, saveSettings, stamp } from '../data/db';
 import { addDays, fromDay, today } from '../data/days';
-import type { Away, Care, Entry, Load, Outfit, PackItem, Piece, Trip } from '../data/types';
+import type { Away, Care, Entry, Feel, Load, Outfit, PackItem, Piece, Trip } from '../data/types';
 
 type Seed = [key: string, name: string, category: string, colour: string, price: number, size: string, fabric: string, care: string, tags: string, status?: Care];
 const pieces: Seed[] = [
@@ -63,7 +63,7 @@ export async function loadSample() {
     return { ...r, name, occasion, tags: tags.split(' '), pieceIds: ids(keys), favourite, draft: false };
   });
   const entry = (offset: number, look: string, kind: Entry['kind']): Entry => ({ ...row(Math.max(0, -offset)), ...(kind === 'worn' && { loggedAt: at(-offset) }), day: addDays(now, offset), kind, outfitId: oid.get(look), pieceIds: ids(looks.find(([k]) => k === look)![4]) });
-  const es = [entry(-365, 'gallery', 'worn'), ...worn.map(([ago, look]) => entry(-ago, look, 'worn')), entry(0, 'gallery', 'planned'), entry(2, 'errands', 'planned'), entry(12, 'harbour', 'planned'), entry(13, 'gallery', 'planned')];
+  const es = [entry(-365, 'gallery', 'worn'), ...worn.map(([ago, look], i) => ({ ...entry(-ago, look, 'worn'), ...(ago > 1 && i % 3 !== 2 && { feel: { warmth: i % 9 === 4 ? 'cold' : 'right', love: i % 7 === 5 ? 'fine' : 'yes', temp: 15 } satisfies Feel }) })), entry(0, 'gallery', 'planned'), entry(2, 'errands', 'planned'), entry(12, 'harbour', 'planned'), entry(13, 'gallery', 'planned')];
   const ls: Load[] = ([[4, ['oxford', 'chino', 'tee', 'stripe']], [13, ['stripe', 'jeans', 'tee', 'chino', 'oxford']], [24, ['silk', 'roll']], [41, ['oxford', 'chino', 'tee', 'stripe']], [70, ['jeans', 'stripe', 'tee']], [110, ['oxford', 'chino', 'slip']]] as [number, string[]][])
     .map(([ago, keys]) => ({ ...row(ago), pieceIds: ids(keys), litres: keys.length * 12, finishedAt: at(ago) }));
 
@@ -98,7 +98,7 @@ export async function loadSample() {
 
 /** Removes the samples and keeps the person's own preferences. */
 export async function clearSample() {
-  const { name, place, currency, theme, weekStartsMonday, autoCare, weatherEdits, nudges } = await getSettings();
+  const { name, place, currency, theme, weekStartsMonday, autoCare, weatherEdits, nudges, askFeel } = await getSettings();
   await clearEverything();
-  await saveSettings({ name, place, currency, theme, weekStartsMonday, autoCare, weatherEdits, nudges });
+  await saveSettings({ name, place, currency, theme, weekStartsMonday, autoCare, weatherEdits, nudges, askFeel });
 }

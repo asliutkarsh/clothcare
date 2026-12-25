@@ -94,6 +94,11 @@ export function keepSynced() {
 export async function enterAccount(how: 'signUp' | 'signIn', email: string, password: string) {
   await enterWith(await cloud[how](email, password));
 }
+/** Sets a new password with a recovery code, and signs in with it. */
+export async function enterByRecovery(email: string, code: string, password: string) {
+  await cloud.recover(email, code, password);
+  await enterAccount('signIn', email, password);
+}
 /** Signs in with an emailed code. True when that made the account. */
 export async function enterByCode(email: string, code: string) {
   const { fresh, ...user } = await cloud.takeCode(email, code);
@@ -140,7 +145,40 @@ export async function wipeEverything() {
   forgetKeys();
   void syncNow();
 }
-export const { changePassword, apps, disconnect } = cloud;
+export const { apps, disconnect } = cloud;
+
+/** When this account's recovery code was made: null without one, undefined until the account has said. */
+let made: { id: string; at?: string | null; put?: boolean } | undefined;
+const hears = new Set<() => void>();
+const know = (id: string, at?: string | null) => { made = { ...(made?.id === id && made), id, at }; hears.forEach((f) => f()); };
+const PUT = 'code-later';
+/** The recovery code of the account this device is signed in to with a password. `later` is set once they've put it off. */
+export function useRecovery() {
+  const account = useAccount(), codes = useByCode();
+  const now = useSyncExternalStore((f) => { hears.add(f); return () => { hears.delete(f); }; }, () => made);
+  const id = account && !account.google && account.state !== 'again' && codes === false ? account.id : undefined;
+  useEffect(() => { if (id && made?.id !== id) { know(id); void cloud.codeMade().then((at) => know(id, at), () => { made = undefined; }); } }, [id, account?.at]);
+  if (!id || now?.id !== id || now.at === undefined) return undefined;
+  let later = false;
+  try { later = localStorage.getItem(PUT) === id; } catch { /* private mode */ }
+  return { at: now.at, later: later || !!now.put, putOff: () => { try { localStorage.setItem(PUT, id); } catch { /* private mode */ } made = { ...now, put: true }; hears.forEach((f) => f()); } };
+}
+/** Makes a new recovery code. It's shown this once. */
+export async function newRecoveryCode() {
+  const account = await db.meta.get('account');
+  if (!account) throw new cloud.SignedOut();
+  const code = await cloud.makeCode();
+  know(account.id, new Date().toISOString());
+  return code;
+}
+/** Whether they'd be locked out without a new code. Not knowing counts as no. */
+export const lacksCode = async () => { try { return !(await db.meta.get('account'))?.google && !(await cloud.byCode()) && (await cloud.codeMade()) === null; } catch { return false; } };
+/** The old recovery code ends with the old password. */
+export async function changePassword(password: string) {
+  await cloud.changePassword(password);
+  const account = await db.meta.get('account');
+  if (account) know(account.id, null);
+}
 
 /** Whether signing in is by emailed code. Undefined until the project has said so. */
 export function useByCode() {

@@ -5,6 +5,7 @@ import { removeEntry } from '../data/actions';
 import { addDays, daysBetween, fromDay, today, weekOf } from '../data/days';
 import type { Day, Entry } from '../data/types';
 import { LookDialog, useWear } from '../components/dialogs';
+import { FeelNote } from '../components/learn';
 import { EntryPic, SnapDialog, SnapView } from '../components/diary';
 import { WeekDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
@@ -86,6 +87,7 @@ export default function Calendar() {
                   <div className="daytext"><h2>{name}</h2>
                     <div className="daymeta"><span>{plural(pieces.length, 'piece')}</span>{o?.occasion && <><i /><span>{o.occasion}</span></>}{cost !== undefined && <><i /><span>{money(cost, d.settings.currency)} / wear</span></>}</div>
                     <div className="dayactions">{e.kind === 'planned' && day <= now && <Button size={wide ? 'md' : 'sm'} onClick={() => void wear(look, name, day)}>{day === now ? 'Wear today' : 'I wore this'}</Button>}{e.kind === 'worn' && !e.photo && <Button size={wide ? 'md' : 'sm'} onClick={() => open(<SnapDialog entry={e} />)}>Add a photo</Button>}{o && <Button size={wide ? 'md' : 'sm'} tone="outline" to={`/outfits/${o.id}`}>Open look</Button>}<button type="button" className="linkish" onClick={() => void remove(e)}>{e.kind === 'worn' ? 'Undo' : 'Remove'}</button></div>
+                    {e.kind === 'worn' && <FeelNote entry={e} />}
                   </div>
                 </div></Row>
               );

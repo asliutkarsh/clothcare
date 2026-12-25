@@ -4,9 +4,10 @@ import { Link } from 'react-router';
 import { updatePiece, saveOutfit } from '../data/actions';
 import { fromDay, today } from '../data/days';
 import { lookCost } from '../data/stats';
-import { AccountDialog } from '../components/account';
+import { AccountDialog, CodeRow } from '../components/account';
 import { Firsts } from '../components/firsts';
 import { LookDialog, useWear } from '../components/dialogs';
+import { FeelCard, useMended } from '../components/learn';
 import { WeekDialog } from '../components/extras';
 import { useDialogs } from '../components/dialog';
 import { useEntering } from '../components/motion';
@@ -18,6 +19,7 @@ import { useAccount } from '../lib/account';
 import { useAi } from '../lib/ai';
 import { useData, useWide } from '../lib/store';
 import { swapDue, swapText } from '../lib/season';
+import { bestDry, dryDays } from '../lib/dry';
 import { todayLook } from '../lib/suggest';
 import { clearSample, loadSample } from '../lib/sample';
 import { EntryPic, SnapDialog } from '../components/diary';
@@ -34,6 +36,7 @@ export default function Today() {
   const wide = useWide();
   const { open, attempt } = useDialogs();
   const { wear, back: home } = useWear();
+  const mended = useMended();
   const account = useAccount();
   const smart = useAi();
   const weather = useWeather(d.settings.place);
@@ -66,6 +69,7 @@ export default function Today() {
   const again = d.outfits.filter((o) => !o.draft && o.id !== look?.outfit?.id && (d.looks.has(o.id) || o.favourite)).sort((a, b) => +b.favourite - +a.favourite || (d.looks.get(b.id)?.count ?? 0) - (d.looks.get(a.id)?.count ?? 0)).slice(0, 3);
   const dirty = d.home.filter((p) => p.status === 'dirty').length;
   const toPress = d.home.filter((p) => p.status === 'press').length;
+  const torn = !absent && !press ? look?.pieces.find((p) => p.mend) : undefined, dry = dirty > 0 && weather ? bestDry(dryDays(weather, now)) : undefined;
   const trip = d.trips.find((t) => t.end >= now);
   const packed = trip?.packing.filter((p) => p.packed).length ?? 0;
   const week = d.week.map((day) => {
@@ -83,12 +87,13 @@ export default function Today() {
         <div>
           <div className="kicker">{weekdayLong(now)} · {fromDay(now).getDate()} {fromDay(now).toLocaleDateString('en-GB', { month: 'long' })}</div>
           <h1 className="greeting">{wide ? greeting() : greeting().replace('Good ', '').replace(/^./, (c) => c.toUpperCase())}{first && <>, <em>{first}.</em></>}{!first && '.'}</h1>
-          {wide && <p className="sub">{look?.kind === 'worn' ? 'Today’s look is logged.' : look?.kind === 'planned' ? (absent || press ? 'One thing to sort out before you go.' : 'Your look for today is ready.') : 'Here is what fits the day.'}</p>}
+          {wide && <p className="sub">{look?.kind === 'worn' ? 'Today’s look is logged.' : look?.kind === 'planned' ? (absent || press || torn ? 'One thing to sort out before you go.' : 'Your look for today is ready.') : 'Here is what fits the day.'}</p>}
         </div>
         {weather ? <div className="weather"><span className="wic"><Icon name={skyIcon(weather.code)} /></span><div><b>{weather.temp}°C</b><span>{d.settings.place!.name} · {skyWord(weather.code)}</span></div></div>
           : !d.settings.place && <Link className="weather" to="/settings#place"><span className="wic"><Icon name="cloud-sun" /></span><div><b>Add weather</b><span>Set your town</span></div></Link>}
       </div>
       <UpdateRow />
+      <CodeRow />
       <Firsts />
       {smart && <Link className="askrow" to="/ideas/ask"><Icon name="sparkles" /><span>{wide ? 'What’s the occasion? Or say what you wore' : 'What’s the occasion?'}</span><Icon name="arrow" /></Link>}
       {turn && <Link className="askrow turnrow" to="/ideas/season"><Icon name={turn.to === 'cold' ? 'snow' : 'sun'} /><span><b>It’s getting {turn.to === 'cold' ? 'colder' : 'warmer'}.</b> {swapText(turn.swap)}</span><Icon name="arrow" /></Link>}
@@ -103,6 +108,7 @@ export default function Today() {
                 <p>{[status, wears && `worn ${wears.count}×, last ${dayMonth(wears.last!)}`, cost !== undefined && `${money(cost, d.settings.currency)} per wear`].filter(Boolean).join(' · ')}</p>
                 {absent && look.kind !== 'worn' && <button type="button" className="hero-care" onClick={() => void home(absent)}><Icon name="luggage" /><span>{absent.name}: {awayText(absent.away!).replace(/ since [^ ]+ [^ ]+$/, '').replace(/^./, (c) => c.toLowerCase())}</span><b>It’s back</b></button>}
                 {press && look.kind !== 'worn' && <button type="button" className="hero-care" onClick={() => void attempt(() => updatePiece(press.id, { status: 'clean' }))}><Icon name={press.status === 'press' ? 'iron' : 'wash'} /><span>{press.name} {press.status === 'press' ? 'needs pressing' : 'needs a wash'}</span><b>Done</b></button>}
+                {torn && look.kind !== 'worn' && <button type="button" className="hero-care" onClick={() => void mended(torn)}><Icon name="scissors" /><span>{torn.name}: {torn.mend!.what.replace(/^./, (c) => c.toLowerCase())}</span><b>Fixed</b></button>}
                 <div className="hero-pieces">{look.pieces.map((p, i) => <Link key={p.id} to={`/wardrobe/${p.id}`}>{String(i + 1).padStart(2, '0')} {p.name}</Link>)}</div>
                 <div className="hero-actions">
                   {look.kind === 'worn' ? <>{look.entry && !look.entry.photo && <Button onClick={() => open(<SnapDialog entry={look.entry!} />)}>Add a photo</Button>}<Button tone={look.entry?.photo ? 'solid' : 'outline'} onClick={() => open(<LookDialog mode="wear" />)}>Log another look</Button></>
@@ -115,6 +121,7 @@ export default function Today() {
           ) : (
             <section className="nolook"><Empty icon="sparkles" title={d.outfits.length ? 'No look is ready to wear' : 'Build your first look'} action={<><Button arrow to="/shuffle">Shuffle a look</Button><Button tone="outline" to="/outfits/new">Build a look</Button>{dirty > 0 && <Button tone="outline" to="/laundry">Open laundry</Button>}</>}>{d.outfits.length ? 'The pieces in your saved looks are waiting for a wash.' : 'Put a few pieces together and they’ll be suggested here when they suit the day.'}</Empty></section>
           )}
+          <FeelCard />
           <OnThisDay />
           {again.length > 0 && <section className="repeat"><SectionTitle note="Saved and loved" action={<MoreLink to="/outfits">All outfits</MoreLink>}>Wear again</SectionTitle><div className="repeat-list">{again.map((o) => <OutfitRow key={o.id} outfit={o} />)}</div></section>}
         </div>
@@ -134,7 +141,7 @@ export default function Today() {
           <section className="laundry" data-calm={!dirty && !toPress}>
             <div className="laundry-top"><span className="laundry-ic"><Icon name="wash" /></span><Badge tone={dirty ? 'dirty' : toPress ? 'press' : 'clean'} dot>{dirty ? 'To wash' : toPress ? 'To press' : 'All clean'}</Badge></div>
             <h3>{dirty ? `${plural(dirty, 'piece')} ready for a wash.` : toPress ? `${plural(toPress, 'piece')} to press.` : 'Nothing waiting.'}</h3>
-            <p>{dirty ? `${toPress ? `${toPress} more need pressing. ` : ''}Pick what goes in, and mark it done when it’s dry.` : toPress ? 'A quick iron and they’re back in rotation.' : 'Everything you own is clean and ready to wear.'}</p>
+            <p>{dirty ? `${toPress ? `${toPress} more need pressing. ` : ''}${dry?.good === 2 && dry.day === now ? 'It’s a good day to dry outside.' : 'Pick what goes in, and mark it done when it’s dry.'}` : toPress ? 'A quick iron and they’re back in rotation.' : 'Everything you own is clean and ready to wear.'}</p>
             <div className="laundry-foot"><Button arrow tone="ink" size="sm" to="/laundry">Open laundry</Button></div>
           </section>
           {trip ? (

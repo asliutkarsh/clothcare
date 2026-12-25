@@ -10,6 +10,7 @@ import type { Care, Day, Entry, Outfit, Piece, Trip } from '../../../src/data/ty
 import { colours } from '../../../src/lib/colours';
 import { forecast } from '../../../src/lib/forecast';
 import { awayText } from '../../../src/lib/format';
+import { feelText } from '../../../src/lib/feel';
 import { lookKey, mix } from '../../../src/lib/mix';
 import { todayLook } from '../../../src/lib/suggest';
 import { readLink, weighUp } from '../../../src/lib/wish';
@@ -55,15 +56,15 @@ export function wardrobeServer(version: string, open: () => Promise<Wardrobe>): 
   const about = (p: Piece, w: Wardrobe) => {
     const n = w.d.wears.get(p.id), label = labelOf(p);
     return {
-      id: p.id, name: p.name, category: p.category, colour: p.colour, status: p.status === 'press' ? 'needs_pressing' : p.status, away: p.away && awayText(p.away), due_back: p.away?.back,
+      id: p.id, name: p.name, category: p.category, colour: p.colour, status: p.status === 'press' ? 'needs_pressing' : p.status, away: p.away && awayText(p.away), due_back: p.away?.back, to_mend: p.mend?.what,
       worn_since_wash: w.d.unwashed.get(p.id), washed_after_wears: washEvery(p, w.d.settings) || undefined, care_label: label && labelText(label),
       favourite: p.favourite || undefined, tags: p.tags.length ? p.tags : undefined, price: p.price, worn: n?.count ?? 0, last_worn: n?.last, cost_per_wear: round(costPerWear(p.price, n?.count ?? 0)),
       wishlist: p.wish && (p.wish.passed ? `decided against on ${p.wish.passed}` : `wanted since ${p.wish.on}`), let_go: p.gone && `${p.gone.how} on ${p.gone.on}`,
     };
   };
   const names = (ids: string[], w: Wardrobe) => lookPieces(ids, w.d).map((p) => p.name);
-  const planned = (e: Entry, w: Wardrobe) => ({ entry_id: e.id, day: e.day, kind: e.kind, look: e.outfitId && w.d.outfit.get(e.outfitId)?.name, pieces: names(e.pieceIds, w) });
-  const trouble = (pieces: Piece[]) => pieces.flatMap((p) => (p.away ? [`${p.name}: ${awayText(p.away)}`] : p.status === 'dirty' ? [`${p.name} needs a wash`] : p.status === 'press' ? [`${p.name} needs pressing`] : []));
+  const planned = (e: Entry, w: Wardrobe) => ({ entry_id: e.id, day: e.day, kind: e.kind, look: e.outfitId && w.d.outfit.get(e.outfitId)?.name, pieces: names(e.pieceIds, w), felt: (e.feel && feelText(e.feel)) || undefined });
+  const trouble = (pieces: Piece[]) => pieces.flatMap((p) => (p.away ? [`${p.name}: ${awayText(p.away)}`] : p.status === 'dirty' ? [`${p.name} needs a wash`] : p.mend ? [`${p.name} needs mending: ${p.mend.what}`] : p.status === 'press' ? [`${p.name} needs pressing`] : []));
   const owned = (w: Wardrobe, given: string[]) => [...new Map(given.map((g) => { const p = find('piece', w.d.pieces, g); return [p.id, p]; })).values()];
   const chosen = (w: Wardrobe, x: { look?: string; pieces?: string[] }): Look => {
     if (!x.look === !x.pieces) throw new Error('Give either a saved look or a list of pieces.');

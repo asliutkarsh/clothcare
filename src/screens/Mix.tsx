@@ -55,7 +55,7 @@ export default function Mix() {
     show({ ...now, want: [...rest.want, slot], skip: rest.skip, ids: mix(d, { ...sky, keep: look, want: [slot], skip: others }).map((p) => p.id) });
   };
 
-  const count = (slot: Slot) => d.home.filter((p) => p.status !== 'dirty' && slotOf(p) === slot).length;
+  const count = (slot: Slot) => d.home.filter((p) => p.status !== 'dirty' && !p.mend && slotOf(p) === slot).length;
   const saved = d.outfits.find((o) => !o.draft && o.pieceIds.length === look.length && lookKey(pieces(o.pieceIds)) === lookKey(look));
   const what = saved ? { outfitId: saved.id } : { pieceIds: look.map((p) => p.id) };
   const name = saved?.name ?? 'Shuffled look';

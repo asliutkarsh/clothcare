@@ -32,7 +32,7 @@ export default function Challenges() {
     const random = () => (s = (s * 48271) % 2147483647) / 2147483647;
     if (c.kind === 'ten') return mix({ ...d, home: d.home.filter((x) => c.pieceIds.includes(x.id)) }, { random });
     if (c.kind === 'fresh') { const used = new Set(p.marks.flatMap((m) => (d.byDay.get(m.day) ?? []).filter((e) => e.kind === 'worn').flatMap((e) => e.pieceIds))); return mix({ ...d, home: d.home.filter((x) => !used.has(x.id) || /shoe|boot|outer|coat|jacket|access/i.test(x.category)) }, { random }); }
-    const next = d.home.find((x) => c.pieceIds.includes(x.id) && !p.worn.has(x.id) && x.status !== 'dirty');
+    const next = d.home.find((x) => c.pieceIds.includes(x.id) && !p.worn.has(x.id) && x.status !== 'dirty' && !x.mend);
     return next ? mix(d, { keep: [next], random }) : [];
   }, [d]);
   const begin = (kind: Challenge['kind'], pieceIds: string[]) => attempt(async () => { await saveSettings({ challenge: { kind, start: now, pieceIds } }); toast(`${gameName[kind].title} ${gameName[kind].accent} starts today.`); });

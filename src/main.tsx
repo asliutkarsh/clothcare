@@ -12,6 +12,7 @@ import './styles/start.css';
 import './styles/daily.css';
 import './styles/play.css';
 import './styles/smart.css';
+import './styles/learn.css';
 import { lazy, StrictMode, Suspense, useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import { createRoot } from 'react-dom/client';
@@ -44,6 +45,7 @@ import Laundry from './screens/Laundry';
 import { Privacy, Terms } from './screens/Legal';
 import LetGo from './screens/LetGo';
 import Look from './screens/Look';
+import Missing from './screens/Missing';
 import Mix from './screens/Mix';
 import More from './screens/More';
 import Order from './screens/Order';
@@ -63,6 +65,7 @@ import Trip from './screens/Trip';
 import Trips from './screens/Trips';
 import Wardrobe from './screens/Wardrobe';
 import Wishlist, { WishScreen } from './screens/Wishlist';
+import Year from './screens/Year';
 
 applyTheme(savedTheme());
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!document.querySelector('.land')) applyTheme(savedTheme()); });
@@ -98,7 +101,7 @@ const router = createBrowserRouter([{
   children: [{ element: <Door />, errorElement: <Oops />, children: [
     { path: '/', element: <Today /> }, { path: '/wardrobe', element: <Wardrobe /> }, { path: '/wardrobe/new', element: <PieceEdit /> }, { path: '/wardrobe/new/many', element: <AddMany /> }, { path: '/wardrobe/new/order', element: <Order /> }, { path: '/wishlist', element: <Wishlist /> }, { path: '/wishlist/:id', element: <WishScreen /> }, { path: '/wardrobe/:id', element: <Piece /> }, { path: '/wardrobe/:id/edit', element: <PieceEdit /> },
     { path: '/outfits', element: <Outfits /> }, { path: '/outfits/new', element: <Builder /> }, { path: '/outfits/:id', element: <Look /> }, { path: '/outfits/:id/edit', element: <Builder /> },
-    { path: '/calendar', element: <Calendar /> }, { path: '/diary', element: <Diary /> }, { path: '/diary/new', element: <Snap /> }, { path: '/shared', element: <Shared /> }, { path: '/laundry', element: <Laundry /> }, { path: '/shuffle', element: <Mix /> }, { path: '/ideas', element: <Ideas /> }, { path: '/ideas/picture', element: <Picture /> }, { path: '/ideas/capsule', element: <Capsule /> }, { path: '/ideas/challenge', element: <Challenges /> }, { path: '/ideas/ask', element: <Ask /> }, { path: '/ideas/season', element: <Season /> }, { path: '/let-go', element: <LetGo /> }, { path: '/insights', element: <Insights /> }, { path: '/trips', element: <Trips /> }, { path: '/trips/:id', element: <Trip /> },
+    { path: '/calendar', element: <Calendar /> }, { path: '/diary', element: <Diary /> }, { path: '/diary/new', element: <Snap /> }, { path: '/shared', element: <Shared /> }, { path: '/laundry', element: <Laundry /> }, { path: '/shuffle', element: <Mix /> }, { path: '/ideas', element: <Ideas /> }, { path: '/ideas/picture', element: <Picture /> }, { path: '/ideas/missing', element: <Missing /> }, { path: '/ideas/year', element: <Year /> }, { path: '/ideas/capsule', element: <Capsule /> }, { path: '/ideas/challenge', element: <Challenges /> }, { path: '/ideas/ask', element: <Ask /> }, { path: '/ideas/season', element: <Season /> }, { path: '/let-go', element: <LetGo /> }, { path: '/insights', element: <Insights /> }, { path: '/trips', element: <Trips /> }, { path: '/trips/:id', element: <Trip /> },
     { path: '/more', element: <More /> }, { path: '/settings', element: <Settings /> }, { path: '/connect', element: <Connect /> }, { path: '/settings/ai', element: <Helpers /> }, { path: '*', element: <Lost /> },
   ] }, { path: '/privacy', element: <Privacy />, errorElement: <Oops /> }, { path: '/terms', element: <Terms />, errorElement: <Oops /> }, { path: '/start', element: <Start />, errorElement: <Oops /> }, { path: '/connect/allow', element: <Allow />, errorElement: <Oops /> }, { path: '/signed-in', element: <SignedIn />, errorElement: <Oops /> }, { path: '/recap', element: <Recap />, errorElement: <Oops /> }, { path: '/welcome', element: <Front />, errorElement: <Oops /> }],
 }]);

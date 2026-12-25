@@ -21,10 +21,11 @@ import { reminderAt, setReminder } from '../lib/reminder';
 import { useData, useWide } from '../lib/store';
 import { addWidget, widgetState } from '../lib/widget';
 
-const prefs: ['weekStartsMonday' | 'autoCare' | 'weatherEdits' | 'nudges', string, string][] = [
+const prefs: ['weekStartsMonday' | 'autoCare' | 'weatherEdits' | 'askFeel' | 'nudges', string, string][] = [
   ['weekStartsMonday', 'Week starts on Monday', 'Used in the calendar and weekly charts.'],
   ['autoCare', 'Update care status for me', 'Pieces go to the wash pile once they’ve had enough wears.'],
   ['weatherEdits', 'Match looks to the weather', 'Today’s suggestion takes the temperature into account.'],
+  ['askFeel', 'Ask how a look felt', 'A quick question the day after. Suggestions learn from your answers.'],
   ['nudges', 'Low-wear reminders', 'A note under the bell about pieces you haven’t worn this past year.'],
 ];
 const themes: [Prefs['theme'], string, string, string][] = [['light', 'Light', 'light', 'Warm paper, carbon ink and chalk blue.'], ['dark', 'Dark', 'dark', 'Easy on the eyes in the evening.'], ['system', 'System', 'split', 'Follows your device.']];
@@ -64,7 +65,7 @@ export default function Settings() {
           </section>
           <section className="scard">
             <div className="scard-head"><h3>Preferences</h3></div>
-            <div className="pref-list">{prefs.map(([k, t, sub]) => <div className="pref" key={k}><Toggle on={s[k]} onChange={(v) => save({ [k]: v })} label={t} /><div className="pref-txt"><strong>{t}</strong><span>{sub}{k === 'autoCare' && s.autoCare && <> <button type="button" className="inlink" onClick={() => open(<WashAfter />)}>Choose how many</button></>}</span></div></div>)}</div>
+            <div className="pref-list">{prefs.map(([k, t, sub]) => <div className="pref" key={k}><Toggle on={s[k] !== false} onChange={(v) => save({ [k]: v })} label={t} /><div className="pref-txt"><strong>{t}</strong><span>{sub}{k === 'autoCare' && s.autoCare && <> <button type="button" className="inlink" onClick={() => open(<WashAfter />)}>Choose how many</button></>}</span></div></div>)}</div>
           </section>
         </div>
         <div className="scol">

@@ -7,17 +7,21 @@ import { washEvery } from '../data/rules';
 import type { Piece } from '../data/types';
 import { useDialogs } from '../components/dialog';
 import { LookDialog } from '../components/dialogs';
+import { DryStrip, useMended } from '../components/learn';
 import { Count, Row, Rows } from '../components/motion';
 import { Page } from '../components/shell';
 import { Badge, Button, Empty, Head, Icon, LaundryRow, LookPic, MoreLink, type IconName } from '../components/ui';
 import { addDays, toDay, today } from '../data/days';
 import { agoText, plural } from '../lib/format';
 import { lookPieces, useData, useWide } from '../lib/store';
+import { useWeather } from '../lib/weather';
 
 export default function Laundry() {
   const d = useData();
   const wide = useWide();
   const { attempt, toast } = useDialogs();
+  const weather = useWeather(d.settings.place), mended = useMended();
+  const mend = d.pieces.filter((p) => p.mend && !p.away).sort((a, b) => a.mend!.on.localeCompare(b.mend!.on));
   const [q, setQ] = useSearchParams();
   const [off, setOff] = useState<string[]>([]);
   const lane = (s: Piece['status']) => d.home.filter((p) => p.status === s).sort((a, b) => (d.wears.get(b.id)?.last ?? '').localeCompare(d.wears.get(a.id)?.last ?? ''));
@@ -46,6 +50,8 @@ export default function Laundry() {
         {!wide && <Badge tone={dirty.length || press.length ? 'dirty' : 'clean'} dot>{dirty.length + press.length ? `${dirty.length + press.length} waiting` : 'All clean'}</Badge>}
       </Head>
       {!wide && <div className="msum"><Link className="tile t-clean" to="/wardrobe?care=clean"><span className="tl">Clean</span><span className="tv"><Count value={clean.length} /></span></Link><Link className="tile t-press" to="/wardrobe?care=press"><span className="tl">To press</span><span className="tv"><Count value={press.length} /></span></Link><Link className="tile t-dirty" to="/wardrobe?care=dirty"><span className="tl">To wash</span><span className="tv"><Count value={dirty.length} /></span></Link></div>}
+      {weather && <DryStrip forecast={weather} />}
+      {!d.settings.place && dirty.length > 0 && <Link className="askrow" to="/settings#place"><Icon name="sun" /><span>Set your town to see good drying days</span><Icon name="arrow" /></Link>}
       <div className="lanes">
         {laneBox('dirty', 'wash', 'In the wash', dirty.length, loads.length > 1 ? 'Sorted by care label and colour. Do one load, or untick what waits.' : dirty.length ? 'Untick anything that isn’t going in this time.' : 'Nothing waiting.',
           <div className="lane-list">{loads.length > 1 ? loads.map((l) => { const only = chosen.length === l.pieces.length && l.pieces.every((p) => chosen.includes(p)); return (
@@ -54,7 +60,8 @@ export default function Laundry() {
             {soon.length > 0 && <details className="soonlist" open={!dirty.length}><summary>Room for more? <span>{plural(soon.length, 'piece')} worn, not due yet</span></summary><Rows>{soon.map((p) => <Row key={p.id}><LaundryRow piece={p} checked={also.includes(p.id)} note={every(p) > worn(p) ? `${plural(every(p) - worn(p), 'wear')} to go` : 'Due a wash'} onToggle={() => setAlso((v) => (v.includes(p.id) ? v.filter((x) => x !== p.id) : [...v, p.id]))} /></Row>)}</Rows></details>}</div>,
           dirty.length + chosen.length > 0 && <><span className="mono">About {chosen.length * 12} L of water</span><Button arrow size={wide ? 'sm' : 'md'} disabled={!chosen.length} onClick={() => void wash()}>{chosen.length ? `Washed ${plural(chosen.length, 'piece')}` : 'Choose pieces'}</Button></>)}
         {laneBox('press', 'iron', 'Needs pressing', press.length, press.length ? 'Clean but creased. Tap a piece when it’s done.' : 'Nothing to iron.',
-          <div className="lane-list"><Rows>{press.map((p) => <Row key={p.id}><LaundryRow piece={p} onToggle={() => void pressed([p])} /></Row>)}</Rows></div>,
+          <div className="lane-list"><Rows>{press.map((p) => <Row key={p.id}><LaundryRow piece={p} onToggle={() => void pressed([p])} /></Row>)}</Rows>
+            {mend.length > 0 && <section className="wload mendlist"><div className="wload-head"><span className="mend-ic"><Icon name="scissors" /></span><div><h4>To mend</h4><small>Tap one when it’s fixed</small></div></div><Rows>{mend.map((p) => <Row key={p.id}><LaundryRow piece={p} note={p.mend!.what} onToggle={() => void mended(p)} /></Row>)}</Rows></section>}</div>,
           press.length > 1 && <><span className="mono">{plural(press.length, 'piece')}</span><Button arrow size={wide ? 'sm' : 'md'} tone="outline" onClick={() => void pressed(press)}>Pressed all {press.length}</Button></>)}
         {wide && laneBox('clean', 'shirt', 'Clean and ready', clean.length, 'Ready for the week ahead.', <div className="lane-list"><Rows>{top.map((p) => <Row key={p.id}><LaundryRow piece={p} /></Row>)}</Rows>{clean.length > top.length && <div className="lane-more"><Icon name="checks" />{clean.length - top.length} more in the wardrobe</div>}</div>, <><span className="mono">{clean.length} of {d.home.length}</span><MoreLink to="/wardrobe?care=clean">Open wardrobe</MoreLink></>)}
       </div>

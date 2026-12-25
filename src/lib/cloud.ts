@@ -101,6 +101,22 @@ export async function changePassword(password: string) {
   if (error) throw explain(error);
 }
 
+/** Makes a code that can set a new password once, and ends any earlier one. It can't be read again. */
+export const makeCode = async () => (await fine(await call('/rest/v1/rpc/make_recovery_code', { method: 'POST', json: {} }))).json() as Promise<string>;
+/** When the account's code was made, or null without one. */
+export const codeMade = async () => JSON.parse((await (await fine(await call('/rest/v1/rpc/recovery_code_made', { method: 'POST', json: {} }))).text()) || 'null') as string | null;
+/** Sets a new password with a code. Every device has to sign in again. */
+export async function recover(address: string, code: string, password: string) {
+  let res: Response;
+  try { res = await fetch(`${url}/rest/v1/rpc/use_recovery_code`, { method: 'POST', headers: { apikey, 'Content-Type': 'application/json' }, body: JSON.stringify({ address, code, new_password: password }) }); } catch { throw new Offline(); }
+  if (res.ok) return;
+  if (res.status === 429 || res.status >= 500) throw new Offline();
+  const body = await res.text();
+  if (body.includes('wrong_code')) throw new Error('That email and code don’t match. A code works once, and a newer one replaces it.');
+  if (body.includes('weak_password')) throw new Error('Choose a password of 8 to 72 characters.');
+  throw new TypeError(`${res.status}: ${body.slice(0, 300)}`);
+}
+
 /** Asks whether this sign-in still holds. A pull can't tell, because an ended sign-in just finds nothing new. */
 export async function check() {
   const { error } = await (await auth()).getUser();

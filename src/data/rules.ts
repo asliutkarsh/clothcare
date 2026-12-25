@@ -4,7 +4,7 @@ import type { Care, Day, Entry, Load, Outfit, PackItem, Piece, Row, Settings, Tr
 /** The rules of the wardrobe that need no database, so the app and the MCP server follow the same ones. */
 export const defaults: Settings = {
   id: 'me', name: '', email: '', currency: 'USD', theme: 'system',
-  weekStartsMonday: true, autoCare: true, weatherEdits: true, nudges: true,
+  weekStartsMonday: true, autoCare: true, weatherEdits: true, nudges: true, askFeel: true,
   categories: ['Outerwear', 'Tops', 'Bottoms', 'Dresses', 'Shoes', 'Accessories'],
   hiddenInsights: [], sample: false, updatedAt: 0,
 };
