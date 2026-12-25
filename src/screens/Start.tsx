@@ -13,7 +13,7 @@ import { Button, Field, Icon, IconButton, Select } from '../components/ui';
 import { useAccount } from '../lib/account';
 import { basics, likelyCurrency } from '../lib/basics';
 import { currencies, plural } from '../lib/format';
-import { start } from '../lib/front';
+import { enter, start } from '../lib/front';
 import { drawing } from '../lib/photos';
 import { loadSample } from '../lib/sample';
 import { useData } from '../lib/store';
@@ -35,6 +35,7 @@ export default function Start() {
   const [name] = useState(from?.name?.split(' ')[0] ?? '');
   const known = useRef(waiting);
   const to = (s: Step) => void go(`/start?step=${s}`);
+  useEffect(enter, []);
   useEffect(() => { document.title = 'Welcome · ClothCare'; }, []);
   useEffect(() => { scrollTo(0, 0); }, [step]);
   useEffect(() => {
